@@ -9,3 +9,93 @@
 2025-03-15 19:56:19,606 - __main__ - INFO - Starting Bot !
 2025-03-15 19:58:16,696 - __main__ - INFO - Starting Bot !
 2025-03-15 19:59:00,451 - __main__ - INFO - Starting Bot !
+2025-03-15 18:08:53,560 - __main__ - INFO - Starting Bot !
+2025-03-15 18:09:47,101 - __main__ - INFO - Starting Bot !
+2025-03-15 18:10:18,998 - __main__ - INFO - Starting Bot !
+2025-03-15 18:11:36,139 - __main__ - INFO - Starting Bot !
+2025-03-15 18:11:54,229 - pyrogram.dispatcher - ERROR - 'Message' object has no attribute 'message_id'
+Traceback (most recent call last):
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/dispatcher.py", line 242, in handler_worker
+    await self.loop.run_in_executor(
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a0533/telegram_bot/bot/plugins/help.py", line 20, in _help
+    reply_to_message_id = message.message_id
+                          ^^^^^^^^^^^^^^^^^^
+AttributeError: 'Message' object has no attribute 'message_id'
+2025-03-15 18:12:25,819 - root - INFO - Stop signal received (SIGINT). Exiting...
+2025-03-15 18:12:29,571 - __main__ - INFO - Bot Stopped !
+2025-03-15 18:15:52,720 - __main__ - INFO - Starting Bot !
+2025-03-15 18:15:56,505 - pyrogram.dispatcher - ERROR - name 'message_id' is not defined
+Traceback (most recent call last):
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/dispatcher.py", line 242, in handler_worker
+    await self.loop.run_in_executor(
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a0533/telegram_bot/bot/plugins/help.py", line 20, in _help
+    reply_to_message_id = message_id
+                          ^^^^^^^^^^
+NameError: name 'message_id' is not defined. Did you mean: 'message'?
+2025-03-15 18:15:59,517 - pyrogram.dispatcher - ERROR - name 'message_id' is not defined
+Traceback (most recent call last):
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/dispatcher.py", line 242, in handler_worker
+    await self.loop.run_in_executor(
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a0533/telegram_bot/bot/plugins/help.py", line 20, in _help
+    reply_to_message_id = message_id
+                          ^^^^^^^^^^
+NameError: name 'message_id' is not defined. Did you mean: 'message'?
+2025-03-15 18:16:05,709 - root - INFO - Stop signal received (SIGINT). Exiting...
+2025-03-15 18:16:08,268 - __main__ - INFO - Bot Stopped !
+2025-03-15 18:16:32,983 - __main__ - INFO - Starting Bot !
+2025-03-15 18:16:37,425 - pyrogram.dispatcher - ERROR - 'Message' object has no attribute 'message_id'
+Traceback (most recent call last):
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/dispatcher.py", line 242, in handler_worker
+    await self.loop.run_in_executor(
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a0533/telegram_bot/bot/plugins/help.py", line 28, in help_answer
+    message_id = callback_query.message.message_id
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Message' object has no attribute 'message_id'
+2025-03-15 18:16:42,109 - root - INFO - Stop signal received (SIGINT). Exiting...
+2025-03-15 18:16:43,457 - __main__ - INFO - Bot Stopped !
+2025-03-15 18:17:15,904 - __main__ - INFO - Starting Bot !
+2025-03-15 18:17:29,165 - pyrogram.dispatcher - ERROR - Telegram says: [400 BUTTON_URL_INVALID] - The button url is invalid (caused by "messages.EditMessage")
+Traceback (most recent call last):
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/dispatcher.py", line 242, in handler_worker
+    await self.loop.run_in_executor(
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a0533/telegram_bot/bot/plugins/help.py", line 30, in help_answer
+    c.edit_message_text(chat_id = chat_id,    message_id = message_id,
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/sync.py", line 78, in async_to_sync_wrap
+    return asyncio.run_coroutine_threadsafe(coroutine, main_loop).result()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/methods/messages/edit_message_text.py", line 82, in edit_message_text
+    r = await self.invoke(
+        ^^^^^^^^^^^^^^^^^^
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/methods/advanced/invoke.py", line 79, in invoke
+    r = await self.session.invoke(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/session/session.py", line 389, in invoke
+    return await self.send(query, timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/session/session.py", line 357, in send
+    RPCError.raise_it(result, type(data))
+  File "/home/a0533/telegram_bot/venv/lib/python3.12/site-packages/pyrogram/errors/rpc_error.py", line 91, in raise_it
+    raise getattr(
+pyrogram.errors.exceptions.bad_request_400.ButtonUrlInvalid: Telegram says: [400 BUTTON_URL_INVALID] - The button url is invalid (caused by "messages.EditMessage")
+2025-03-15 18:17:42,799 - root - INFO - Stop signal received (SIGINT). Exiting...
+2025-03-15 18:17:46,431 - __main__ - INFO - Bot Stopped !
