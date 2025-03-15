@@ -147,3 +147,14 @@ pyrogram.errors.exceptions.bad_request_400.ButtonUrlInvalid: Telegram says: [400
 2025-03-15 19:26:56,618 - bot - INFO - Deleteing: ./downloads/watch
 2025-03-15 19:27:02,300 - root - INFO - Stop signal received (SIGINT). Exiting...
 2025-03-15 19:27:06,993 - __main__ - INFO - Bot Stopped !
+2025-03-15 19:35:33,318 - __main__ - INFO - Starting Bot !
+2025-03-15 19:35:40,326 - bot - INFO - Download:490821206: https://www.youtube.com/watch?v=qH8DxMSH0L0
+2025-03-15 19:35:40,588 - bot - INFO - Downloading: https://www.youtube.com/watch?v=qH8DxMSH0L0 in ./downloads/
+2025-03-15 19:35:41,331 - bot - INFO - Upload: ./downloads/watch
+2025-03-15 19:35:43,157 - bot - INFO - Deleteing: ./downloads/watch
+2025-03-15 19:36:01,745 - root - INFO - Stop signal received (SIGINT). Exiting...
+2025-03-15 19:36:03,771 - __main__ - INFO - Bot Stopped !
+2025-03-15 19:38:22,802 - __main__ - INFO - Starting Bot !
+2025-03-15 19:38:35,366 - bot - INFO - YTDL:490821206: https://www.youtube.com/watch?v=qH8DxMSH0L0
+2025-03-15 19:47:40,744 - root - INFO - Stop signal received (SIGINT). Exiting...
+2025-03-15 19:47:43,977 - __main__ - INFO - Bot Stopped !
