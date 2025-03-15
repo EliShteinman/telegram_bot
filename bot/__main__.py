@@ -55,7 +55,7 @@ async def main():
         await app.start()
 
         # הגדרת רשימת הפקודות לבוט (Auto-complete)
-        await app.set_my_commands([
+        await app.set_bot_commands([
             ("start", "התחלת השימוש בבוט"),
             ("help", "מידע ועזרה"),
             ("download", "הורדת קבצים מקישורים ישירים"),
