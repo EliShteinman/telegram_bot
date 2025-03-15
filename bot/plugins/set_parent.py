@@ -22,7 +22,8 @@ async def _set_parent(client, message):
             sent_message = await message.reply_text('🕵️**בודק את הקישור...**', quote=True)
             gdrive = GoogleDrive(user_id)
             try:
-                result, file_id = gdrive.checkFolderLink(link)
+                # יש להוסיף await כאן כדי להריץ את הפונקציה האסינכרונית
+                result, file_id = await gdrive.checkFolderLink(link)
                 if result:
                     idsDB._set(user_id, file_id)
                     LOGGER.info(f'SetParent:{user_id}: {file_id}')
