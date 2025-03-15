@@ -93,4 +93,4 @@ class Messages:
 
     EMPTY_TRASH = "🗑️🚮**Trash Emptied Successfully !**"
 
-    PROVIDE_YTDL_LINK = "❗**Provide a valid YouTube-DL supported link.**"
+    PROVIDE_YTDL_LINK = "❗**Provide a valid link supported by yt-dlp**"
