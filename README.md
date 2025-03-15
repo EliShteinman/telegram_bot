@@ -30,11 +30,11 @@ apt install -y git python3 ffmpeg
 ```
 - שכפל את המאגר של Git הזה.
 ```sh 
-git clone https://github.com/a0533057932/google-drive-telegram-bot
+git clone https://github.com/a0533057932/telegram_bot
 ```
 - שנה את התיקיה
 ```sh 
-cd google-drive-telegram-bot
+cd telegram_bot
 ```
 - התקן דרישות עם pip3
 ```sh 
