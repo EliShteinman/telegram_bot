@@ -50,7 +50,7 @@ if __name__ == "__main__":
             api_id=APP_ID,
             api_hash=API_HASH,
             plugins=plugins,
-            parse_mode="html",  # הפעלת פורמט HTML להודעות
+            parse_mode="HTML",  # הפעלת פורמט HTML להודעות
             workdir=DOWNLOAD_DIRECTORY
         )
         LOGGER.info('מתחיל את הבוט!')
