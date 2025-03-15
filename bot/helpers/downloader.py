@@ -1,10 +1,10 @@
 import os
 import wget
 import glob
-import youtube_dl
+import yt_dlp as youtube_dl
 from pySmartDL import SmartDL
 from urllib.error import HTTPError
-from youtube_dl import DownloadError
+from yt_dlp.utils import DownloadError
 from bot import DOWNLOAD_DIRECTORY, LOGGER
 
 
@@ -25,20 +25,26 @@ def download_file(url, dl_path):
 
 
 def utube_dl(link):
-  ytdl_opts = {
-    'outtmpl' : os.path.join(DOWNLOAD_DIRECTORY, '%(title)s'),
-    'noplaylist' : True,
-    'logger': LOGGER,
-    'format': 'bestvideo+bestaudio/best',
-    'geo_bypass_country': 'IN'
-  }
-  with youtube_dl.YoutubeDL(ytdl_opts) as ytdl:
-    try:
-      meta = ytdl.extract_info(link, download=True)
-    except DownloadError as e:
-      return False, str(e)
-    for path in glob.glob(os.path.join(DOWNLOAD_DIRECTORY, '*')):
-      if path.endswith(('.avi', '.mov', '.flv', '.wmv', '.3gp','.mpeg', '.webm', '.mp4', '.mkv')) and \
-          path.startswith(ytdl.prepare_filename(meta)):
-        return True, path
-    return False, 'Something went wrong! No video file exists on server.'
+    ytdl_opts = {
+        'outtmpl': os.path.join(DOWNLOAD_DIRECTORY, '%(title)s.%(ext)s'),
+        'format': 'bestvideo+bestaudio/best',
+        'logger': LOGGER,
+        'noplaylist': True,
+        # ניתן להוסיף פרמטרים מתקדמים יותר של yt-dlp, ראו פירוט בהמשך
+    }
+
+    with youtube_dl.YoutubeDL(ytdl_opts) as ytdl:
+        try:
+            meta = ytdl.extract_info(link, download=True)
+        except DownloadError as e:
+            return False, str(e)
+
+    # שמירה של שם הקובץ
+    # yt-dlp מכניסה את הנתיב המלא דרך ytdl.prepare_filename(meta)
+    downloaded_path = ytdl.prepare_filename(meta)
+
+    # אם הורדתם "bestvideo+bestaudio", לפעמים שם הקובץ מקבל סיומת כמו .mkv או .webm בהתאם ל-FFmpeg
+    if os.path.exists(downloaded_path):
+        return True, downloaded_path
+    else:
+        return False, 'Something went wrong! No video file exists on server.'
