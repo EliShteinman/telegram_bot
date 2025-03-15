@@ -21,7 +21,7 @@ Traceback (most recent call last):
     result = self.fn(*self.args, **self.kwargs)
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/a0533/telegram_bot/bot/plugins/help.py", line 20, in _help
-    reply_to_message_id = message.message_id
+    reply_to_message_id = message.id
                           ^^^^^^^^^^^^^^^^^^
 AttributeError: 'Message' object has no attribute 'message_id'
 2025-03-15 18:12:25,819 - root - INFO - Stop signal received (SIGINT). Exiting...
@@ -60,7 +60,7 @@ Traceback (most recent call last):
     result = self.fn(*self.args, **self.kwargs)
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/a0533/telegram_bot/bot/plugins/help.py", line 28, in help_answer
-    message_id = callback_query.message.message_id
+    message_id = callback_query.message.id
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'Message' object has no attribute 'message_id'
 2025-03-15 18:16:42,109 - root - INFO - Stop signal received (SIGINT). Exiting...
