@@ -15,17 +15,16 @@ async def _set_parent(client, message):
         link = message.command[1]
         # בדיקה האם נדרש לנקות את התיקייה (בדיקה מדויקת יותר)
         if link.lower() == 'clear':
-            idsDB._clear(user_id)
+            idsDB.clear_parent(user_id)
             await message.reply_text(Messages.PARENT_CLEAR_SUCCESS, quote=True)
             LOGGER.info(f'ParentCleared:{user_id}')
         else:
             sent_message = await message.reply_text('🕵️**בודק את הקישור...**', quote=True)
             gdrive = GoogleDrive(user_id)
             try:
-                # יש להוסיף await כאן כדי להריץ את הפונקציה האסינכרונית
                 result, file_id = await gdrive.checkFolderLink(link)
                 if result:
-                    idsDB._set(user_id, file_id)
+                    idsDB.set_parent(user_id, file_id)
                     LOGGER.info(f'SetParent:{user_id}: {file_id}')
                     await sent_message.edit(Messages.PARENT_SET_SUCCESS.format(file_id, BotCommands.SetFolder[0]))
                 else:
