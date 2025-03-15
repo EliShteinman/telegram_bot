@@ -114,3 +114,22 @@ pyrogram.errors.exceptions.bad_request_400.ButtonUrlInvalid: Telegram says: [400
 2025-03-15 18:26:43,103 - bot - INFO - Deleteing: ./downloads/watch
 2025-03-15 18:42:14,033 - root - INFO - Stop signal received (SIGINT). Exiting...
 2025-03-15 18:42:18,467 - __main__ - INFO - Bot Stopped !
+2025-03-15 18:44:06,480 - __main__ - INFO - Starting Bot !
+2025-03-15 18:44:34,104 - __main__ - INFO - Starting Bot !
+2025-03-15 18:44:45,603 - bot - INFO - Download:490821206: https://www.youtube.com/watch?v=STXUU1yB30w
+2025-03-15 18:44:45,792 - bot - INFO - Downloading: https://www.youtube.com/watch?v=STXUU1yB30w in ./downloads/
+2025-03-15 18:44:46,564 - bot - INFO - Upload: ./downloads/watch
+2025-03-15 18:44:48,175 - bot - INFO - Deleteing: ./downloads/watch
+2025-03-15 18:45:30,549 - bot - INFO - Download:490821206: https://www.youtube.com/watch?v=qH8DxMSH0L0
+2025-03-15 18:45:30,691 - bot - INFO - Downloading: https://www.youtube.com/watch?v=qH8DxMSH0L0 in ./downloads/
+2025-03-15 18:45:31,550 - bot - INFO - Upload: ./downloads/watch
+2025-03-15 18:45:33,169 - bot - INFO - Deleteing: ./downloads/watch
+2025-03-15 18:46:13,664 - root - INFO - Stop signal received (SIGINT). Exiting...
+2025-03-15 18:46:14,696 - __main__ - INFO - Bot Stopped !
+2025-03-15 18:49:09,224 - __main__ - INFO - Starting Bot !
+2025-03-15 18:49:18,384 - bot - INFO - Download:490821206: https://www.youtube.com/watch?v=qH8DxMSH0L0
+2025-03-15 18:49:18,571 - bot - INFO - Downloading: https://www.youtube.com/watch?v=qH8DxMSH0L0 in ./downloads/
+2025-03-15 18:49:19,420 - bot - INFO - Upload: ./downloads/watch
+2025-03-15 18:49:21,283 - bot - INFO - Deleteing: ./downloads/watch
+2025-03-15 18:55:41,409 - root - INFO - Stop signal received (SIGINT). Exiting...
+2025-03-15 18:55:45,173 - __main__ - INFO - Bot Stopped !
