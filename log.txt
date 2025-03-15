@@ -99,3 +99,18 @@ Traceback (most recent call last):
 pyrogram.errors.exceptions.bad_request_400.ButtonUrlInvalid: Telegram says: [400 BUTTON_URL_INVALID] - The button url is invalid (caused by "messages.EditMessage")
 2025-03-15 18:17:42,799 - root - INFO - Stop signal received (SIGINT). Exiting...
 2025-03-15 18:17:46,431 - __main__ - INFO - Bot Stopped !
+2025-03-15 18:22:51,493 - __main__ - INFO - Starting Bot !
+2025-03-15 18:23:08,383 - bot - INFO - Revoked:490821206
+2025-03-15 18:23:10,260 - bot - INFO - AuthURL:490821206
+2025-03-15 18:23:52,978 - bot - INFO - AuthSuccess: 490821206
+2025-03-15 18:24:05,853 - bot - INFO - SetParent:490821206: 1jdPceGdukUmIm7LAlYwVpMT3SoENHKD2
+2025-03-15 18:24:35,765 - bot - INFO - Download:490821206: https://youtu.be/w6qllPVszPw?si=IXklS9ZkokFpCutd
+2025-03-15 18:24:36,061 - bot - INFO - Downloading: https://youtu.be/w6qllPVszPw?si=IXklS9ZkokFpCutd in ./downloads/
+2025-03-15 18:24:37,072 - bot - INFO - Upload: ./downloads/w6qllPVszPw
+2025-03-15 18:24:38,789 - bot - INFO - Deleteing: ./downloads/w6qllPVszPw
+2025-03-15 18:26:40,568 - bot - INFO - Download:490821206: https://www.youtube.com/watch?v=STXUU1yB30w
+2025-03-15 18:26:40,731 - bot - INFO - Downloading: https://www.youtube.com/watch?v=STXUU1yB30w in ./downloads/
+2025-03-15 18:26:41,589 - bot - INFO - Upload: ./downloads/watch
+2025-03-15 18:26:43,103 - bot - INFO - Deleteing: ./downloads/watch
+2025-03-15 18:42:14,033 - root - INFO - Stop signal received (SIGINT). Exiting...
+2025-03-15 18:42:18,467 - __main__ - INFO - Bot Stopped !
