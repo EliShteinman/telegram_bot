@@ -6,25 +6,38 @@ from bot.helpers.sql_helper import idsDB
 from bot import LOGGER
 
 @Client.on_message(filters.private & filters.incoming & filters.command(BotCommands.SetFolder) & CustomFilters.auth_users)
-def _set_parent(client, message):
-  user_id = message.from_user.id
-  if len(message.command) > 1:
-    link = message.command[1]
-    if not 'clear' in link:
-      sent_message = message.reply_text('🕵️**Checking Link...**', quote=True)
-      gdrive = GoogleDrive(user_id)
-      try:
-        result, file_id = gdrive.checkFolderLink(link)
-        if result:
-          idsDB._set(user_id, file_id)
-          LOGGER.info(f'SetParent:{user_id}: {file_id}')
-          sent_message.edit(Messages.PARENT_SET_SUCCESS.format(file_id, BotCommands.SetFolder[0]))
+async def _set_parent(client, message):
+    """
+    הגדרת תיקיית אב ב-Google Drive או הצגת התיקייה הנוכחית או ניקוי הגדרה קיימת.
+    """
+    user_id = message.from_user.id
+    if len(message.command) > 1:
+        link = message.command[1]
+        # בדיקה האם נדרש לנקות את התיקייה (בדיקה מדויקת יותר)
+        if link.lower() == 'clear':
+            idsDB._clear(user_id)
+            await message.reply_text(Messages.PARENT_CLEAR_SUCCESS, quote=True)
+            LOGGER.info(f'ParentCleared:{user_id}')
         else:
-          sent_message.edit(file_id)
-      except IndexError:
-        sent_message.edit(Messages.INVALID_GDRIVE_URL)
+            sent_message = await message.reply_text('🕵️**בודק את הקישור...**', quote=True)
+            gdrive = GoogleDrive(user_id)
+            try:
+                result, file_id = gdrive.checkFolderLink(link)
+                if result:
+                    idsDB._set(user_id, file_id)
+                    LOGGER.info(f'SetParent:{user_id}: {file_id}')
+                    await sent_message.edit(Messages.PARENT_SET_SUCCESS.format(file_id, BotCommands.SetFolder[0]))
+                else:
+                    await sent_message.edit(file_id)
+            except IndexError:
+                await sent_message.edit(Messages.INVALID_GDRIVE_URL)
+            except Exception as e:
+                LOGGER.error(f"SetParent error: {e}")
+                await sent_message.edit(f"**שגיאה:** ```{str(e)}```")
     else:
-      idsDB._clear(user_id)
-      message.reply_text(Messages.PARENT_CLEAR_SUCCESS, quote=True)
-  else:
-    message.reply_text(Messages.CURRENT_PARENT.format(idsDB.search_parent(user_id), BotCommands.SetFolder[0]), quote=True)
+        # הצגת התיקייה הנוכחית
+        parent_id = idsDB.search_parent(user_id)
+        await message.reply_text(
+            Messages.CURRENT_PARENT.format(parent_id if parent_id else "לא מוגדר", BotCommands.SetFolder[0]),
+            quote=True
+        )

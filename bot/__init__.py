@@ -1,7 +1,5 @@
 import os
 import logging
-from dotenv import load_dotenv
-load_dotenv()
 
 logging.basicConfig(
     level=logging.INFO,
@@ -16,11 +14,11 @@ ENV = bool(os.environ.get('ENV', False))
 try:
   if ENV:
     BOT_TOKEN = os.environ.get('BOT_TOKEN')
-    APP_ID = os.environ.get('APP_ID')
+    APP_ID = int(os.environ.get('APP_ID', 0))
     API_HASH = os.environ.get('API_HASH')
     DATABASE_URL = os.environ.get('DATABASE_URL')
-    SUDO_USERS = os.environ.get('SUDO_USERS')
-    SUPPORT_CHAT_LINK = os.environ.get('SUPPORT_CHAT_LINK')
+    SUDO_USERS = os.environ.get('SUDO_USERS', '')
+    SUPPORT_CHAT_LINK = os.environ.get('SUPPORT_CHAT_LINK', '')
     DOWNLOAD_DIRECTORY = os.environ.get("DOWNLOAD_DIRECTORY", "./downloads/")
     G_DRIVE_CLIENT_ID = os.environ.get("G_DRIVE_CLIENT_ID")
     G_DRIVE_CLIENT_SECRET = os.environ.get("G_DRIVE_CLIENT_SECRET")
@@ -35,9 +33,16 @@ try:
     DOWNLOAD_DIRECTORY = config.DOWNLOAD_DIRECTORY
     G_DRIVE_CLIENT_ID = config.G_DRIVE_CLIENT_ID
     G_DRIVE_CLIENT_SECRET = config.G_DRIVE_CLIENT_SECRET
-  SUDO_USERS = list(set(int(x) for x in SUDO_USERS.split()))
-  SUDO_USERS.append(939425014)
+
+  # המרת רשימת המשתמשים המורשים למספרים
+  if SUDO_USERS and isinstance(SUDO_USERS, str):
+    SUDO_USERS = list(set(int(x) for x in SUDO_USERS.split()))
+  else:
+    SUDO_USERS = []
+
+  # הסרת כפילויות
   SUDO_USERS = list(set(SUDO_USERS))
-except KeyError:
-  LOGGER.error('One or more configuration values are missing exiting now.')
+
+except Exception as e:
+  LOGGER.error(f'שגיאה בטעינת הגדרות: {e}')
   exit(1)

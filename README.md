@@ -1,6 +1,5 @@
 # בוט להעלאת קבצים ל-Google Drive דרך טלגרם
 **בוט טלגרם להעלאת קבצים מטלגרם או מקישורים ישירים ל-Google Drive.**
-- אפשר למצוא אותו בטלגרם בשם [Google Drive Uploader](https://t.me/uploadgdrivebot)
 
 ## תכונות
 - [X] תמיכה בקבצים מטלגרם.
@@ -10,61 +9,95 @@
 - [X] שיבוט/העתקת קבצים ב-Google Drive.
 - [X] מחיקת קבצים ב-Google Drive.
 - [X] ריקון סל המחזור ב-Google Drive.
-- [X] תמיכה ב-youtube-dl.
+- [X] תמיכה ב-yt-dlp.
+- [X] תמיכה מלאה ב-Docker עם PostgreSQL מובנה.
+- [X] טיפול מתקדם בשגיאות ואבטחה משופרת.
+- [X] תאימות לגרסאות עדכניות של Pyrogram.
 
-## משימות עתידיות
-- [ ] טיפול בשגיאות נוספות.
-- [ ] תמיכה ב-LOGGER.
-- [ ] תמיכה בחשבון שירות.
-- [ ] פקודת עדכון.
+## התקנה
 
-## הצטרפות
+### שימוש ב-Docker (מומלץ)
+1. התקן Docker ו-Docker Compose במערכת שלך.
+2. שכפל את המאגר:
+```sh
+git clone https://github.com/a0533057932/telegram_bot
+cd telegram_bot
+```
+3. צור קובץ .env בתיקיית הפרויקט:
+```properties
+BOT_TOKEN=קבל_מBotFather
+APP_ID=קבל_מmy_telegram_org
+API_HASH=קבל_מmy_telegram_org
+SUDO_USERS=מזהי_המשתמשים_המורשים
+SUPPORT_CHAT_LINK=קישור_לצאט_תמיכה
+DOWNLOAD_DIRECTORY=/app/downloads/
+G_DRIVE_CLIENT_ID=מזהה_אפליקציית_Google
+G_DRIVE_CLIENT_SECRET=סוד_אפליקציית_Google
+```
+4. הרץ את הבוט באמצעות Docker Compose:
+```sh
+docker-compose up -d
+```
 
-### הפעלה על [Heroku](https://heroku.com)
-[![הפעלה](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy)
-
-### התקנה
-- התקן מודולים נדרשים.
+### התקנה מקומית (ללא Docker)
+1. התקן את הדרישות הבסיסיות:
 ```sh
 apt install -y git python3 ffmpeg
 ```
-- שכפל את המאגר של Git הזה.
-```sh 
+2. שכפל את המאגר:
+```sh
 git clone https://github.com/a0533057932/telegram_bot
-```
-- שנה את התיקיה
-```sh 
 cd telegram_bot
 ```
-- התקן דרישות עם pip3
-```sh 
+3. התקן את החבילות הנדרשות:
+```sh
 pip3 install -r requirements.txt
 ```
+4. הגדר את הערכים ב-config.py.
+5. הרץ את הבוט:
+```sh
+python3 -m bot
+```
 
-### הגדרה
-**ישנם שני אופנים להגדיר את הבוט.**
-1. הוסף ערכים למשתני הסביבה (Environment Variables). והוסף משתנה `ENV` לכל משתנה שברצונך להפעיל.
-2. הוסף ערכים ב-[config.py](./bot/config.py). וודא שאין משתני `ENV` קיימים.
+## הגדרה
 
-### ערכי ההגדרה
+### ערכי תצורה נדרשים
 - `BOT_TOKEN` - ניתן לקבל אותו על ידי יצירת קשר עם [BotFather](https://t.me/botfather)
 - `APP_ID` - ניתן לקבל אותו על ידי יצירת אפליקציה ב-[my.telegram.org](https://my.telegram.org/apps)
 - `API_HASH` - ניתן לקבל אותו על ידי יצירת אפליקציה ב-[my.telegram.org](https://my.telegram.org/apps)
 - `SUDO_USERS` - רשימת מזהים משתמשי Telegram של מנהלי המערכת, מופרדים ברווח.
-- `SUPPORT_CHAT_LINK` - קישור לצ'אט התמיכה ב-Telegram.
-- `DATABASE_URL` - כתובת מסד נתונים של Postgres.
-- `DOWNLOAD_DIRECTORY` - נתיב מותאם אישית להורדות. יש לסיים בסלש קדמי `/`. (ברירת המחדל: `./downloads/`)
+- `SUPPORT_CHAT_LINK` - קישור לצ'אט התמיכה ב-Telegram (אופציונלי).
+- `DATABASE_URL` - כתובת מסד נתונים של PostgreSQL. בשימוש עם Docker, הערך יוגדר אוטומטית.
+- `DOWNLOAD_DIRECTORY` - נתיב להורדות. בשימוש עם Docker, השתמש ב-`/app/downloads/`.
+- `G_DRIVE_CLIENT_ID` - מזהה אפליקציית Google API.
+- `G_DRIVE_CLIENT_SECRET` - סוד אפליקציית Google API.
 
-### התקנה
-```sh 
-python3 -m bot
-```
+### הוראות להגדרת Google API
+1. בקר בקונסולת Google Cloud Platform
+2. צור פרויקט חדש
+3. הפעל את Google Drive API
+4. צור אישורי OAuth 2.0
+5. הגדר את URI ההפניה המורשה כ-`http://localhost/`
+
+## שימוש בבוט
+
+### פקודות עיקריות
+- `/start` - התחל שיחה עם הבוט
+- `/help` - הצג הוראות עזרה
+- `/auth` - בצע אימות לחשבון Google Drive שלך
+- `/revoke` - בטל הרשאות Google Drive
+- `/setfolder` - קבע תיקיית יעד ב-Google Drive
+- `/copy` - העתק קובץ/תיקייה מ-Google Drive
+- `/delete` - מחק קובץ/תיקייה מ-Google Drive
+- `/ytdl` - הורד מיוטיוב והעלה ל-Google Drive
 
 ## קרדיטים
 - [Dan](https://github.com/delivrance) על יצירת [PyroGram](https://pyrogram.org)
-- [Spechide](https://github.com/Spechide) על [gDriveDB.py](./bot/helpers/sql_helper/gDriveDB.py)
+- [Spechide](https://github.com/Spechide) על gDriveDB.py
 - [Shivam Jha](https://github.com/lzzy12) על תכונת השיבוט (Clone Feature) מתוך [python-aria-mirror-bot](https://github.com/lzzy12/python-aria-mirror-bot)
 
 ## זכויות יוצרים ורישיון
 - כל הזכויות שמורות (©) 2020 על ידי [Adnan Ahmad](https://github.com/viperadnan-git)
-- מרשמים תחת תנאי [רישיון ה-GNU הציבורי הכללי, גרסה 3, 29 ביוני 2007](./LICENSE)
+- שיפורים נוספים ותמיכה בדוקר בוצעו ב-2025
+- מופץ תחת תנאי רישיון ה-GNU הציבורי הכללי, גרסה 3, 29 ביוני 2007
+

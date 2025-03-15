@@ -1,10 +1,54 @@
+# קובצי סביבה ומשתנים חסויים
 .env
+.env.*
+!.env.example
+
+# סביבות וירטואליות
 venv/
-*.pyc
+env/
+ENV/
+.venv/
+
+# קבצי Python
 __pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.dll
+.Python
+.pytest_cache/
+.coverage
+coverage/
+htmlcov/
+
+# קבצי לוג
+*.log
+log.txt
+logs/
+
+# קבצי נתונים
+downloads/
 instance/
 *.session
-log.txt
-*.log
-downloads/
-log.txt
+*.db
+*.sqlite3
+
+# קבצי גיבוי
+*.bak
+*.backup
+*.swp
+*~
+
+# קבצי מערכת הפעלה
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# תיקיות של סביבות פיתוח
+.idea/
+.vscode/
+*.sublime-*
+
+# Docker
+postgres-data/
+pgdata/

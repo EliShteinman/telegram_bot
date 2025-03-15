@@ -26,9 +26,12 @@ async def _auth(client, message):
     user_id = message.from_user.id
     creds = gDriveDB.search(user_id)
     if creds is not None:
-        creds.refresh(Http())
-        gDriveDB._set(user_id, creds)
-        await message.reply_text(Messages.ALREADY_AUTH, quote=True)
+        try:
+            creds.refresh(Http())
+            gDriveDB._set(user_id, creds)
+            await message.reply_text(Messages.ALREADY_AUTH, quote=True)
+        except Exception as e:
+            await message.reply_text(f"**שגיאה בעדכון אישורים:** ```{e}```\nאנא נסה להרשות מחדש עם /{BotCommands.Authorize[0]}", quote=True)
     else:
         global flow
         try:
@@ -47,11 +50,11 @@ async def _auth(client, message):
                 text=Messages.AUTH_TEXT.format(auth_url),
                 quote=True,
                 reply_markup=InlineKeyboardMarkup(
-                    [[InlineKeyboardButton("Authorization URL", url=auth_url)]]
+                    [[InlineKeyboardButton("קישור הרשאה", url=auth_url)]]
                 )
             )
         except Exception as e:
-            await message.reply_text(f"**ERROR:** ```{e}```", quote=True)
+            await message.reply_text(f"**שגיאה:** ```{e}```", quote=True)
 
 @Client.on_message(filters.private & filters.incoming & filters.command(BotCommands.Revoke) & CustomFilters.auth_users)
 async def _revoke(client, message):
@@ -64,31 +67,40 @@ async def _revoke(client, message):
         LOGGER.info(f'Revoked:{user_id}')
         await message.reply_text(Messages.REVOKED, quote=True)
     except Exception as e:
-        await message.reply_text(f"**ERROR:** ```{e}```", quote=True)
+        await message.reply_text(f"**שגיאה:** ```{e}```", quote=True)
 
 @Client.on_message(filters.private & filters.incoming & filters.text & ~CustomFilters.auth_users)
 async def _token(client, message):
     """
     Handles the token exchange process. Retrieves the code from the message and exchanges it for credentials.
     """
-    code = message.text.split("?code=")[1].split("&")[0]
-    token = code.split()[-1]
-    WORD = len(token)
-    if WORD == 73 and token[1] == "/":
-        creds = None
-        global flow
-        if flow:
-            try:
+    try:
+        if "?code=" in message.text:
+            code = message.text.split("?code=")[1].split("&")[0]
+
+            # בדיקה בסיסית של תקינות הקוד
+            if len(code) > 20:  # בדיקה פשוטה יותר לגודל סביר של קוד
                 user_id = message.from_user.id
-                sent_message = await message.reply_text("🕵️**Checking received code...**", quote=True)
-                creds = flow.step2_exchange(code)
-                gDriveDB._set(user_id, creds)
-                LOGGER.info(f'AuthSuccess: {user_id}')
-                await sent_message.edit(Messages.AUTH_SUCCESSFULLY)
-                flow = None
-            except FlowExchangeError:
-                await sent_message.edit(Messages.INVALID_AUTH_CODE)
-            except Exception as e:
-                await sent_message.edit(f"**ERROR:** ```{e}```")
-        else:
-            await sent_message.edit(Messages.FLOW_IS_NONE, quote=True)
+                sent_message = await message.reply_text("🕵️**בודק את הקוד שהתקבל...**", quote=True)
+
+                global flow
+                if flow:
+                    try:
+                        creds = flow.step2_exchange(code)
+                        gDriveDB._set(user_id, creds)
+                        LOGGER.info(f'AuthSuccess: {user_id}')
+                        await sent_message.edit(Messages.AUTH_SUCCESSFULLY)
+                        flow = None
+                    except FlowExchangeError:
+                        await sent_message.edit(Messages.INVALID_AUTH_CODE)
+                    except Exception as e:
+                        await sent_message.edit(f"**שגיאה:** ```{e}```")
+                else:
+                    await message.reply_text(Messages.FLOW_IS_NONE, quote=True)
+            else:
+                # הקוד קצר מדי ולא סביר שהוא תקין
+                await message.reply_text(Messages.INVALID_AUTH_CODE, quote=True)
+    except Exception as e:
+        # טיפול בשגיאות כגון IndexError אם הפורמט של ההודעה לא תקין
+        LOGGER.error(f"Token processing error: {e}")
+        await message.reply_text(Messages.INVALID_AUTH_CODE, quote=True)

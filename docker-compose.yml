@@ -1,5 +1,28 @@
 services:
   bot:
+    container_name: gdrive-telegram-bot
     build: .
-    network_mode: host
     restart: always
+    depends_on:
+      - postgres
+    env_file:
+      - .env
+    environment:
+      - ENV=True
+      - DATABASE_URL=postgresql://dbuser:dbpass123@postgres:5432/gdrivebot
+
+  postgres:
+    container_name: gdrive-telegram-db
+    image: postgres:14
+    restart: always
+    environment:
+      - POSTGRES_USER=dbuser
+      - POSTGRES_PASSWORD=dbpass123
+      - POSTGRES_DB=gdrivebot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+
+volumes:
+  pgdata:

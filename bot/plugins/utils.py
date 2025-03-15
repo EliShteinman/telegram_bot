@@ -9,25 +9,65 @@ from bot import SUDO_USERS, DOWNLOAD_DIRECTORY, LOGGER
 
 
 @Client.on_message(filters.private & filters.incoming & filters.command(['log']) & filters.user(SUDO_USERS), group=2)
-def _send_log(client, message):
-  with open('log.txt', 'rb') as f:
+async def _send_log(client, message):
+    """שולח את קובץ היומן למשתמש מורשה"""
+    log_file = 'log.txt'
+
+    # בדיקה אם קובץ היומן קיים
+    if not os.path.exists(log_file):
+        await message.reply_text("❌ **קובץ היומן לא נמצא!**", quote=True)
+        return
+
     try:
-      client.send_document(
-        message.chat.id,
-        document=f,
-        file_name=f.name,
-        reply_to_message_id=message.id
-        )
-      LOGGER.info(f'Log file sent to {message.from_user.id}')
+        # שולח הודעת מצב
+        status_message = await message.reply_text("📤 **שולח את קובץ היומן...**", quote=True)
+
+        # שליחת הקובץ
+        with open(log_file, 'rb') as f:
+            await client.send_document(
+                message.chat.id,
+                document=f,
+                file_name=f.name,
+                reply_to_message_id=message.id
+            )
+        LOGGER.info(f'Log file sent to {message.from_user.id}')
+
+        # עדכון הודעת המצב
+        await status_message.edit("✅ **קובץ היומן נשלח בהצלחה!**")
+
     except FloodWait as e:
-      sleep(e.x)
+        LOGGER.warning(f"FloodWait error: {e.x} seconds")
+        await message.reply_text(f"⚠️ **התגלתה הגבלת קצב. יש לחכות {e.x} שניות**", quote=True)
+        sleep(e.x)
     except RPCError as e:
-      message.reply_text(e, quote=True)
+        LOGGER.error(f"RPC Error: {e}")
+        await message.reply_text(f"❌ **שגיאת API:** ```{e}```", quote=True)
+    except Exception as e:
+        LOGGER.error(f"Unexpected error: {e}")
+        await message.reply_text(f"❌ **שגיאה לא צפויה:** ```{e}```", quote=True)
+
 
 @Client.on_message(filters.private & filters.incoming & filters.command(['restart']) & filters.user(SUDO_USERS), group=2)
-def _restart(client, message):
-  shutil.rmtree(DOWNLOAD_DIRECTORY)
-  LOGGER.info('Deleted DOWNLOAD_DIRECTORY successfully.')
-  message.reply_text('**♻️Restarted Successfully !**', quote=True)
-  LOGGER.info(f'{message.from_user.id}: Restarting...')
-  execl(executable, executable, "-m", "bot")
+async def _restart(client, message):
+    """מאפשר הפעלה מחדש של הבוט למשתמשים מורשים"""
+    restart_message = await message.reply_text("🔄 **מפעיל מחדש את הבוט...**", quote=True)
+
+    try:
+        # מחיקת תיקיית ההורדות אם היא קיימת
+        if os.path.exists(DOWNLOAD_DIRECTORY):
+            shutil.rmtree(DOWNLOAD_DIRECTORY)
+            LOGGER.info('Deleted DOWNLOAD_DIRECTORY successfully.')
+
+        # יצירת תיקייה חדשה
+        os.makedirs(DOWNLOAD_DIRECTORY, exist_ok=True)
+        LOGGER.info('Created new DOWNLOAD_DIRECTORY.')
+
+        await restart_message.edit("♻️ **הבוט מופעל מחדש בהצלחה!**")
+        LOGGER.info(f'{message.from_user.id}: Restarting...')
+
+        # הפעלה מחדש של הבוט
+        execl(executable, executable, "-m", "bot")
+
+    except Exception as e:
+        LOGGER.error(f"Restart error: {e}")
+        await restart_message.edit(f"❌ **שגיאה בהפעלה מחדש:** ```{e}```")

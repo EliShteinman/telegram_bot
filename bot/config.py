@@ -3,7 +3,7 @@ class config:
     APP_ID = ""
     API_HASH = ""
     DATABASE_URL = ""
-    SUDO_USERS = "" # Sepearted by space.
+    SUDO_USERS = "" # מופרדים על ידי רווח
     SUPPORT_CHAT_LINK = ""
     DOWNLOAD_DIRECTORY = "./downloads/"
     G_DRIVE_CLIENT_ID = ""
@@ -21,76 +21,76 @@ class BotCommands:
   YtDl = ['ytdl']
 
 class Messages:
-    START_MSG = "**Hi there {}.**\n__I'm Google Drive Uploader Bot.You can use me to upload any file / video to Google Drive from direct link or Telegram Files.__\n__You can know more from /help.__"
+    START_MSG = "**שלום {}.**\n__אני בוט להעלאת קבצים ל-Google Drive. תוכל להשתמש בי להעלאת כל קובץ / וידאו ל-Google Drive מקישור ישיר או מקבצי טלגרם.__\n__תוכל לדעת עוד מ /help.__"
 
     HELP_MSG = [
         ".",
-        "**Google Drive Uploader**\n__I can upload files from direct link or Telegram Files to your Google Drive. All i need is to authenticate me to your Google Drive Account and send a direct download link or Telegram File.__\n\nI have more features... ! Wanna know about it ? Just walkthrough this tutorial and read the messages carefully.",
+        "**בוט העלאה ל-Google Drive**\n__אני יכול להעלות קבצים מקישור ישיר או מקבצי טלגרם לחשבון Google Drive שלך. כל מה שאני צריך הוא אימות לחשבון Google Drive שלך ושליחת קישור להורדה ישירה או קובץ טלגרם.__\n\nיש לי עוד תכונות...! רוצה לדעת עליהן? פשוט עבור על המדריך הזה וקרא את ההודעות בעיון.",
 
-        f"**Authenticating Google Drive**\n__Send the /{BotCommands.Authorize[0]} commmand and you will receive a URL, visit URL and follow the steps and send the received code here. Use /{BotCommands.Revoke[0]} to revoke your currently logged Google Drive Account.__\n\n**Note: I will not listen to any command or message (except /{BotCommands.Authorize[0]} command) until you authorize me.\nSo, Authorization is mandatory !**",
+        f"**אימות Google Drive**\n__שלח את הפקודה /{BotCommands.Authorize[0]} ותקבל כתובת URL, בקר בכתובת ועקוב אחר השלבים ושלח את הקוד שהתקבל לכאן. השתמש ב-/{BotCommands.Revoke[0]} כדי לבטל את הרשאות חשבון Google Drive שלך הנוכחי.__\n\n**הערה: לא אגיב לאף פקודה או הודעה (למעט פקודת /{BotCommands.Authorize[0]}) עד שתאמת אותי.\nלכן, אימות הוא חובה!**",
 
-        f"**Direct Links**\n__Send me a direct download link for a file and i will download it on my server and Upload it to your Google Drive Account. You can rename files before uploading to GDrive Account. Just send me the URL and new filename separated by ' | '.__\n\n**__Examples:__**\n```https://example.com/AFileWithDirectDownloadLink.mkv | New FileName.mkv```\n\n**Telegram Files**\n__To Upload telegram files in your Google drive Account just send me the file and i will download and upload it to your Google Drive Account. Note: Telegram Files Downloading are slow. it may take longer for big files.__\n\n**YouTube-DL Support**\n__Download files via youtube-dl.\nUse /{BotCommands.YtDl[0]} (YouTube Link/YouTube-DL Supported site link)__",
+        f"**קישורים ישירים**\n__שלח לי קישור להורדה ישירה של קובץ ואני אוריד אותו לשרת שלי ואעלה אותו לחשבון Google Drive שלך. תוכל לשנות שמות קבצים לפני העלאה ל-Google Drive. פשוט שלח לי את ה-URL ושם הקובץ החדש מופרדים על ידי ' | '.__\n\n**__דוגמאות:__**\n```https://example.com/AFileWithDirectDownloadLink.mkv | שם קובץ חדש.mkv```\n\n**קבצי טלגרם**\n__כדי להעלות קבצי טלגרם לחשבון Google Drive שלך פשוט שלח לי את הקובץ ואני אוריד ואעלה אותו לחשבון Google Drive שלך. שים לב: הורדת קבצי טלגרם היא איטית. זה עלול לקחת זמן רב עבור קבצים גדולים.__\n\n**תמיכה ב-YouTube-DL**\n__הורד קבצים באמצעות youtube-dl.\nהשתמש ב-/{BotCommands.YtDl[0]} (קישור YouTube / קישור אתר נתמך YouTube-DL)__",
 
-        f"**Custom Folder for Upload**\n__Want to upload in custom folder or in__ **TeamDrive** __ ?\nUse /{BotCommands.SetFolder[0]} (Folder URL) to set custom upload folder.\nAll the files are uploaded in the custom folder you provide.__",
+        f"**תיקייה מותאמת אישית להעלאה**\n__רוצה להעלות בתיקייה מותאמת אישית או ב-__ **TeamDrive** __?\nהשתמש ב-/{BotCommands.SetFolder[0]} (כתובת URL של תיקייה) כדי להגדיר תיקיית העלאה מותאמת אישית.\nכל הקבצים מועלים לתיקייה המותאמת אישית שאתה מספק.__",
 
-        f"**Delete Google Drive Files**\n__Delete google drive files. Use /{BotCommands.Delete[0]} (File/Folder URL) to delete file or reply /{BotCommands.Delete[0]} to bot message.\nYou can also empty trash files use /{BotCommands.EmptyTrash[0]}\nNote: Files are deleted permanently. This process cannot be undone.\n\n**Copy Google Drive Files**\n__Yes, Clone or Copy Google Drive Files.\n__Use /{BotCommands.Clone[0]} (File id / Folder id or URL) to copy Google Drive Files in your Google Drive Account.__",
+        f"**מחיקת קבצי Google Drive**\n__מחיקת קבצי Google Drive. השתמש ב-/{BotCommands.Delete[0]} (כתובת URL של קובץ/תיקייה) כדי למחוק קובץ או השב /{BotCommands.Delete[0]} להודעת הבוט.\nתוכל גם לרוקן את קבצי האשפה באמצעות /{BotCommands.EmptyTrash[0]}\nהערה: הקבצים נמחקים לצמיתות. לא ניתן לבטל תהליך זה.\n\n**העתקת קבצי Google Drive**\n__כן, ניתן לשכפל או להעתיק קבצי Google Drive.\n__השתמש ב-/{BotCommands.Clone[0]} (מזהה קובץ / מזהה תיקייה או כתובת URL) כדי להעתיק קבצי Google Drive לחשבון Google Drive שלך.__",
 
-        "**Rules & Precautions**\n__1. Don't copy BIG Google Drive Files/Folders. It may hang the bot and your files maybe damaged.\n2. Send One request at a time unless bot will stop all processes.\n3. Don't send slow links @transload it first.\n4. Don't misuse, overload or abuse this free service.__",
+        "**כללים ואמצעי זהירות**\n__1. אל תעתיק קבצים/תיקיות גדולים של Google Drive. זה עלול לתקוע את הבוט והקבצים שלך עלולים להינזק.\n2. שלח בקשה אחת בכל פעם אחרת הבוט יעצור את כל התהליכים.\n3. אל תשלח קישורים איטיים, השתמש תחילה ב-@transload.\n4. אל תשתמש לרעה, תעמיס יתר על המידה או תנצל לרעה שירות חינמי זה.__",
 
-        # Dont remove this ↓ if you respect developer.
-        "**Developed by @viperadnan**"
+        # אל תסיר את זה ↓ אם אתה מכבד את המפתח.
+        "**פותח על ידי @viperadnan**"
         ]
 
-    RATE_LIMIT_EXCEEDED_MESSAGE = "❗ **Rate Limit Exceeded.**\n__User rate limit exceeded try after 24 hours.__"
+    RATE_LIMIT_EXCEEDED_MESSAGE = "❗ **חרגת ממגבלת הקצב.**\n__מגבלת הקצב של המשתמש חרגה, נסה שוב אחרי 24 שעות.__"
 
-    FILE_NOT_FOUND_MESSAGE = "❗ **File/Folder not found.**\n__File id - {} Not found. Make sure it\'s exists and accessible by the logged account.__"
+    FILE_NOT_FOUND_MESSAGE = "❗ **קובץ/תיקייה לא נמצאו.**\n__מזהה קובץ - {} לא נמצא. ודא שהוא קיים ונגיש על ידי החשבון המחובר.__"
 
-    INVALID_GDRIVE_URL = "❗ **Invalid Google Drive URL**\nMake sure the Google Drive URL is in valid format."
+    INVALID_GDRIVE_URL = "❗ **כתובת URL של Google Drive לא חוקית**\nודא שכתובת ה-URL של Google Drive היא בפורמט חוקי."
 
-    COPIED_SUCCESSFULLY = "✅ **Copied successfully.**\n[{}]({}) __({})__"
+    COPIED_SUCCESSFULLY = "✅ **הועתק בהצלחה.**\n[{}]({}) __({})__"
 
-    NOT_AUTH = f"🔑 **You have not authenticated me to upload to any account.**\n__Send /{BotCommands.Authorize[0]} to authenticate.__"
+    NOT_AUTH = f"🔑 **לא אימתת אותי להעלאה לאף חשבון.**\n__שלח /{BotCommands.Authorize[0]} כדי לאמת.__"
 
-    DOWNLOADED_SUCCESSFULLY = "📤 **Uploading File...**\n**Filename:** ```{}```\n**Size:** ```{}```"
+    DOWNLOADED_SUCCESSFULLY = "📤 **מעלה קובץ...**\n**שם קובץ:** ```{}```\n**גודל:** ```{}```"
 
-    UPLOADED_SUCCESSFULLY = "✅ **Uploaded Successfully.**\n[{}]({}) __({})__"
+    UPLOADED_SUCCESSFULLY = "✅ **הועלה בהצלחה.**\n[{}]({}) __({})__"
 
-    DOWNLOAD_ERROR = "❗**Downloader Failed**\n{}\n__Link - {}__"
+    DOWNLOAD_ERROR = "❗**המוריד נכשל**\n{}\n__קישור - {}__"
 
-    DOWNLOADING = "📥 **Downloading File...\nLink:** ```{}```"
+    DOWNLOADING = "📥 **מוריד קובץ...\nקישור:** ```{}```"
 
-    ALREADY_AUTH = "🔒 **Already authorized your Google Drive Account.**\n__Use /revoke to revoke the current account.__\n__Send me a direct link or File to Upload on Google Drive__"
+    ALREADY_AUTH = "🔒 **כבר מאומת לחשבון Google Drive שלך.**\n__השתמש ב-/revoke כדי לבטל את החשבון הנוכחי.__\n__שלח לי קישור ישיר או קובץ להעלאה ל-Google Drive__"
 
-    FLOW_IS_NONE = f"❗ **Invalid Code**\n__Run {BotCommands.Authorize[0]} first.__"
+    FLOW_IS_NONE = f"❗ **קוד לא חוקי**\n__הפעל קודם {BotCommands.Authorize[0]}.__"
 
-    AUTH_SUCCESSFULLY = '🔐 **Authorized Google Drive account Successfully.**'
+    AUTH_SUCCESSFULLY = '🔐 **אומת בהצלחה לחשבון Google Drive.**'
 
-    INVALID_AUTH_CODE = '❗ **Invalid Code**\n__The code you have sent is invalid or already used before. Generate new one by the Authorization URL__'
+    INVALID_AUTH_CODE = '❗ **קוד לא חוקי**\n__הקוד ששלחת אינו חוקי או כבר היה בשימוש. צור קוד חדש דרך כתובת האימות__'
 
-    AUTH_TEXT = "⛓️ **To Authorize your Google Drive account visit this [URL]({}) and copy final website same like http://localhost/?code= .**\n__Visit the URL > Allow permissions >  copy full website  > Send it here__"
+    AUTH_TEXT = "⛓️ **כדי לאמת את חשבון Google Drive שלך בקר ב[כתובת URL]({}) והעתק את הכתובת הסופית שדומה ל-http://localhost/?code= .**\n__בקר בכתובת > אשר הרשאות > העתק את הכתובת המלאה > שלח אותה לכאן__"
 
-    DOWNLOAD_TG_FILE = "📥 **Downloading File...**\n**Filename:** ```{}```\n**Size:** ```{}```\n**MimeType:** ```{}```"
+    DOWNLOAD_TG_FILE = "📥 **מוריד קובץ...**\n**שם קובץ:** ```{}```\n**גודל:** ```{}```\n**סוג MIME:** ```{}```"
 
-    PARENT_SET_SUCCESS = '🆔✅ **Custom Folder link set successfully.**\n__Your custom folder id - {}\nUse__ ```/{} clear``` __to clear it.__'
+    PARENT_SET_SUCCESS = '🆔✅ **נקבע בהצלחה קישור לתיקייה מותאמת אישית.**\n__מזהה התיקייה המותאמת אישית שלך - {}\nהשתמש ב-__ ```/{} clear``` __כדי לנקות אותו.__'
 
-    PARENT_CLEAR_SUCCESS = f'🆔🚮 **Custom Folder ID Cleared Successfuly.**\n__Use__ ```/{BotCommands.SetFolder[0]} (Folder Link)``` __to set it back__.'
+    PARENT_CLEAR_SUCCESS = f'🆔🚮 **נוקה בהצלחה מזהה תיקייה מותאמת אישית.**\n__השתמש ב-__ ```/{BotCommands.SetFolder[0]} (קישור לתיקייה)``` __כדי להגדיר אותו מחדש__.'
 
-    CURRENT_PARENT = "🆔 **Your Current Custom Folder ID - {}**\n__Use__ ```/{} (Folder link)``` __to change it.__"
+    CURRENT_PARENT = "🆔 **מזהה התיקייה המותאמת אישית הנוכחי שלך - {}**\n__השתמש ב-__ ```/{} (קישור לתיקייה)``` __כדי לשנות אותו.__"
 
-    REVOKED = f"🔓 **Revoked current logged account successfully.**\n__Use /{BotCommands.Authorize[0]} to authenticate again and use this bot.__"
+    REVOKED = f"🔓 **בוטלה בהצלחה ההרשאה לחשבון הנוכחי.**\n__השתמש ב-/{BotCommands.Authorize[0]} כדי לאמת שוב ולהשתמש בבוט זה.__"
 
-    NOT_FOLDER_LINK = "❗ **Invalid folder link.**\n__The link you send its not belong to a folder.__"
+    NOT_FOLDER_LINK = "❗ **קישור לתיקייה לא חוקי.**\n__הקישור ששלחת אינו שייך לתיקייה.__"
 
-    CLONING = "🗂️ **Cloning into Google Drive...**\n__G-Drive Link - {}__"
+    CLONING = "🗂️ **משכפל ל-Google Drive...**\n__קישור G-Drive - {}__"
 
-    PROVIDE_GDRIVE_URL = "**❗ Provide a valid Google Drive URL along with commmand.**\n__Usage - /{} (GDrive Link)__"
+    PROVIDE_GDRIVE_URL = "**❗ ספק כתובת URL חוקית של Google Drive יחד עם הפקודה.**\n__שימוש - /{} (קישור GDrive)__"
 
-    INSUFFICIENT_PERMISSONS = "❗ **You have insufficient permissions for this file.**\n__File id - {}__"
+    INSUFFICIENT_PERMISSONS = "❗ **אין לך הרשאות מספיקות לקובץ זה.**\n__מזהה קובץ - {}__"
 
-    DELETED_SUCCESSFULLY = "🗑️✅ **File Deleted Successfully.**\n__File deleted permanently !\nFile id - {}__"
+    DELETED_SUCCESSFULLY = "🗑️✅ **הקובץ נמחק בהצלחה.**\n__הקובץ נמחק לצמיתות!\nמזהה קובץ - {}__"
 
-    WENT_WRONG = "⁉️ **ERROR: SOMETHING WENT WRONG**\n__Please try again later.__"
+    WENT_WRONG = "⁉️ **שגיאה: משהו השתבש**\n__אנא נסה שוב מאוחר יותר.__"
 
-    EMPTY_TRASH = "🗑️🚮**Trash Emptied Successfully !**"
+    EMPTY_TRASH = "🗑️🚮**האשפה רוקנה בהצלחה!**"
 
-    PROVIDE_YTDL_LINK = "❗**Provide a valid link supported by yt-dlp**"
+    PROVIDE_YTDL_LINK = "❗**ספק קישור חוקי הנתמך על ידי yt-dlp**"
