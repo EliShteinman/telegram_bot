@@ -104,7 +104,7 @@ async def _telegram_file(client, message):
                 progress_bar = "█" * int(percentage/10) + "░" * (10 - int(percentage/10))
 
                 # חישוב מהירות ממוצעת (ב-30 השניות האחרונות)
-                elapsed_time = time.time() - start_time
+                elapsed_time = time() - start_time
                 if elapsed_time > 0:
                     speed = current / elapsed_time
                     eta = (total - current) / speed if speed > 0 else 0
@@ -123,7 +123,7 @@ async def _telegram_file(client, message):
                         pass  # התעלם משגיאות עדכון כדי לא לפגוע בהורדה
 
         # הורדת הקובץ מטלגרם עם התקדמות
-        start_time = time.time()
+        start_time = time()
         file_path = await message.download(
             file_name=os.path.join(DOWNLOAD_DIRECTORY, getattr(file, 'file_name', f"File-{user_id}")),
             progress=progress_callback
