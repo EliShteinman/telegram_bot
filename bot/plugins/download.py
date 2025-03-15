@@ -8,6 +8,18 @@ from bot.helpers.gdrive_utils import GoogleDrive
 from bot import DOWNLOAD_DIRECTORY, LOGGER
 from bot.config import Messages, BotCommands
 from pyrogram.errors import FloodWait, RPCError
+import yt_dlp
+
+# פונקציה לבדיקה דינמית – האם הקישור נתמך על ידי yt_dlp
+def is_supported_by_yt_dlp(url):
+    ydl_opts = {'quiet': True, 'skip_download': True}
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            ydl.extract_info(url, download=False)
+        return True
+    except Exception:
+        return False
+
 
 @Client.on_message(filters.private & filters.incoming & filters.text & (filters.command(BotCommands.Download) | filters.regex('^(ht|f)tp*')) & CustomFilters.auth_users)
 def _download(client, message):
@@ -91,3 +103,62 @@ def _ytdl(client, message):
       sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
   else:
     message.reply_text(Messages.PROVIDE_YTDL_LINK, quote=True)
+
+@Client.on_message(
+    filters.private
+    & filters.incoming
+    & filters.text
+    & filters.regex(r'^(https?://|ftp://)')
+    & CustomFilters.auth_users
+    & ~filters.command(BotCommands.Download)
+    & ~filters.command(BotCommands.YtDl)
+)
+def _auto_link(client, message):
+    user_id = message.from_user.id
+    sent_message = message.reply_text('🕵️**Checking link...**', quote=True)
+    link = message.text.strip()
+
+    # אם מדובר ב-Google Drive:
+    if 'drive.google.com' in link:
+        sent_message.edit(Messages.CLONING.format(link))
+        LOGGER.info(f'Copy:{user_id}: {link}')
+        msg = GoogleDrive(user_id).clone(link)
+        sent_message.edit(msg)
+        return
+
+    # בדיקה דינמית: אם הקישור נתמך על ידי yt_dlp, נשתמש ב-utube_dl
+    if is_supported_by_yt_dlp(link):
+        LOGGER.info(f'YTDL-auto:{user_id}: {link}')
+        sent_message.edit(Messages.DOWNLOADING.format(link))
+        result, file_path = utube_dl(link)
+        if result:
+            sent_message.edit(Messages.DOWNLOADED_SUCCESSFULLY.format(os.path.basename(file_path), humanbytes(os.path.getsize(file_path))))
+            msg = GoogleDrive(user_id).upload_file(file_path)
+            sent_message.edit(msg)
+            LOGGER.info(f'Deleteing: {file_path}')
+            os.remove(file_path)
+        else:
+            sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
+        return
+
+    # אחרת, לינק "רגיל" – הורדה עם download_file
+    if '|' in link:
+        link, filename = link.split('|', 1)
+        link = link.strip()
+        filename = filename.strip()
+        dl_path = os.path.join(DOWNLOAD_DIRECTORY, filename)
+    else:
+        filename = os.path.basename(link)
+        dl_path = DOWNLOAD_DIRECTORY
+
+    LOGGER.info(f'Download:auto:{user_id}: {link}')
+    sent_message.edit(Messages.DOWNLOADING.format(link))
+    result, file_path = download_file(link, dl_path)
+    if result:
+        sent_message.edit(Messages.DOWNLOADED_SUCCESSFULLY.format(os.path.basename(file_path), humanbytes(os.path.getsize(file_path))))
+        msg = GoogleDrive(user_id).upload_file(file_path)
+        sent_message.edit(msg)
+        LOGGER.info(f'Deleteing: {file_path}')
+        os.remove(file_path)
+    else:
+        sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
