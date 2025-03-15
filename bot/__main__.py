@@ -2,12 +2,13 @@ import os
 import sys
 import signal
 import logging
+import asyncio
 from pyrogram import Client
 from bot import (
-  APP_ID,
-  API_HASH,
-  BOT_TOKEN,
-  DOWNLOAD_DIRECTORY
+    APP_ID,
+    API_HASH,
+    BOT_TOKEN,
+    DOWNLOAD_DIRECTORY
 )
 
 # הגדרת לוגר מתקדמת יותר
@@ -24,25 +25,22 @@ logging.getLogger("pyrogram").setLevel(logging.WARNING)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 # טיפול באותות סיום תהליך
-def signal_handler(signal, frame):
+def signal_handler(sig, frame):
     LOGGER.info('בוט עצר (קיבל אות סיום)!')
     sys.exit(0)
 
-if __name__ == "__main__":
-    # וידוא שתיקיית ההורדות קיימת
-    if not os.path.isdir(DOWNLOAD_DIRECTORY):
-        os.makedirs(DOWNLOAD_DIRECTORY)
+signal.signal(signal.SIGINT, signal_handler)
+signal.signal(signal.SIGTERM, signal_handler)
 
-    # הגדרת טיפול באותות סיום
-    signal.signal(signal.SIGINT, signal_handler)
-    signal.signal(signal.SIGTERM, signal_handler)
+# וידוא שתיקיית ההורדות קיימת
+if not os.path.isdir(DOWNLOAD_DIRECTORY):
+    os.makedirs(DOWNLOAD_DIRECTORY)
 
-    # הגדרת הפלאגינים
-    plugins = dict(
-        root="bot/plugins"
-    )
+plugins = dict(
+    root="bot/plugins"
+)
 
-    # יצירת והפעלת הלקוח
+async def main():
     try:
         app = Client(
             "G-DriveBot",
@@ -50,12 +48,36 @@ if __name__ == "__main__":
             api_id=APP_ID,
             api_hash=API_HASH,
             plugins=plugins,
-            #parse_mode="markdown",
             workdir=DOWNLOAD_DIRECTORY
         )
+
+        # התחלת הלקוח (client)
+        await app.start()
+
+        # הגדרת רשימת הפקודות לבוט (Auto-complete)
+        await app.set_my_commands([
+            ("start", "התחלת השימוש בבוט"),
+            ("help", "מידע ועזרה"),
+            ("download", "הורדת קבצים מקישורים ישירים"),
+            ("ytdl", "הורדת סרטונים מיוטיוב"),
+            ("auth", "אימות לחשבון Google Drive"),
+            ("revoke", "ביטול הרשאה לחשבון Google Drive"),
+            ("setfolder", "הגדרת תיקייה מותאמת אישית"),
+            ("delete", "מחיקת קבצים ב-Google Drive"),
+            ("emptyTrash", "ריקון אשפת Google Drive"),
+            ("copy", "שכפול קבצים ב-Google Drive"),
+            ("log", "קבלת קובץ היומן"),
+            ("restart", "הפעלה מחדש של הבוט")
+        ])
+        LOGGER.info("פקודות הבוט הוגדרו בהצלחה")
         LOGGER.info('מתחיל את הבוט!')
-        app.run()
+
+        # החזקת הבוט פעיל (idle) עד לקבלת אות סיום
+        await app.idle()
+        await app.stop()
     except Exception as e:
-        LOGGER.error(f'שגיאה בהפעלת הבוט: {e}')
-    finally:
-        LOGGER.info('הבוט עצר!')
+        LOGGER.error(f"שגיאה במהלך הרצת הבוט: {e}")
+        sys.exit(1)
+
+if __name__ == "__main__":
+    asyncio.run(main())
