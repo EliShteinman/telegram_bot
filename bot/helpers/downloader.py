@@ -49,8 +49,8 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
 
         async def update_progress(self, total, recvd, ratio, rate, eta):
             now = time.time()
-            # עדכון לא יותר מפעם ב-19 שניות כדי למנוע הצפת API טלגרם
-            if now - self.last_update_time > 19:
+            # עדכון לא יותר מפעם ב-5 שניות כדי למנוע הצפת API טלגרם
+            if now - self.last_update_time > 5:
                 self.last_update_time = now
                 self.total_size = total
                 self.downloaded = recvd
@@ -185,8 +185,8 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
     async def progress_hook(d):
         if message and d['status'] == 'downloading':
             now = time.time()
-            # עדכון לא יותר מפעם ב-19 שניות
-            if now - ytlogger.last_update < 19:
+            # עדכון לא יותר מפעם ב-5 שניות
+            if now - ytlogger.last_update < 5:
                 return
 
             ytlogger.last_update = now

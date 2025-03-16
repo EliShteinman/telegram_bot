@@ -107,8 +107,8 @@ async def _telegram_file(client, message):
             nonlocal last_update_time  # שימוש במשתנה החיצוני
 
             now = time()
-            # עדכון לא יותר מפעם ב-19 שניות
-            if now - last_update_time < 19:
+            # עדכון לא יותר מפעם ב-5 שניות
+            if now - last_update_time < 5:
                 return
 
             last_update_time = now
