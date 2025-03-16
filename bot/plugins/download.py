@@ -1,5 +1,6 @@
 import os
 import asyncio
+import mimetypes  # הוספת ספריה לזיהוי סוגי קבצים
 from time import sleep, time
 from pyrogram import Client, filters
 from bot.helpers.sql_helper import gDriveDB, idsDB
@@ -25,6 +26,38 @@ async def _download(client, message):
             LOGGER.info(f'Copy:{user_id}: {link}')
             msg = await GoogleDrive(user_id).clone(link)
             await sent_message.edit(msg)
+        # הוספת בדיקה לקישורי יוטיוב והעברתם לפונקציה המתאימה
+        elif 'youtube.com' in link or 'youtu.be' in link:
+            LOGGER.info(f'YouTube:{user_id}: {link}')
+            await sent_message.edit(Messages.DOWNLOADING.format(link))
+            # השתמש בפונקציית utube_dl במקום הורדה רגילה
+            result, file_path = await utube_dl(link, False, sent_message)
+            if result:
+                file_size = os.path.getsize(file_path)
+                await sent_message.edit(Messages.DOWNLOADED_SUCCESSFULLY.format(
+                    os.path.basename(file_path), humanbytes(file_size)))
+
+                # העלאה ל-Google Drive
+                gdrive = GoogleDrive(user_id)
+                # זיהוי מימטייפ לפי סיומת הקובץ
+                mime_type = mimetypes.guess_type(file_path)[0]
+                if not mime_type:
+                    ext = os.path.splitext(file_path)[1].lower()
+                    if ext in ['.mp4', '.mkv', '.webm']:
+                        mime_type = 'video/mp4'
+                    elif ext in ['.mp3', '.m4a', '.wav']:
+                        mime_type = 'audio/mpeg'
+                    else:
+                        mime_type = 'application/octet-stream'
+
+                msg = await gdrive.upload_file(file_path, mimeType=mime_type, message=sent_message)
+                await sent_message.edit(msg)
+
+                # מחיקת הקובץ לאחר העלאה מוצלחת
+                LOGGER.info(f'מוחק: {file_path}')
+                os.remove(file_path)
+            else:
+                await sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
         else:
             try:
                 if '|' in link:
@@ -47,9 +80,26 @@ async def _download(client, message):
                     await sent_message.edit(Messages.DOWNLOADED_SUCCESSFULLY.format(
                         os.path.basename(file_path), humanbytes(file_size)))
 
+                    # זיהוי סוג הקובץ על פי הסיומת
+                    mime_type = mimetypes.guess_type(file_path)[0]
+                    if mime_type is None:
+                        # אם לא זוהה סוג, ננסה לזהות לפי סיומת הקובץ
+                        ext = os.path.splitext(file_path)[1].lower()
+                        if ext in ['.mp4', '.avi', '.mkv', '.mov']:
+                            mime_type = 'video/mp4'
+                        elif ext in ['.mp3', '.wav', '.ogg']:
+                            mime_type = 'audio/mpeg'
+                        elif ext in ['.jpg', '.jpeg', '.png']:
+                            mime_type = 'image/jpeg' if ext in ['.jpg', '.jpeg'] else 'image/png'
+                        elif ext in ['.pdf']:
+                            mime_type = 'application/pdf'
+                        else:
+                            mime_type = 'application/octet-stream'  # ברירת מחדל בינארית
+
                     # העלאה ל-Google Drive עם עדכוני התקדמות
                     gdrive = GoogleDrive(user_id)
-                    msg = await gdrive.upload_file(file_path, message=sent_message)
+                    # העבר את סוג הקובץ המזוהה
+                    msg = await gdrive.upload_file(file_path, mimeType=mime_type, message=sent_message)
                     await sent_message.edit(msg)
 
                     # מחיקת הקובץ לאחר העלאה מוצלחת
@@ -134,7 +184,7 @@ async def _telegram_file(client, message):
                             f"`[{progress_bar}]`"
                         )
                     except Exception as e:
-                        LOGGER.warning(f"שגיאה בעדכון התקדמות הורדה מטלגרם: {e}")  # התעלם משגיאות עדכון כדי לא לפגוע בהורדה
+                        LOGGER.warning(f"שגיאה בעדכון התקדמות הורדה מטלגרם: {e}")
 
         # הורדת הקובץ מטלגרם עם התקדמות
         file_path = await message.download(
@@ -188,9 +238,18 @@ async def _ytdl(client, message):
                 await sent_message.edit(Messages.DOWNLOADED_SUCCESSFULLY.format(
                     os.path.basename(file_path), humanbytes(file_size)))
 
+                # זיהוי סוג הקובץ לפי הסיומת
+                mime_type = None
+                if audio_only:
+                    mime_type = 'audio/mpeg'
+                else:
+                    ext = os.path.splitext(file_path)[1].lower()
+                    if ext in ['.mp4', '.mkv', '.webm']:
+                        mime_type = 'video/mp4'
+
                 # העלאה ל-Google Drive עם עדכוני התקדמות
                 gdrive = GoogleDrive(user_id)
-                msg = await gdrive.upload_file(file_path, message=sent_message)
+                msg = await gdrive.upload_file(file_path, mimeType=mime_type, message=sent_message)
                 await sent_message.edit(msg)
 
                 # מחיקת הקובץ המקומי

@@ -76,10 +76,13 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
         dl = SmartDL(url, file_path, progress_bar=False, timeout=7200)  # 2 שעות טיים-אאוט
 
         if message:
-            # הוספת hook לעדכון ההתקדמות - יפעיל את הפונקציה בכל עדכון סטטוס
-            dl.add_progress_hook(lambda p: asyncio.create_task(
-                tracker.update_progress(p.total_size, p.downloaded, p.progress/100, p.speed, p.eta)
-            ))
+            # בדיקה אם קיימת המתודה add_progress_hook לפני השימוש
+            if hasattr(dl, 'add_progress_hook'):
+                dl.add_progress_hook(lambda p: asyncio.create_task(
+                    tracker.update_progress(p.total_size, p.downloaded, p.progress/100, p.speed, p.eta)
+                ))
+            else:
+                LOGGER.warning("גרסת SmartDL הנוכחית לא תומכת בעדכוני התקדמות")
 
         LOGGER.info(f'מוריד: {url} אל {file_path}')
         # הרצה של dl.start() באופן לא חוסם
@@ -181,6 +184,20 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
             # YouTube-DL קורא לזה עם שגיאות
             LOGGER.error(msg)
 
+    # הפונקציה להפעלת עדכון התקדמות באופן בטוח
+    def safe_task_creator(coro):
+        try:
+            loop = asyncio.get_running_loop()
+            if loop and loop.is_running():
+                return loop.create_task(coro)
+            else:
+                # אם אין לולאה פעילה, נריץ סינכרוני
+                LOGGER.warning("אין לולאת אירועים פעילה לעדכוני התקדמות")
+                return None
+        except RuntimeError:
+            LOGGER.warning("אין לולאת אירועים פעילה לעדכוני התקדמות")
+            return None
+
     # hook לעדכון התקדמות - מופעל על ידי yt-dlp
     async def progress_hook(d):
         if message and d['status'] == 'downloading':
@@ -225,6 +242,17 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
 
     ytlogger = YTLogger(message)
 
+    # לא להשתמש בlambda עם asyncio.create_task בהוק של yt-dlp
+    def sync_progress_hook(d):
+        if d['status'] == 'downloading':
+            # הרץ את הפונקציה האסינכרונית באופן מסונכרן אם המצב מתאים
+            try:
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    loop.create_task(progress_hook(d))
+            except Exception as e:
+                LOGGER.warning(f"שגיאה בהוק התקדמות: {e}")
+
     # בחירת האפשרויות לפי סוג ההורדה
     if audio_only:
         ytdl_opts = {
@@ -239,7 +267,7 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
             }],
             'nocheckcertificate': True,
             'ignoreerrors': False,
-            'progress_hooks': [lambda d: asyncio.create_task(progress_hook(d))],
+            'progress_hooks': [sync_progress_hook],
         }
     else:
         ytdl_opts = {
@@ -253,7 +281,7 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
             }],
             'nocheckcertificate': True,
             'ignoreerrors': False,
-            'progress_hooks': [lambda d: asyncio.create_task(progress_hook(d))],
+            'progress_hooks': [sync_progress_hook],
         }
 
     # הוספת הוראות התמודדות עם שגיאות
@@ -270,10 +298,10 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
                 await message.edit(f"**🔍 מכין להורדה מ-YouTube...**\n**URL:** `{link}`")
 
             start_time = time.time()
-            # הרצה של ytdl.extract_info באופן לא חוסם
-            meta = await asyncio.get_event_loop().run_in_executor(
-                None, lambda: ytdl.extract_info(link, download=True)
-            )
+
+            # נסה להריץ את extract_info באופן סינכרוני (בלוקינג) לטיפול בבעיית לולאת האירועים
+            meta = ytdl.extract_info(link, download=True)
+
             end_time = time.time()
 
             if meta:
