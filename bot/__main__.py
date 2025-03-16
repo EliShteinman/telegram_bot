@@ -69,8 +69,8 @@ async def main():
             ("log", "קבלת קובץ היומן"),
             ("restart", "הפעלה מחדש של הבוט")
         ]
-        result = await app.set_bot_commands(commands)
-        LOGGER.info(f"פקודות הבוט הוגדרו בהצלחה: {result}")
+        await app.set_bot_commands(commands)
+        LOGGER.info("פקודות הבוט הוגדרו בהצלחה")
         LOGGER.info('מתחיל את הבוט!')
 
         # החזקת הבוט פעיל (idle) עד לקבלת אות סיום
