@@ -75,7 +75,7 @@ async def main():
         LOGGER.info('מתחיל את הבוט!')
 
         # החזקת הבוט פעיל עד לקבלת אות סיום
-        await app.idle()
+        await asyncio.get_running_loop().create_future()
         await app.stop()
     except Exception as e:
         LOGGER.error(f"שגיאה במהלך הרצת הבוט: {e}")
