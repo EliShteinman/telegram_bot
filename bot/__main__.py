@@ -55,7 +55,7 @@ async def main():
         await app.start()
 
         # הגדרת רשימת הפקודות לבוט (Auto-complete)
-        await app.set_bot_commands([
+        commands = [
             ("start", "התחלת השימוש בבוט"),
             ("help", "מידע ועזרה"),
             ("download", "הורדת קבצים מקישורים ישירים"),
@@ -68,8 +68,9 @@ async def main():
             ("copy", "שכפול קבצים ב-Google Drive"),
             ("log", "קבלת קובץ היומן"),
             ("restart", "הפעלה מחדש של הבוט")
-        ])
-        LOGGER.info("פקודות הבוט הוגדרו בהצלחה")
+        ]
+        result = await app.set_bot_commands(commands)
+        LOGGER.info(f"פקודות הבוט הוגדרו בהצלחה: {result}")
         LOGGER.info('מתחיל את הבוט!')
 
         # החזקת הבוט פעיל (idle) עד לקבלת אות סיום
