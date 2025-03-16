@@ -4,6 +4,7 @@ import signal
 import logging
 import asyncio
 from pyrogram import Client
+from pyrogram.types import BotCommand
 from bot import (
     APP_ID,
     API_HASH,
