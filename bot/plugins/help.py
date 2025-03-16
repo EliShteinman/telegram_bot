@@ -3,19 +3,17 @@ from pyrogram import Client, filters
 from bot.config import Messages as tr
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
-
 @Client.on_message(filters.private & filters.incoming & filters.command(['start']), group=2)
-def _start(client, message):
-    client.send_message(
+async def _start(client, message):
+    await client.send_message(
         chat_id=message.chat.id,
         text=tr.START_MSG.format(message.from_user.mention),
         reply_to_message_id=message.id
     )
 
-
 @Client.on_message(filters.private & filters.incoming & filters.command(['help']), group=2)
-def _help(client, message):
-    client.send_message(
+async def _help(client, message):
+    await client.send_message(
         chat_id=message.chat.id,
         text=tr.HELP_MSG[1],
         reply_markup=InlineKeyboardMarkup(get_buttons(1)),
@@ -25,21 +23,20 @@ def _help(client, message):
 help_callback_filter = filters.create(lambda _, __, query: query.data.startswith('help+'))
 
 @Client.on_callback_query(help_callback_filter)
-def help_answer(c, callback_query):
+async def help_answer(c, callback_query):
     # שימוש בצ'אט ID של ההודעה במקום ID של המשתמש
     chat_id = callback_query.message.chat.id
     message_id = callback_query.message.id
     msg = int(callback_query.data.split('+')[1])
     # מענה לקריאת הקולבק להסרת מצב "טוען" בכפתור
-    callback_query.answer()
+    await callback_query.answer()
     # עריכת הודעה עם מקלדת מעודכנת
-    c.edit_message_text(
+    await c.edit_message_text(
         chat_id=chat_id,
         message_id=message_id,
         text=tr.HELP_MSG[msg],
         reply_markup=InlineKeyboardMarkup(get_buttons(msg))
     )
-
 
 # שינוי שם הפונקציה כדי למנוע התנגשות עם הפונקציה המובנית map
 def get_buttons(pos):

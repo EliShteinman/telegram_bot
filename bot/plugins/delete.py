@@ -5,7 +5,7 @@ from bot.helpers.utils import CustomFilters
 from bot import LOGGER
 
 @Client.on_message(filters.private & filters.incoming & filters.command(BotCommands.Delete) & CustomFilters.auth_users)
-def _delete(client, message):
+async def _delete(client, message):
     user_id = message.from_user.id
     if len(message.command) > 1 or message.reply_to_message:
         sent_message = message.reply_text('🕵️**Checking Link...**', quote=True)
@@ -32,7 +32,7 @@ def _delete(client, message):
 
 
 @Client.on_message(filters.private & filters.incoming & filters.command(BotCommands.EmptyTrash) & CustomFilters.auth_users)
-def _emptyTrash(client, message):
+async def _emptyTrash(client, message):
     user_id = message.from_user.id
     LOGGER.info(f'EmptyTrash: {user_id}')
     msg = GoogleDrive(user_id).emptyTrash()

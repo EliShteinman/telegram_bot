@@ -132,9 +132,9 @@ async def _telegram_file(client, message):
         await sent_message.edit(Messages.DOWNLOADED_SUCCESSFULLY.format(
             os.path.basename(file_path), humanbytes(os.path.getsize(file_path))))
 
-        # העלאה ל-Google Drive
+        # העלאה ל-Google Drive עם עדכוני התקדמות
         gdrive = GoogleDrive(user_id)
-        msg = await gdrive.upload_file(file_path, mimeType=getattr(file, 'mime_type', None), message=sent_message)
+        msg = await gdrive.upload_file(file_path, mimeType=None, message=sent_message)
         await sent_message.edit(msg)
 
         # מחיקת הקובץ המקומי

@@ -1,12 +1,11 @@
 import os
 import shutil
 from os import execl
-from time import sleep
 from sys import executable
+import asyncio
 from pyrogram import Client, filters
 from pyrogram.errors import FloodWait, RPCError
 from bot import SUDO_USERS, DOWNLOAD_DIRECTORY, LOGGER
-
 
 @Client.on_message(filters.private & filters.incoming & filters.command(['log']) & filters.user(SUDO_USERS), group=2)
 async def _send_log(client, message):
@@ -38,7 +37,7 @@ async def _send_log(client, message):
     except FloodWait as e:
         LOGGER.warning(f"FloodWait error: {e.x} seconds")
         await message.reply_text(f"⚠️ **התגלתה הגבלת קצב. יש לחכות {e.x} שניות**", quote=True)
-        sleep(e.x)
+        await asyncio.sleep(e.x)
     except RPCError as e:
         LOGGER.error(f"RPC Error: {e}")
         await message.reply_text(f"❌ **שגיאת API:** ```{e}```", quote=True)
