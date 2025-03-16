@@ -19,12 +19,12 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
     Args:
         url: כתובת הקישור להורדה
         dl_path: נתיב מלא לתיקיית היעד
-        message: אובייקט ההודעה מטלגרם לעדכוני סטטוס (אופציונלי)
+        message: אובייקט הודעת טלגרם לעדכוני סטטוס (אופציונלי)
 
     Returns:
         טאפל של (הצלחה [bool], נתיב לקובץ או הודעת שגיאה [str])
     """
-    # בדיקת תקינות הפרמטרים
+    # בדיקת תקינות הקלט
     if not url or not isinstance(url, str):
         return False, "URL לא תקין"
 
@@ -34,7 +34,7 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
         except Exception as e:
             return False, f"שגיאה ביצירת תיקיית יעד: {str(e)}"
 
-    # יצירת שם קובץ מהURL אם לא סופק
+    # יצירת שם קובץ מה-URL (אם לא סופק)
     filename = safe_filename(os.path.basename(url.split('?')[0]) or "downloaded_file")
     file_path = os.path.join(dl_path, filename)
 
@@ -45,7 +45,7 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
             self.filename = filename
             self.last_update_time = 0
             self.start_time = time.time()
-            self.latest_data = None  # ישמרו כאן הנתונים האחרונים
+            self.latest_data = None  # לשמירת הנתונים האחרונים
 
         async def update_progress(self, total, recvd, ratio, rate, eta):
             now = time.time()
@@ -93,7 +93,7 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
         dl = SmartDL(url, file_path, progress_bar=False, timeout=7200)  # 2 שעות טיים-אאוט
 
         if message:
-            # הוספת hook לעדכון ההתקדמות – מתבצע כל 10 שניות בהתאם לבדיקה
+            # הוספת hook לעדכון התקדמות – יוצר משימה אסינכרונית שמפעילה את update_progress
             dl.add_progress_hook(lambda p: asyncio.create_task(
                 tracker.update_progress(
                     p.total_size, p.downloaded, p.progress/100, p.speed, p.eta
@@ -101,7 +101,7 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
             ))
 
         LOGGER.info(f'מוריד: {url} אל {file_path}')
-        # הרצה של dl.start() באופן לא חוסם
+        # הרצת dl.start() באופן לא חוסם
         await asyncio.get_event_loop().run_in_executor(None, dl.start)
         # קריאה לעדכון סופי לפני החזרת התוצאה
         await tracker.final_update()
@@ -246,7 +246,7 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
 
     with yt_dlp.YoutubeDL(ytdl_opts) as ytdl:
         try:
-            LOGGER.info(f'מוריד מYouTube: {link}')
+            LOGGER.info(f'מוריד מ-YouTube: {link}')
             if message:
                 await message.edit(f"**🔍 מכין להורדה מ-YouTube...**\n**URL:** `{link}`")
             start_time = time.time()
@@ -284,6 +284,7 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
             LOGGER.error(f"שגיאה לא צפויה: {str(e)}")
             return False, f"שגיאה לא צפויה: {str(e)}"
 
+
 def convert_filename_if_needed(file_path: str, audio_only: bool) -> str:
     """
     מחפש את הקובץ המתאים בהתאם לסוג ההורדה (וידאו או אודיו)
@@ -307,6 +308,7 @@ def convert_filename_if_needed(file_path: str, audio_only: bool) -> str:
             return mp4_path
 
     return file_path
+
 
 def clean_downloads(days_old: int = 1) -> int:
     """
