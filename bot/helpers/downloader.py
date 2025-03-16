@@ -224,11 +224,11 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
             progress_data["percent"] = percent
             progress_data["needs_update"] = True
 
-    # הגדרת אופציות yt-dlp לפי סוג ההורדה
+    # הגדרת אופציות yt-dlp לפי סוג ההורדה - עם תיקון להורדה ישירה כ-MP4
     if audio_only:
         ytdl_opts = {
             'outtmpl': os.path.join(DOWNLOAD_DIRECTORY, '%(title).150s.%(ext)s'),
-            'format': 'bestaudio/best',
+            'format': 'bestaudio[ext=m4a]/bestaudio',  # עדיפות לאודיו בפורמט m4a
             'noplaylist': True,
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
@@ -242,12 +242,9 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
     else:
         ytdl_opts = {
             'outtmpl': os.path.join(DOWNLOAD_DIRECTORY, '%(title).150s.%(ext)s'),
-            'format': 'bestvideo+bestaudio/best',
+            'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',  # עדיפות לפורמטים שכבר ב-MP4
+            'merge_output_format': 'mp4',  # במקרה שצריך לאחד, השתמש ישירות ב-MP4
             'noplaylist': True,
-            'postprocessors': [{
-                'key': 'FFmpegVideoConvertor',
-                'preferedformat': 'mp4'
-            }],
             'nocheckcertificate': True,
             'ignoreerrors': False,
             'progress_hooks': [progress_hook],
