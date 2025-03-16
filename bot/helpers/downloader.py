@@ -27,7 +27,7 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
     Returns:
         טאפל של (הצלחה [bool], נתיב לקובץ או הודעת שגיאה [str])
     """
-    # בדיקת תקינות הפרמטרים וקוד אתחול זהה למקודם...
+    # בדיקת תקינות הפרמטרים
     if not url or not isinstance(url, str):
         return False, "URL לא תקין"
 
@@ -105,7 +105,6 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
 
     # ניסיון להורדה עם wget כגיבוי
     try:
-        # קוד להורדה עם wget זהה למקודם...
         LOGGER.info(f'מנסה להוריד עם wget: {url}')
         # שימוש בפרמטר quiet כדי למנוע הדפסות מיותרות
         if message:
@@ -134,9 +133,67 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
         return False, f"שגיאה לא צפויה בהורדה: {str(error)}"
 
 
-async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[bool, str]:
+async def get_youtube_formats(link: str, message=None) -> list:
+    """
+    מחזיר את הפורמטים הזמינים לקישור יוטיוב ללא הורדה
+
+    Args:
+        link: קישור לסרטון
+        message: אובייקט הודעה לעדכון סטטוס (אופציונלי)
+
+    Returns:
+        רשימה של פורמטים זמינים או רשימה ריקה במקרה של שגיאה
+    """
+    if message:
+        await message.edit("🔍 **מאחזר מידע על הסרטון...**")
+
+    # אפשרויות לבדיקת הפורמטים בלבד
+    ytdl_opts = {
+        'noplaylist': True,
+        'nocheckcertificate': True,
+        'quiet': True,
+        'no_warnings': True,
+        'skip_download': True,  # רק מידע, לא הורדה
+    }
+
+    try:
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            with yt_dlp.YoutubeDL(ytdl_opts) as ytdl:
+                # הרץ באופן אסינכרוני
+                info_dict = await asyncio.get_event_loop().run_in_executor(
+                    pool, lambda: ytdl.extract_info(link, download=False)
+                )
+
+                if info_dict:
+                    formats = info_dict.get('formats', [])
+                    # הוסף מידע נוסף לכל פורמט
+                    for fmt in formats:
+                        fmt['title'] = info_dict.get('title', 'Unknown')
+                        fmt['duration'] = info_dict.get('duration', 0)
+                        fmt['thumbnail'] = info_dict.get('thumbnail')
+                    return formats
+                else:
+                    return []
+
+    except Exception as e:
+        LOGGER.error(f"שגיאה באיחזור פורמטים: {e}")
+        if message:
+            await message.edit(f"**❌ שגיאה באיחזור מידע:** `{str(e)}`")
+        return []
+
+
+async def utube_dl(link: str, audio_only: bool = False, message=None, format_id: str = "best") -> Tuple[bool, str]:
     """
     מוריד סרטונים מיוטיוב ושירותים תומכים אחרים עם עדכוני התקדמות
+
+    Args:
+        link: קישור לסרטון או לרשימת השמעה
+        audio_only: אם True, יוריד רק את השמע בפורמט mp3
+        message: אובייקט ההודעה מטלגרם לעדכוני סטטוס
+        format_id: מזהה הפורמט הספציפי להורדה (ברירת מחדל "best")
+
+    Returns:
+        טאפל של (הצלחה [bool], נתיב לקובץ או הודעת שגיאה [str])
     """
     # בדיקת תקינות הקישור
     if not link or not isinstance(link, str):
@@ -228,7 +285,7 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
     if audio_only:
         ytdl_opts = {
             'outtmpl': os.path.join(DOWNLOAD_DIRECTORY, '%(title).150s.%(ext)s'),
-            'format': 'bestaudio[ext=m4a]/bestaudio',  # עדיפות לאודיו בפורמט m4a
+            'format': format_id if format_id != "best" else 'bestaudio[ext=m4a]/bestaudio',
             'noplaylist': True,
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
@@ -242,8 +299,8 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
     else:
         ytdl_opts = {
             'outtmpl': os.path.join(DOWNLOAD_DIRECTORY, '%(title).150s.%(ext)s'),
-            'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',  # עדיפות לפורמטים שכבר ב-MP4
-            'merge_output_format': 'mp4',  # במקרה שצריך לאחד, השתמש ישירות ב-MP4
+            'format': format_id if format_id != "best" else 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
+            'merge_output_format': 'mp4',
             'noplaylist': True,
             'nocheckcertificate': True,
             'ignoreerrors': False,
@@ -362,7 +419,16 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
 
 
 def convert_filename_if_needed(file_path: str, audio_only: bool) -> str:
-    # פונקציה זו זהה למקודם...
+    """
+    מחפש את הקובץ המתאים בהתאם לסוג ההורדה (וידאו או אודיו)
+
+    Args:
+        file_path: נתיב הקובץ המקורי שצפוי להיווצר
+        audio_only: אם הורדנו רק אודיו
+
+    Returns:
+        נתיב הקובץ הסופי בפורמט הנכון
+    """
     if audio_only:
         # במקרה של הורדת אודיו, yt-dlp יוצר קובץ mp3 במקום הקובץ המקורי
         base_path = os.path.splitext(file_path)[0]
@@ -380,7 +446,15 @@ def convert_filename_if_needed(file_path: str, audio_only: bool) -> str:
 
 
 def clean_downloads(days_old: int = 1) -> int:
-    # פונקציה זו זהה למקודם...
+    """
+    מנקה הורדות ישנות מתיקיית ההורדות
+
+    Args:
+        days_old: גיל הקבצים בימים שיש למחוק
+
+    Returns:
+        מספר הקבצים שנמחקו
+    """
     if not os.path.exists(DOWNLOAD_DIRECTORY):
         return 0
 

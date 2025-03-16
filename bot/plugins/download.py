@@ -5,11 +5,12 @@ from time import sleep, time
 from pyrogram import Client, filters
 from bot.helpers.sql_helper import gDriveDB, idsDB
 from bot.helpers.utils import CustomFilters, humanbytes, safe_filename, time_formatter
-from bot.helpers.downloader import download_file, utube_dl
+from bot.helpers.downloader import download_file, utube_dl, get_youtube_formats
 from bot.helpers.gdrive_utils import GoogleDrive
 from bot import DOWNLOAD_DIRECTORY, LOGGER
 from bot.config import Messages, BotCommands
 from pyrogram.errors import FloodWait, RPCError
+from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 
 @Client.on_message(filters.private & filters.incoming & filters.text & (filters.command(BotCommands.Download) | filters.regex('^(ht|f)tp*')) & CustomFilters.auth_users)
 async def _download(client, message):
@@ -29,35 +30,9 @@ async def _download(client, message):
         # הוספת בדיקה לקישורי יוטיוב והעברתם לפונקציה המתאימה
         elif 'youtube.com' in link or 'youtu.be' in link:
             LOGGER.info(f'YouTube:{user_id}: {link}')
-            await sent_message.edit(Messages.DOWNLOADING.format(link))
-            # השתמש בפונקציית utube_dl במקום הורדה רגילה
-            result, file_path = await utube_dl(link, False, sent_message)
-            if result:
-                file_size = os.path.getsize(file_path)
-                await sent_message.edit(Messages.DOWNLOADED_SUCCESSFULLY.format(
-                    os.path.basename(file_path), humanbytes(file_size)))
-
-                # העלאה ל-Google Drive
-                gdrive = GoogleDrive(user_id)
-                # זיהוי מימטייפ לפי סיומת הקובץ
-                mime_type = mimetypes.guess_type(file_path)[0]
-                if not mime_type:
-                    ext = os.path.splitext(file_path)[1].lower()
-                    if ext in ['.mp4', '.mkv', '.webm']:
-                        mime_type = 'video/mp4'
-                    elif ext in ['.mp3', '.m4a', '.wav']:
-                        mime_type = 'audio/mpeg'
-                    else:
-                        mime_type = 'application/octet-stream'
-
-                msg = await gdrive.upload_file(file_path, mimeType=mime_type, message=sent_message)
-                await sent_message.edit(msg)
-
-                # מחיקת הקובץ לאחר העלאה מוצלחת
-                LOGGER.info(f'מוחק: {file_path}')
-                os.remove(file_path)
-            else:
-                await sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
+            # במקום לנסות להוריד ישירות, מעבירים לפונקציית ytdl
+            await _ytdl(client, message)
+            return
         else:
             try:
                 if '|' in link:
@@ -218,51 +193,194 @@ async def _telegram_file(client, message):
 async def _ytdl(client, message):
     """הורדת סרטונים מיוטיוב ומקורות דומים"""
     user_id = message.from_user.id
-    if len(message.command) > 1:
+    if len(message.command) > 1 or ('youtu' in message.text):
+        # קבל את הקישור מהפקודה או מהטקסט עצמו
+        if len(message.command) > 1:
+            link = message.command[1]
+        else:
+            # חילוץ הקישור מהטקסט המלא
+            words = message.text.split()
+            for word in words:
+                if 'youtu' in word:
+                    link = word
+                    break
+            else:
+                await message.reply_text(Messages.PROVIDE_YTDL_LINK, quote=True)
+                return
+
         sent_message = await message.reply_text('🕵️**בודק קישור...**', quote=True)
-        link = message.command[1]
-        audio_only = False
-
-        # בדיקה אם היוזר ביקש רק אודיו
-        if len(message.command) > 2 and message.command[2].lower() in ['audio', 'mp3', 'שמע', 'אודיו']:
-            audio_only = True
-
-        LOGGER.info(f'YTDL:{user_id}: {link} (audio_only={audio_only})')
-        await sent_message.edit(Messages.DOWNLOADING.format(link))
 
         try:
-            # שימוש בפונקציית utube_dl עם תמיכה בעדכוני התקדמות
-            result, file_path = await utube_dl(link, audio_only, sent_message)
-            if result:
-                file_size = os.path.getsize(file_path)
-                await sent_message.edit(Messages.DOWNLOADED_SUCCESSFULLY.format(
-                    os.path.basename(file_path), humanbytes(file_size)))
+            # קבל את הפורמטים הזמינים ללא הורדה
+            formats = await get_youtube_formats(link, sent_message)
+            if not formats:
+                await sent_message.edit("**❌ לא הצלחתי לקבל מידע על הסרטון**")
+                return
 
-                # זיהוי סוג הקובץ לפי הסיומת
-                mime_type = None
-                if audio_only:
-                    mime_type = 'audio/mpeg'
-                else:
-                    ext = os.path.splitext(file_path)[1].lower()
-                    if ext in ['.mp4', '.mkv', '.webm']:
-                        mime_type = 'video/mp4'
+            # בנה תפריט פורמטים
+            video_formats = []
+            audio_formats = []
 
-                # העלאה ל-Google Drive עם עדכוני התקדמות
-                gdrive = GoogleDrive(user_id)
-                msg = await gdrive.upload_file(file_path, mimeType=mime_type, message=sent_message)
-                await sent_message.edit(msg)
+            # מיין פורמטים לפי סוג
+            for fmt in formats:
+                if fmt.get('vcodec') != 'none' and fmt.get('acodec') != 'none':
+                    # פורמט וידאו מלא (וידאו+אודיו)
+                    resolution = fmt.get('resolution', 'unknown')
+                    ext = fmt.get('ext', 'mp4')
+                    size = fmt.get('filesize_approx', 0) or fmt.get('filesize', 0)
+                    format_id = fmt.get('format_id', '')
 
-                # מחיקת הקובץ המקומי
-                LOGGER.info(f'מוחק: {file_path}')
-                os.remove(file_path)
-            else:
-                await sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
+                    if size > 0:
+                        size_str = humanbytes(size)
+                        video_formats.append({
+                            'format_id': format_id,
+                            'text': f"📹 {resolution} ({ext}) - {size_str}",
+                            'resolution': resolution,
+                            'size': size
+                        })
 
-        except FloodWait as e:
-            await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.x} שניות**")
-            await asyncio.sleep(e.x)
+                elif fmt.get('acodec') != 'none' and fmt.get('vcodec') == 'none':
+                    # פורמט אודיו בלבד
+                    ext = fmt.get('ext', 'mp3')
+                    size = fmt.get('filesize_approx', 0) or fmt.get('filesize', 0)
+                    format_id = fmt.get('format_id', '')
+                    abr = fmt.get('abr', 0)
+
+                    if size > 0:
+                        size_str = humanbytes(size)
+                        audio_formats.append({
+                            'format_id': format_id,
+                            'text': f"🎵 {abr}kbps ({ext}) - {size_str}",
+                            'abr': abr,
+                            'size': size
+                        })
+
+            # מיין את הפורמטים לפי רזולוציה/איכות
+            video_formats = sorted(video_formats, key=lambda x: x['size'], reverse=True)[:4]  # 4 איכויות וידאו גבוהות ביותר
+            audio_formats = sorted(audio_formats, key=lambda x: x['size'], reverse=True)[:2]  # 2 איכויות אודיו גבוהות ביותר
+
+            # יצירת כפתורים
+            keyboard = []
+
+            # כפתורי וידאו
+            for fmt in video_formats:
+                keyboard.append([InlineKeyboardButton(
+                    text=fmt['text'],
+                    callback_data=f"ytdl_{user_id}_{fmt['format_id']}_{message.id}"
+                )])
+
+            # כפתורי שמע
+            for fmt in audio_formats:
+                keyboard.append([InlineKeyboardButton(
+                    text=fmt['text'],
+                    callback_data=f"ytdl_audio_{user_id}_{fmt['format_id']}_{message.id}"
+                )])
+
+            # כפתור המיטבי אוטומטית
+            keyboard.append([InlineKeyboardButton(
+                text="✨ איכות מיטבית אוטומטית",
+                callback_data=f"ytdl_best_{user_id}_best_{message.id}"
+            )])
+
+            # הוסף כפתור ביטול
+            keyboard.append([InlineKeyboardButton(
+                text="❌ ביטול",
+                callback_data=f"ytdl_cancel_{user_id}_{message.id}"
+            )])
+
+            # עדכון ההודעה עם כפתורים
+            await sent_message.edit(
+                f"**🎞️ נמצא סרטון:**\n\n"
+                f"**כותרת:** `{formats[0].get('title', 'לא זמין')}`\n"
+                f"**משך:** `{time_formatter(formats[0].get('duration', 0))}`\n\n"
+                f"**בחר פורמט להורדה:**",
+                reply_markup=InlineKeyboardMarkup(keyboard)
+            )
+
         except Exception as e:
-            LOGGER.error(f"שגיאת YTDL: {e}")
-            await sent_message.edit(f"**❌ שגיאה:** ```{str(e)}```")
+            LOGGER.error(f"שגיאה בקבלת מידע על סרטון יוטיוב: {e}")
+            await sent_message.edit(f"**❌ שגיאה:** `{str(e)}`")
     else:
         await message.reply_text(Messages.PROVIDE_YTDL_LINK, quote=True)
+
+# טיפול בלחיצות על כפתורים
+@Client.on_callback_query(filters.regex(r"^ytdl_"))
+async def youtube_callback(client, callback_query: CallbackQuery):
+    data = callback_query.data.split("_")
+
+    # בדיקה אם זה כפתור מיוחד
+    if data[1] in ['best', 'audio', 'cancel']:
+        cb_type = data[1]
+        user_id = int(data[2])
+        format_id = "best" if cb_type == "best" else data[3] if len(data) > 3 else "best"
+    else:  # פורמט רגיל
+        cb_type = "normal"
+        user_id = int(data[1])
+        format_id = data[2] if len(data) > 2 else "best"
+
+    message_id = int(data[-1])
+
+    # בדיקה שהמשתמש הוא מי שהתחיל את ההורדה
+    if callback_query.from_user.id != user_id:
+        await callback_query.answer("⛔ זה לא הסרטון שלך", show_alert=True)
+        return
+
+    # בדיקה אם זה ביטול
+    if cb_type == 'cancel':
+        await callback_query.message.edit("**❌ ההורדה בוטלה**")
+        await callback_query.answer("הבקשה בוטלה")
+        return
+
+    # מצב שמע בלבד
+    audio_only = cb_type == 'audio'
+
+    # עדכון הודעה
+    await callback_query.message.edit(f"**⏳ מתחיל להוריד...**\n**פורמט:** `{'🎵 שמע בלבד' if audio_only else '🎬 וידאו'}`")
+
+    # הורדת הסרטון בפורמט הנבחר
+    try:
+        # חילוץ הקישור מההודעה
+        full_text = callback_query.message.text
+        reply_to = callback_query.message.reply_to_message
+
+        if "נמצא סרטון" in full_text:
+            # נסה למצוא את הקישור בהודעת המקור
+            if reply_to and reply_to.text:
+                words = reply_to.text.split()
+                link = None
+                for word in words:
+                    if 'youtu' in word:
+                        link = word
+                        break
+                if not link and len(words) > 1:
+                    link = words[1]  # אם לא מצאנו קישור יוטיוב, קח את המילה השנייה כברירת מחדל
+            else:
+                # אם אין הודעת מקור, נצטרך להתמודד עם זה
+                await callback_query.message.edit("**❌ לא נמצא קישור יוטיוב**")
+                return
+        else:
+            link = callback_query.message.reply_to_message.text.split(' ')[1]
+
+        LOGGER.info(f"מוריד יוטיוב בפורמט {format_id} (אודיו בלבד: {audio_only})")
+
+        # הורדת הסרטון עם הפורמט שנבחר
+        result, file_path = await utube_dl(link, audio_only, callback_query.message, format_id)
+
+        if result:
+            file_size = os.path.getsize(file_path)
+
+            # העלה לגוגל דרייב
+            gdrive = GoogleDrive(user_id)
+            mime_type = "audio/mpeg" if audio_only else "video/mp4"
+            msg = await gdrive.upload_file(file_path, mimeType=mime_type, message=callback_query.message)
+            await callback_query.message.edit(msg)
+
+            # מחק את הקובץ המקומי
+            os.remove(file_path)
+            LOGGER.info(f'מחיקת קובץ זמני: {file_path}')
+        else:
+            await callback_query.message.edit(f"**❌ שגיאה בהורדה:** `{file_path}`")
+
+    except Exception as e:
+        LOGGER.error(f"שגיאה בהורדת יוטיוב: {e}")
+        await callback_query.message.edit(f"**❌ שגיאה בהורדה:** `{str(e)}`")
