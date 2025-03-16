@@ -65,7 +65,7 @@ async def main():
             BotCommand("revoke", "ביטול הרשאה לחשבון Google Drive"),
             BotCommand("setfolder", "הגדרת תיקייה מותאמת אישית"),
             BotCommand("delete", "מחיקת קבצים ב-Google Drive"),
-            BotCommand("emptyTrash", "ריקון אשפת Google Drive"),
+            BotCommand("emptytrash", "ריקון אשפת Google Drive"),
             BotCommand("copy", "שכפול קבצים ב-Google Drive"),
             BotCommand("log", "קבלת קובץ היומן"),
             BotCommand("restart", "הפעלה מחדש של הבוט")
