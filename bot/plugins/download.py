@@ -57,8 +57,8 @@ async def _download(client, message):
                 else:
                     await sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
             except FloodWait as e:
-                await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.x} שניות**")
-                sleep(e.x)
+                await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.wait_time} שניות**")
+                await asyncio.sleep(e.wait_time)
             except Exception as e:
                 LOGGER.error(f"שגיאה בהורדה: {e}")
                 await sent_message.edit(f"**❌ שגיאה לא צפויה:** ```{str(e)}```")
@@ -142,8 +142,8 @@ async def _telegram_file(client, message):
         os.remove(file_path)
 
     except FloodWait as e:
-        await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.x} שניות**")
-        sleep(e.x)
+        await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.wait_time} שניות**")
+        await asyncio.sleep(e.wait_time)
     except RPCError as e:
         LOGGER.error(f"שגיאת RPC: {e}")
         await sent_message.edit(Messages.WENT_WRONG)
@@ -187,8 +187,8 @@ async def _ytdl(client, message):
                 await sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
 
         except FloodWait as e:
-            await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.x} שניות**")
-            sleep(e.x)
+            await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.wait_time} שניות**")
+            await asyncio.sleep(e.wait_time)
         except Exception as e:
             LOGGER.error(f"שגיאת YTDL: {e}")
             await sent_message.edit(f"**❌ שגיאה:** ```{str(e)}```")
