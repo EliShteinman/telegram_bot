@@ -5,6 +5,7 @@ import glob
 import shutil
 import asyncio
 import concurrent.futures
+import threading
 from typing import Tuple, Optional, Union
 import yt_dlp
 from pySmartDL import SmartDL
@@ -26,7 +27,7 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
     Returns:
         טאפל של (הצלחה [bool], נתיב לקובץ או הודעת שגיאה [str])
     """
-    # בדיקת תקינות הפרמטרים
+    # בדיקת תקינות הפרמטרים וקוד אתחול זהה למקודם...
     if not url or not isinstance(url, str):
         return False, "URL לא תקין"
 
@@ -104,6 +105,7 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
 
     # ניסיון להורדה עם wget כגיבוי
     try:
+        # קוד להורדה עם wget זהה למקודם...
         LOGGER.info(f'מנסה להוריד עם wget: {url}')
         # שימוש בפרמטר quiet כדי למנוע הדפסות מיותרות
         if message:
@@ -135,14 +137,6 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
 async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[bool, str]:
     """
     מוריד סרטונים מיוטיוב ושירותים תומכים אחרים עם עדכוני התקדמות
-
-    Args:
-        link: קישור לסרטון או לרשימת השמעה
-        audio_only: אם True, יוריד רק את השמע בפורמט mp3
-        message: אובייקט ההודעה מטלגרם לעדכוני סטטוס
-
-    Returns:
-        טאפל של (הצלחה [bool], נתיב לקובץ או הודעת שגיאה [str])
     """
     # בדיקת תקינות הקישור
     if not link or not isinstance(link, str):
@@ -155,69 +149,82 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
         except Exception as e:
             return False, f"שגיאה ביצירת תיקיית הורדות: {str(e)}"
 
-    # משתנים לעדכוני התקדמות
-    last_update_time = time.time()
-    start_time = time.time()
-    progress_info = {
+    # משתנים לעדכוני התקדמות - משותפים בין threads
+    progress_data = {
+        "last_update": time.time(),
         "filename": "",
         "download_speed": "",
         "eta": "",
         "file_size": "",
         "percent": 0,
-        "title": ""
+        "title": "",
+        "status": "מכין",
+        "needs_update": False
     }
 
-    # פונקציה לעדכון התקדמות
-    async def update_progress_message():
-        try:
-            if message and progress_info["percent"] > 0:
-                progress_bar = "█" * int(progress_info["percent"]/10) + "░" * (10 - int(progress_info["percent"]/10))
-                await message.edit(
-                    f"**⬇️ מוריד מ-YouTube...**\n"
-                    f"**כותרת:** `{progress_info['title']}`\n"
-                    f"**קובץ:** `{progress_info['filename']}`\n"
-                    f"**גודל:** `{progress_info['file_size']}`\n"
-                    f"**מהירות:** `{progress_info['download_speed']}`\n"
-                    f"**זמן נותר:** `{progress_info['eta']}`\n"
-                    f"**התקדמות:** `{int(progress_info['percent'])}%`\n"
-                    f"`[{progress_bar}]`"
-                )
-        except Exception as e:
-            LOGGER.warning(f"שגיאה בעדכון התקדמות YouTube: {e}")
+    # הפעלת thread נפרד לעדכוני התקדמות
+    stop_event = threading.Event()
 
-    # hook לעדכון התקדמות
+    async def progress_updater():
+        last_msg_time = 0
+        while not stop_event.is_set():
+            try:
+                now = time.time()
+                if progress_data["needs_update"] and now - last_msg_time > 5:
+                    last_msg_time = now
+                    progress_data["needs_update"] = False
+
+                    if message and progress_data["percent"] > 0:
+                        progress_bar = "█" * int(progress_data["percent"]/10) + "░" * (10 - int(progress_data["percent"]/10))
+                        await message.edit(
+                            f"**⬇️ מוריד מ-YouTube...**\n"
+                            f"**כותרת:** `{progress_data['title']}`\n"
+                            f"**קובץ:** `{progress_data['filename']}`\n"
+                            f"**גודל:** `{progress_data['file_size']}`\n"
+                            f"**מהירות:** `{progress_data['download_speed']}`\n"
+                            f"**זמן נותר:** `{progress_data['eta']}`\n"
+                            f"**התקדמות:** `{int(progress_data['percent'])}%`\n"
+                            f"`[{progress_bar}]`"
+                        )
+                # המתנה קצרה כדי לא להעמיס על המעבד
+                await asyncio.sleep(1)
+            except Exception as e:
+                LOGGER.warning(f"שגיאה בעדכון התקדמות YouTube: {e}")
+                await asyncio.sleep(5)  # המתנה ארוכה יותר במקרה של שגיאה
+
+    # הפעלת task לעדכוני התקדמות
+    updater_task = asyncio.create_task(progress_updater())
+
+    # hook לעדכון התקדמות - גישה בטוחה לחלוטין מthread משני
     def progress_hook(d):
-        nonlocal last_update_time
-
         if d['status'] == 'downloading':
             now = time.time()
-            # עדכון לא יותר מפעם ב-5 שניות
-            if now - last_update_time < 5:
+            # עדכון לא יותר מפעם בשנייה בזיכרון
+            if now - progress_data["last_update"] < 1:
                 return
 
-            last_update_time = now
-            progress_info["filename"] = d.get('filename', '').split('/')[-1]
-            progress_info["download_speed"] = d.get('_speed_str', '?')
-            progress_info["eta"] = d.get('_eta_str', '?')
-            progress_info["title"] = d.get('info_dict', {}).get('title', 'לא זמין')
+            progress_data["last_update"] = now
+            progress_data["filename"] = d.get('filename', '').split('/')[-1]
+            progress_data["download_speed"] = d.get('_speed_str', '?')
+            progress_data["eta"] = d.get('_eta_str', '?')
+            progress_data["title"] = d.get('info_dict', {}).get('title', 'לא זמין')
+            progress_data["status"] = "מוריד"
 
             # חישוב אחוזים והתקדמות
             if d.get('total_bytes'):
                 percent = d['downloaded_bytes'] / d['total_bytes'] * 100
-                progress_info["file_size"] = f"{humanbytes(d['downloaded_bytes'])} / {humanbytes(d['total_bytes'])}"
+                progress_data["file_size"] = f"{humanbytes(d['downloaded_bytes'])} / {humanbytes(d['total_bytes'])}"
             elif d.get('total_bytes_estimate'):
                 percent = d['downloaded_bytes'] / d['total_bytes_estimate'] * 100
-                progress_info["file_size"] = f"{humanbytes(d['downloaded_bytes'])} / ~{humanbytes(d['total_bytes_estimate'])}"
+                progress_data["file_size"] = f"{humanbytes(d['downloaded_bytes'])} / ~{humanbytes(d['total_bytes_estimate'])}"
             else:
                 percent = 0
-                progress_info["file_size"] = humanbytes(d.get('downloaded_bytes', 0))
+                progress_data["file_size"] = humanbytes(d.get('downloaded_bytes', 0))
 
-            progress_info["percent"] = percent
+            progress_data["percent"] = percent
+            progress_data["needs_update"] = True
 
-            # יצירת משימה אסינכרונית לעדכון ההודעה
-            asyncio.run_coroutine_threadsafe(update_progress_message(), asyncio.get_event_loop())
-
-    # בחירת האפשרויות לפי סוג ההורדה
+    # הגדרת אופציות yt-dlp לפי סוג ההורדה
     if audio_only:
         ytdl_opts = {
             'outtmpl': os.path.join(DOWNLOAD_DIRECTORY, '%(title).150s.%(ext)s'),
@@ -253,7 +260,6 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
         'continuedl': True,  # המשך הורדות חלקיות
     })
 
-    # שימוש בקלאס YoutubeDL
     try:
         LOGGER.info(f'מוריד מYouTube: {link}')
         if message:
@@ -263,97 +269,103 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
         with concurrent.futures.ThreadPoolExecutor() as pool:
             # קריאה להורדה בתהליך נפרד
             with yt_dlp.YoutubeDL(ytdl_opts) as ytdl:
-                # הורדה בלי לחסום את הבוט
                 meta = await asyncio.get_event_loop().run_in_executor(
                     pool, lambda: ytdl.extract_info(link, download=True)
                 )
 
-            LOGGER.info(f'הורדה הושלמה - מחפש את הקובץ')
+        LOGGER.info(f'הורדה הושלמה - מחפש את הקובץ')
 
-            if meta:
-                # טיפול במקרים של רשימות השמעה
-                if 'entries' in meta and len(meta['entries']) > 0:
-                    # בדיקה אם זו רשימה עם ערך אחד לפחות
-                    for entry in meta['entries']:
-                        if entry:
-                            # שימוש במטה-דאטה מהערך הראשון שהתקבל
-                            file_path = os.path.join(DOWNLOAD_DIRECTORY, f"{safe_filename(entry.get('title', 'video'))}")
+        result = False
+        file_path = ""
 
-                            # בדיקת קיום הקובץ עם או בלי סיומת
-                            if audio_only:
-                                file_path = file_path + '.mp3'
-                            else:
-                                file_path = file_path + '.mp4'
+        # חיפוש הקובץ שהורדנו
+        if meta:
+            # טיפול במקרים של רשימות השמעה
+            if 'entries' in meta and len(meta['entries']) > 0:
+                for entry in meta['entries']:
+                    if entry:
+                        title = safe_filename(entry.get('title', 'video'))
+                        if audio_only:
+                            file_path = os.path.join(DOWNLOAD_DIRECTORY, f"{title}.mp3")
+                        else:
+                            file_path = os.path.join(DOWNLOAD_DIRECTORY, f"{title}.mp4")
 
-                            # חיפוש לפי דפוס שם + סיומת
-                            matching_files = glob.glob(f"{os.path.splitext(file_path)[0]}.*")
-                            if matching_files:
-                                actual_file = matching_files[0]
-                                LOGGER.info(f'נמצא קובץ: {actual_file}')
+                        matching_files = glob.glob(f"{os.path.splitext(file_path)[0]}.*")
+                        if matching_files:
+                            actual_file = matching_files[0]
+                            LOGGER.info(f'נמצא קובץ: {actual_file}')
+                            result = True
+                            file_path = actual_file
+                            break
 
-                                if message:
-                                    await message.edit(f"**✅ הורדת יוטיוב הושלמה!**\n**קובץ:** `{os.path.basename(actual_file)}`")
-
-                                return True, actual_file
-
-                    # אם לא נמצאו קבצים, חפש בגלובלי
+                if not result:
                     all_files = glob.glob(os.path.join(DOWNLOAD_DIRECTORY, '*'))
-                    newest_file = max(all_files, key=os.path.getctime, default=None)
-
-                    if newest_file:
+                    if all_files:
+                        newest_file = max(all_files, key=os.path.getctime)
                         LOGGER.info(f'נמצא הקובץ החדש ביותר: {newest_file}')
-                        return True, newest_file
-
-                    return False, "לא ניתן למצוא את הקבצים שהורדו"
-                else:
-                    # טיפול בסרטון בודד
-                    title = safe_filename(meta.get('title', 'video'))
-                    if audio_only:
-                        file_path = os.path.join(DOWNLOAD_DIRECTORY, f"{title}.mp3")
-                    else:
-                        file_path = os.path.join(DOWNLOAD_DIRECTORY, f"{title}.mp4")
-
-                    # חיפוש הקובץ לפי תבנית שם
-                    matching_files = glob.glob(f"{os.path.splitext(file_path)[0]}.*")
-                    if matching_files:
-                        actual_file = matching_files[0]
-                        LOGGER.info(f'נמצא קובץ: {actual_file}')
-
-                        if message:
-                            await message.edit(f"**✅ הורדת יוטיוב הושלמה!**\n**קובץ:** `{os.path.basename(actual_file)}`")
-
-                        return True, actual_file
-                    else:
-                        # חיפוש הקובץ החדש ביותר בספריה
-                        all_files = glob.glob(os.path.join(DOWNLOAD_DIRECTORY, '*'))
-                        newest_file = max(all_files, key=os.path.getctime, default=None)
-
-                        if newest_file:
-                            LOGGER.info(f'נמצא הקובץ החדש ביותר: {newest_file}')
-                            return True, newest_file
-
-                        return False, "משהו השתבש! אין קובץ וידאו בשרת."
+                        result = True
+                        file_path = newest_file
             else:
-                return False, "לא הצלחתי לחלץ מידע מהקישור."
+                title = safe_filename(meta.get('title', 'video'))
+                if audio_only:
+                    file_path = os.path.join(DOWNLOAD_DIRECTORY, f"{title}.mp3")
+                else:
+                    file_path = os.path.join(DOWNLOAD_DIRECTORY, f"{title}.mp4")
+
+                matching_files = glob.glob(f"{os.path.splitext(file_path)[0]}.*")
+                if matching_files:
+                    actual_file = matching_files[0]
+                    LOGGER.info(f'נמצא קובץ: {actual_file}')
+                    result = True
+                    file_path = actual_file
+                else:
+                    all_files = glob.glob(os.path.join(DOWNLOAD_DIRECTORY, '*'))
+                    if all_files:
+                        newest_file = max(all_files, key=os.path.getctime)
+                        LOGGER.info(f'נמצא הקובץ החדש ביותר: {newest_file}')
+                        result = True
+                        file_path = newest_file
+
+        # עצירת thread העדכון
+        stop_event.set()
+        try:
+            updater_task.cancel()
+            await asyncio.sleep(0.5)  # המתנה קצרה לסיום ה-task
+        except:
+            pass
+
+        # עדכון הודעה סופי
+        if result and message:
+            await message.edit(f"**✅ הורדת יוטיוב הושלמה!**\n**קובץ:** `{os.path.basename(file_path)}`")
+            return True, file_path
+        elif not result:
+            await message.edit(f"**❌ לא נמצא קובץ שהורד**\n**שגיאה:** לא ניתן לאתר את הקובץ שהורד")
+            return False, "לא ניתן למצוא את הקבצים שהורדו"
+        else:
+            return result, file_path
+
     except DownloadError as e:
+        # עצירת thread העדכון
+        stop_event.set()
+        try:
+            updater_task.cancel()
+        except:
+            pass
         LOGGER.error(f"שגיאת YouTube-DL: {str(e)}")
         return False, f"שגיאה בהורדה: {str(e)}"
     except Exception as e:
+        # עצירת thread העדכון
+        stop_event.set()
+        try:
+            updater_task.cancel()
+        except:
+            pass
         LOGGER.error(f"שגיאה לא צפויה: {str(e)}")
         return False, f"שגיאה לא צפויה: {str(e)}"
 
 
 def convert_filename_if_needed(file_path: str, audio_only: bool) -> str:
-    """
-    מחפש את הקובץ המתאים בהתאם לסוג ההורדה (וידאו או אודיו)
-
-    Args:
-        file_path: נתיב הקובץ המקורי שצפוי להיווצר
-        audio_only: אם הורדנו רק אודיו
-
-    Returns:
-        נתיב הקובץ הסופי בפורמט הנכון
-    """
+    # פונקציה זו זהה למקודם...
     if audio_only:
         # במקרה של הורדת אודיו, yt-dlp יוצר קובץ mp3 במקום הקובץ המקורי
         base_path = os.path.splitext(file_path)[0]
@@ -371,15 +383,7 @@ def convert_filename_if_needed(file_path: str, audio_only: bool) -> str:
 
 
 def clean_downloads(days_old: int = 1) -> int:
-    """
-    מנקה הורדות ישנות מתיקיית ההורדות
-
-    Args:
-        days_old: גיל הקבצים בימים שיש למחוק
-
-    Returns:
-        מספר הקבצים שנמחקו
-    """
+    # פונקציה זו זהה למקודם...
     if not os.path.exists(DOWNLOAD_DIRECTORY):
         return 0
 
