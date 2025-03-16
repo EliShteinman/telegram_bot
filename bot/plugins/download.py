@@ -1,4 +1,5 @@
 import os
+import asyncio
 from time import sleep, time
 from pyrogram import Client, filters
 from bot.helpers.sql_helper import gDriveDB, idsDB
@@ -57,8 +58,8 @@ async def _download(client, message):
                 else:
                     await sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
             except FloodWait as e:
-                await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.wait_time} שניות**")
-                await asyncio.sleep(e.wait_time)
+                await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.x} שניות**")
+                await asyncio.sleep(e.x)
             except Exception as e:
                 LOGGER.error(f"שגיאה בהורדה: {e}")
                 await sent_message.edit(f"**❌ שגיאה לא צפויה:** ```{str(e)}```")
@@ -94,17 +95,30 @@ async def _telegram_file(client, message):
         await sent_message.edit(Messages.DOWNLOAD_TG_FILE.format(
             getattr(file, 'file_name', f"File-{user_id}"),
             humanbytes(file_size),
-            getattr(file, 'mime_type', "unkown/type")))
+            getattr(file, 'mime_type', "unknown/type")))
         LOGGER.info(f'Download:{user_id}: {file.file_id}')
+
+        # יצירת משתנים לעדכוני התקדמות
+        start_time = time()
+        last_update_time = time()
 
         # הוספת מידע על התקדמות הורדה מטלגרם
         async def progress_callback(current, total):
+            nonlocal last_update_time  # שימוש במשתנה החיצוני
+
+            now = time()
+            # עדכון לא יותר מפעם ב-19 שניות
+            if now - last_update_time < 19:
+                return
+
+            last_update_time = now
+
             if total > 0:
                 percentage = int(current * 100 / total)
                 progress_bar = "█" * int(percentage/10) + "░" * (10 - int(percentage/10))
 
-                # חישוב מהירות ממוצעת (ב-30 השניות האחרונות)
-                elapsed_time = time() - start_time
+                # חישוב מהירות ממוצעת
+                elapsed_time = now - start_time
                 if elapsed_time > 0:
                     speed = current / elapsed_time
                     eta = (total - current) / speed if speed > 0 else 0
@@ -119,11 +133,10 @@ async def _telegram_file(client, message):
                             f"**התקדמות:** `{percentage}%`\n"
                             f"`[{progress_bar}]`"
                         )
-                    except:
-                        pass  # התעלם משגיאות עדכון כדי לא לפגוע בהורדה
+                    except Exception as e:
+                        LOGGER.warning(f"שגיאה בעדכון התקדמות הורדה מטלגרם: {e}")  # התעלם משגיאות עדכון כדי לא לפגוע בהורדה
 
         # הורדת הקובץ מטלגרם עם התקדמות
-        start_time = time()
         file_path = await message.download(
             file_name=os.path.join(DOWNLOAD_DIRECTORY, getattr(file, 'file_name', f"File-{user_id}")),
             progress=progress_callback
@@ -134,7 +147,7 @@ async def _telegram_file(client, message):
 
         # העלאה ל-Google Drive עם עדכוני התקדמות
         gdrive = GoogleDrive(user_id)
-        msg = await gdrive.upload_file(file_path, mimeType=None, message=sent_message)
+        msg = await gdrive.upload_file(file_path, mimeType=getattr(file, 'mime_type', None), message=sent_message)
         await sent_message.edit(msg)
 
         # מחיקת הקובץ המקומי
@@ -142,8 +155,8 @@ async def _telegram_file(client, message):
         os.remove(file_path)
 
     except FloodWait as e:
-        await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.wait_time} שניות**")
-        await asyncio.sleep(e.wait_time)
+        await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.x} שניות**")
+        await asyncio.sleep(e.x)
     except RPCError as e:
         LOGGER.error(f"שגיאת RPC: {e}")
         await sent_message.edit(Messages.WENT_WRONG)
@@ -168,7 +181,7 @@ async def _ytdl(client, message):
         await sent_message.edit(Messages.DOWNLOADING.format(link))
 
         try:
-            # כאן אנו צריכים לשדרג את פונקצית utube_dl להיות אסינכרונית ולתמוך בעדכוני התקדמות
+            # שימוש בפונקציית utube_dl עם תמיכה בעדכוני התקדמות
             result, file_path = await utube_dl(link, audio_only, sent_message)
             if result:
                 file_size = os.path.getsize(file_path)
@@ -187,8 +200,8 @@ async def _ytdl(client, message):
                 await sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
 
         except FloodWait as e:
-            await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.wait_time} שניות**")
-            await asyncio.sleep(e.wait_time)
+            await sent_message.edit(f"**⚠️ הגבלת קצב: המתן {e.x} שניות**")
+            await asyncio.sleep(e.x)
         except Exception as e:
             LOGGER.error(f"שגיאת YTDL: {e}")
             await sent_message.edit(f"**❌ שגיאה:** ```{str(e)}```")
