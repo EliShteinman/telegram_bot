@@ -80,7 +80,8 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
             ))
 
         LOGGER.info(f'מוריד: {url} אל {file_path}')
-        dl.start()
+        # הרצה של dl.start() באופן לא חוסם
+        await asyncio.get_event_loop().run_in_executor(None, dl.start)
         return True, dl.get_dest()
     except HTTPError as error:
         LOGGER.warning(f"שגיאת HTTP בהורדה עם SmartDL: {error}")
@@ -96,7 +97,10 @@ async def download_file(url: str, dl_path: str, message=None) -> Tuple[bool, str
         if message:
             await message.edit(f"**⬇️ מוריד עם wget...**\n**URL:** `{url}`\n\n(לא ניתן להציג התקדמות בזמן אמת)")
 
-        filename = wget.download(url, out=dl_path, bar=None)
+        # הרצה של wget באופן לא חוסם
+        filename = await asyncio.get_event_loop().run_in_executor(
+            None, lambda: wget.download(url, out=dl_path, bar=None)
+        )
         return True, os.path.join(dl_path, filename)
     except HTTPError as error:
         return False, f"שגיאה בהורדה: {str(error)}"
@@ -234,7 +238,10 @@ async def utube_dl(link: str, audio_only: bool = False, message=None) -> Tuple[b
                 await message.edit(f"**🔍 מכין להורדה מ-YouTube...**\n**URL:** `{link}`")
 
             start_time = time.time()
-            meta = ytdl.extract_info(link, download=True)
+            # הרצה של ytdl.extract_info באופן לא חוסם
+            meta = await asyncio.get_event_loop().run_in_executor(
+                None, lambda: ytdl.extract_info(link, download=True)
+            )
             end_time = time.time()
 
             if meta:

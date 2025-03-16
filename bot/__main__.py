@@ -51,29 +51,29 @@ async def main():
             workdir=DOWNLOAD_DIRECTORY
         )
 
-        # התחלת הלקוח (client)
+        # התחלת הלקוח
         await app.start()
 
-        # הגדרת רשימת הפקודות לבוט (Auto-complete)
+        # הגדרת רשימת הפקודות לבוט עם אובייקטי BotCommand
         commands = [
-            ("start", "התחלת השימוש בבוט"),
-            ("help", "מידע ועזרה"),
-            ("download", "הורדת קבצים מקישורים ישירים"),
-            ("ytdl", "הורדת סרטונים מיוטיוב"),
-            ("auth", "אימות לחשבון Google Drive"),
-            ("revoke", "ביטול הרשאה לחשבון Google Drive"),
-            ("setfolder", "הגדרת תיקייה מותאמת אישית"),
-            ("delete", "מחיקת קבצים ב-Google Drive"),
-            ("emptyTrash", "ריקון אשפת Google Drive"),
-            ("copy", "שכפול קבצים ב-Google Drive"),
-            ("log", "קבלת קובץ היומן"),
-            ("restart", "הפעלה מחדש של הבוט")
+            BotCommand("start", "התחלת השימוש בבוט"),
+            BotCommand("help", "מידע ועזרה"),
+            BotCommand("download", "הורדת קבצים מקישורים ישירים"),
+            BotCommand("ytdl", "הורדת סרטונים מיוטיוב"),
+            BotCommand("auth", "אימות לחשבון Google Drive"),
+            BotCommand("revoke", "ביטול הרשאה לחשבון Google Drive"),
+            BotCommand("setfolder", "הגדרת תיקייה מותאמת אישית"),
+            BotCommand("delete", "מחיקת קבצים ב-Google Drive"),
+            BotCommand("emptyTrash", "ריקון אשפת Google Drive"),
+            BotCommand("copy", "שכפול קבצים ב-Google Drive"),
+            BotCommand("log", "קבלת קובץ היומן"),
+            BotCommand("restart", "הפעלה מחדש של הבוט")
         ]
         await app.set_bot_commands(commands)
         LOGGER.info("פקודות הבוט הוגדרו בהצלחה")
         LOGGER.info('מתחיל את הבוט!')
 
-        # החזקת הבוט פעיל (idle) עד לקבלת אות סיום
+        # החזקת הבוט פעיל עד לקבלת אות סיום
         await app.idle()
         await app.stop()
     except Exception as e:
