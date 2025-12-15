@@ -35,6 +35,10 @@ The codebase must evolve into this structure:
 - **Config:** ALL configuration via `pydantic-settings`. No hardcoded strings.
 - **Modern Stack:** SQLAlchemy 2.0+, Google-Auth, Pathlib.
 - **File Handling:** Strict separation of Local Storage (UUID) vs. Remote Display Name.
+- **Data Modeling:**
+    - ❌ NO raw dictionaries or unstructured tuples passed between layers.
+    - ✅ ALL domain entities, DTOs, and config objects MUST inherit from Pydantic `BaseModel`.
+    - ✅ Let Pydantic handle validation, parsing, and serialization.
 
 ## 6. Git & Workflow
 - **Atomic Commits:** Small, logical changes.
