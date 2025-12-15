@@ -17,10 +17,6 @@ class ParentID(BASE):
         self.parent_id = parent_id
 
 
-# יצירת הטבלה אם אינה קיימת
-ParentID.__table__.create(checkfirst=True)
-
-
 def search_parent(chat_id):
     """
     מחפש את מזהה תיקיית ההורה של משתמש מסוים

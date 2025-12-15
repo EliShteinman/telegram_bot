@@ -19,9 +19,6 @@ class gDriveCreds(BASE):
         self.chat_id = chat_id
 
 
-# יצירת הטבלה אם אינה קיימת
-gDriveCreds.__table__.create(checkfirst=True)
-
 # מנעול להבטחת אטומיות פעולות במקרה של ריבוי חוטים
 INSERTION_LOCK = threading.RLock()
 
