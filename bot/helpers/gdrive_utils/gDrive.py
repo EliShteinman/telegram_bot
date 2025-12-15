@@ -21,8 +21,9 @@ from bot.helpers.utils import humanbytes, time_formatter
 
 # הפחתת רמת הלוגים של חבילות גוגל להימנעות מהצפה
 logging.getLogger('googleapiclient.discovery').setLevel(logging.ERROR)
-logging.getLogger('oauth2client.transport').setLevel(logging.ERROR)
-logging.getLogger('oauth2client.client').setLevel(logging.ERROR)
+# Suppressed in __init__.py based on LOG_LEVEL
+# logging.getLogger('google.auth').setLevel(logging.WARNING)
+# logging.getLogger('googleapiclient').setLevel(logging.WARNING)
 
 
 def async_to_sync(func):

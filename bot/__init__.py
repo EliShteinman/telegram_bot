@@ -1,13 +1,29 @@
 import logging
 import os
 
+# Configurable logging level from environment (default: INFO)
+# Supports: DEBUG, INFO, WARNING, ERROR, CRITICAL
+LOG_LEVEL = os.environ.get('LOG_LEVEL', 'INFO').upper()
+NUMERIC_LOG_LEVEL = getattr(logging, LOG_LEVEL, logging.INFO)
+
 logging.basicConfig(
-    level=logging.INFO,
+    level=NUMERIC_LOG_LEVEL,
     handlers=[logging.FileHandler('log.txt'), logging.StreamHandler()],
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
 )
 LOGGER = logging.getLogger(__name__)
-logging.getLogger('pyrogram').setLevel(logging.WARNING)
+
+# Reduce noise from libraries (unless DEBUG mode)
+if NUMERIC_LOG_LEVEL > logging.DEBUG:
+    logging.getLogger('pyrogram').setLevel(logging.WARNING)
+    logging.getLogger('googleapiclient').setLevel(logging.WARNING)
+    logging.getLogger('google.auth').setLevel(logging.WARNING)
+else:
+    # In DEBUG mode, allow library logs but still filter some noise
+    logging.getLogger('pyrogram').setLevel(logging.INFO)
+    logging.getLogger('urllib3').setLevel(logging.INFO)
+
+LOGGER.info(f'Logging initialized at level: {LOG_LEVEL}')
 
 
 ENV = bool(os.environ.get('ENV', False))

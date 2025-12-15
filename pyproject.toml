@@ -81,7 +81,6 @@ module = [
     "yt_dlp.*",
     "wget.*",
     "pyrogram.*",
-    "oauth2client.*",
 ]
 ignore_missing_imports = true
 

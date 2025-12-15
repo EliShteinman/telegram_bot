@@ -119,6 +119,7 @@ async def _telegram_file(client: Client, message) -> None:
     תוך שמירת שם התצוגה המקורי ל-Google Drive
     """
     user_id: int = message.from_user.id
+    LOGGER.debug(f'_telegram_file called: user_id={user_id}, message_id={message.id}')
     sent_message = await message.reply_text('🕵️**בודק קובץ...**', quote=True)
 
     try:
@@ -145,12 +146,13 @@ async def _telegram_file(client: Client, message) -> None:
             await sent_message.edit('**❌ סוג קובץ לא נתמך**')
             return
 
-        # DEBUG: Log raw file attributes to see what Telegram sends
+        # DEBUG: Log raw file attributes from Telegram API
         raw_filename = getattr(file, 'file_name', None)
         raw_mime = getattr(file, 'mime_type', None)
-        LOGGER.info(
-            f'DEBUG: Incoming {media_type} file attributes: '
-            f'file_name={repr(raw_filename)}, mime_type={repr(raw_mime)}'
+        LOGGER.debug(
+            f'Incoming {media_type} file attributes: '
+            f'file_name={repr(raw_filename)}, mime_type={repr(raw_mime)}, '
+            f'file_id={file.file_id}, file_size={getattr(file, "file_size", 0)}'
         )
 
         # עדכון לגבי הקובץ שמתקבל
@@ -188,9 +190,9 @@ async def _telegram_file(client: Client, message) -> None:
             )
             is_meaningful_name = not is_generic
             if is_generic:
-                LOGGER.info(f'DEBUG: Detected generic filename: {repr(original_filename)}')
+                LOGGER.debug(f'Detected generic filename: {repr(original_filename)}')
         else:
-            LOGGER.info('DEBUG: filename is None or empty')
+            LOGGER.debug('Filename is None or empty')
 
         if not is_meaningful_name:
             # יצירת שם דינמי מבוסס timestamp וסוג מדיה
@@ -211,11 +213,14 @@ async def _telegram_file(client: Client, message) -> None:
                     ext = '.bin'  # ברירת מחדל אם לא הצלחנו לזהות
 
             original_filename = f'{media_type}_{timestamp}_{user_id}{ext}'
-            LOGGER.info(f'Generated dynamic filename: {original_filename}')
+            LOGGER.info(f'Generated dynamic filename for user {user_id}: {original_filename}')
 
         # יצירת שם קובץ ייחודי מקומי כדי למנוע התנגשויות (race conditions)
         file_extension = os.path.splitext(original_filename)[1] or ''
         unique_local_filename = f'{uuid.uuid4().hex}{file_extension}'
+        LOGGER.debug(
+            f'Filename mapping: local={unique_local_filename}, display={original_filename}'
+        )
 
         # יצירת משתנים לעדכוני התקדמות
         start_time = time()
@@ -256,10 +261,15 @@ async def _telegram_file(client: Client, message) -> None:
                         LOGGER.warning(f'שגיאה בעדכון התקדמות הורדה מטלגרם: {e}')
 
         # הורדת הקובץ מטלגרם עם שם מקומי ייחודי
+        LOGGER.info(
+            f'Starting download for user {user_id}: {original_filename} '
+            f'({humanbytes(file_size)})'
+        )
         file_path = await message.download(
             file_name=os.path.join(DOWNLOAD_DIRECTORY, unique_local_filename),
             progress=progress_callback,
         )
+        LOGGER.info(f'Download completed: {file_path}')
 
         await sent_message.edit(
             Messages.DOWNLOADED_SUCCESSFULLY.format(
@@ -268,6 +278,7 @@ async def _telegram_file(client: Client, message) -> None:
         )
 
         # העלאה ל-Google Drive עם שם התצוגה המקורי
+        LOGGER.info(f'Starting Google Drive upload for user {user_id}: {original_filename}')
         gdrive = GoogleDrive(user_id)
         msg = await gdrive.upload_file(
             file_path,
@@ -276,19 +287,33 @@ async def _telegram_file(client: Client, message) -> None:
             display_name=original_filename,
         )
         await sent_message.edit(msg)
+        LOGGER.info(f'Upload completed successfully for user {user_id}: {original_filename}')
 
         # מחיקת הקובץ המקומי
-        LOGGER.info(f'מוחק: {file_path}')
+        LOGGER.debug(f'Deleting local file: {file_path}')
         os.remove(file_path)
+        LOGGER.debug(f'Local file deleted: {file_path}')
 
     except FloodWait as e:
+        LOGGER.warning(
+            f'FloodWait encountered for user {user_id}: waiting {e.x} seconds',
+            extra={'user_id': user_id, 'wait_time': e.x},
+        )
         await sent_message.edit(f'**⚠️ הגבלת קצב: המתן {e.x} שניות**')
         await asyncio.sleep(e.x)
     except RPCError as e:
-        LOGGER.error(f'שגיאת RPC: {e}')
+        LOGGER.error(
+            f'RPC error for user {user_id}: {e}',
+            exc_info=True,
+            extra={'user_id': user_id, 'error_type': type(e).__name__},
+        )
         await sent_message.edit(Messages.WENT_WRONG)
     except Exception as e:
-        LOGGER.error(f'שגיאה לא צפויה: {e}')
+        LOGGER.error(
+            f'Unexpected error in _telegram_file for user {user_id}: {e}',
+            exc_info=True,
+            extra={'user_id': user_id, 'filename': original_filename if 'original_filename' in locals() else 'unknown'},
+        )
         await sent_message.edit(f'**❌ שגיאה:** ```{str(e)}```')
 
 
