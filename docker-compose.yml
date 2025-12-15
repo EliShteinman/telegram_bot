@@ -20,6 +20,11 @@ services:
       - POSTGRES_PASSWORD=dbpass123
       - POSTGRES_DB=gdrivebot
     volumes:
-      - ${PGDATA_VOLUME_NAME:-pgdata}:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
     ports:
       - "${DB_EXTERNAL_PORT:-5433}:5432"
+
+volumes:
+  pgdata:
+    external: false
+    name: ${PGDATA_VOLUME_NAME:-pgdata}
