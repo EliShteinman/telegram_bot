@@ -145,32 +145,51 @@ async def _telegram_file(client: Client, message) -> None:
             await sent_message.edit('**❌ סוג קובץ לא נתמך**')
             return
 
+        # DEBUG: Log raw file attributes to see what Telegram sends
+        raw_filename = getattr(file, 'file_name', None)
+        raw_mime = getattr(file, 'mime_type', None)
+        LOGGER.info(
+            f'DEBUG: Incoming {media_type} file attributes: '
+            f'file_name={repr(raw_filename)}, mime_type={repr(raw_mime)}'
+        )
+
         # עדכון לגבי הקובץ שמתקבל
         try:
             file_size = file.file_size
         except:
             file_size = 0
 
+        # שמירת שם התצוגה המקורי - NEVER use defaults here
+        original_filename = getattr(file, 'file_name', None)
+
+        # Display temporary name in UI (will be replaced with final name later)
+        display_temp_name = original_filename if original_filename else f'{media_type}-{user_id}'
         await sent_message.edit(
             Messages.DOWNLOAD_TG_FILE.format(
-                getattr(file, 'file_name', f'File-{user_id}'),
+                display_temp_name,
                 humanbytes(file_size),
                 getattr(file, 'mime_type', 'unknown/type'),
             )
         )
         LOGGER.info(f'Download:{user_id}: {file.file_id}')
 
-        # שמירת שם התצוגה המקורי (למה שיוצג ב-Google Drive)
-        original_filename = getattr(file, 'file_name', None)
-
         # בדיקה אם שם הקובץ חסר או לא משמעותי
         # Telegram לפעמים מחזיר "Default_Name" או שמות כלליים דומים
-        is_meaningful_name = (
-            original_filename
-            and original_filename.strip()
-            and original_filename.lower() not in ('default_name', 'file', 'unnamed')
-            and not original_filename.startswith('FILE_')  # Telegram default pattern
-        )
+        is_meaningful_name = False
+        if original_filename and original_filename.strip():
+            filename_lower = original_filename.lower().strip()
+            # Check for generic patterns (case-insensitive, partial matches)
+            is_generic = (
+                'default' in filename_lower
+                or filename_lower in ('file', 'unnamed', 'untitled', 'document')
+                or filename_lower.startswith('file_')
+                or filename_lower.startswith('doc_')
+            )
+            is_meaningful_name = not is_generic
+            if is_generic:
+                LOGGER.info(f'DEBUG: Detected generic filename: {repr(original_filename)}')
+        else:
+            LOGGER.info('DEBUG: filename is None or empty')
 
         if not is_meaningful_name:
             # יצירת שם דינמי מבוסס timestamp וסוג מדיה
