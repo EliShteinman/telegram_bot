@@ -181,6 +181,7 @@ async def _telegram_file(client: Client, message) -> None:
             # Check for generic patterns (case-insensitive, partial matches)
             is_generic = (
                 'default' in filename_lower
+                or 'index' in filename_lower  # Common auto-generated name
                 or filename_lower in ('file', 'unnamed', 'untitled', 'document')
                 or filename_lower.startswith('file_')
                 or filename_lower.startswith('doc_')
