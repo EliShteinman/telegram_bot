@@ -52,3 +52,6 @@ Desktop.ini
 # Docker
 postgres-data/
 pgdata/
+
+# Claude Code documentation (local only)
+CLAUDE.md
