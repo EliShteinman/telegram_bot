@@ -27,12 +27,12 @@ def humanbytes(size: Union[int, float]) -> str:
     Returns:
         מחרוזת מעוצבת עם גודל והיחידה המתאימה
     """
-    if not size or size < 0:
-        return "0 B"
-
     try:
         size = float(size)
     except (ValueError, TypeError):
+        return "0 B"
+
+    if not size or size < 0:
         return "0 B"
 
     # שימוש בלוגריתם לחישוב יעיל יותר של יחידת המידה
@@ -57,12 +57,12 @@ def time_formatter(seconds: Union[int, float]) -> str:
     Returns:
         זמן בפורמט קריא (שעות:דקות:שניות)
     """
-    if not seconds or seconds < 0:
-        return "00:00"
-
     try:
         seconds = int(seconds)
     except (ValueError, TypeError):
+        return "00:00"
+
+    if not seconds or seconds < 0:
         return "00:00"
 
     minutes, seconds = divmod(seconds, 60)
@@ -118,8 +118,8 @@ def safe_filename(filename: str) -> str:
     # החלף תווים אסורים בקו תחתון
     safe_name = re.sub(forbidden_chars, '_', filename)
 
-    # וודא ששם הקובץ אינו ריק
-    if not safe_name or safe_name.isspace():
+    # וודא ששם הקובץ אינו ריק או מכיל רק רווחים/קווים תחתונים
+    if not safe_name or safe_name.isspace() or safe_name.replace('_', '').strip() == '':
         safe_name = "unnamed_file"
 
     return safe_name

@@ -55,3 +55,10 @@ pgdata/
 
 # Claude Code documentation (local only)
 CLAUDE.md
+
+# Testing artifacts
+*.db
+coverage.xml
+htmlcov/
+.pytest_cache/
+.coverage
