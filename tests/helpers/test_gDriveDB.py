@@ -1,9 +1,11 @@
 """
 Tests for bot/helpers/sql_helper/gDriveDB.py
 """
+
 import pickle
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 from sqlalchemy.exc import SQLAlchemyError
 
 
@@ -47,7 +49,9 @@ class TestSaveCredentials:
         mock_session_module.close.assert_called_once()
 
     @patch('bot.helpers.sql_helper.gDriveDB.SESSION')
-    def test_save_update_credentials(self, mock_session_module, mock_credentials, mock_gdrive_creds_obj):
+    def test_save_update_credentials(
+        self, mock_session_module, mock_credentials, mock_gdrive_creds_obj
+    ):
         """Test updating existing credentials"""
         # Setup
         mock_session_module.query.return_value.get.return_value = mock_gdrive_creds_obj
@@ -286,9 +290,11 @@ class TestBackwardCompatibility:
     def test_set_alias_exists(self):
         """Test that _set alias exists"""
         from bot.helpers.sql_helper.gDriveDB import _set, save_credentials
+
         assert _set == save_credentials
 
     def test_clear_alias_exists(self):
         """Test that _clear alias exists"""
         from bot.helpers.sql_helper.gDriveDB import _clear, clear_credentials
+
         assert _clear == clear_credentials

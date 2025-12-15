@@ -1,8 +1,8 @@
 """
 Tests for bot/helpers/utils.py
 """
-import pytest
-from bot.helpers.utils import humanbytes, time_formatter, is_gdrive_link, safe_filename
+
+from bot.helpers.utils import humanbytes, is_gdrive_link, safe_filename, time_formatter
 
 
 class TestHumanbytes:
@@ -34,10 +34,10 @@ class TestHumanbytes:
         assert humanbytes(1024 * 1024 * 1024 * 1024) == '1.00 TB'
 
     def test_petabytes(self):
-        assert humanbytes(1024 ** 5) == '1.00 PB'
+        assert humanbytes(1024**5) == '1.00 PB'
 
     def test_exabytes(self):
-        assert humanbytes(1024 ** 6) == '1.00 EB'
+        assert humanbytes(1024**6) == '1.00 EB'
 
     def test_invalid_input_none(self):
         assert humanbytes(None) == '0 B'

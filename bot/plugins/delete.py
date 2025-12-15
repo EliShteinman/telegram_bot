@@ -1,21 +1,36 @@
 from pyrogram import Client, filters
+
+from bot import LOGGER
 from bot.config import BotCommands, Messages
 from bot.helpers.gdrive_utils import GoogleDrive
 from bot.helpers.utils import CustomFilters
-from bot import LOGGER
 
-@Client.on_message(filters.private & filters.incoming & filters.command(BotCommands.Delete) & CustomFilters.auth_users)
+
+@Client.on_message(
+    filters.private
+    & filters.incoming
+    & filters.command(BotCommands.Delete)
+    & CustomFilters.auth_users
+)
 async def _delete(client, message):
     user_id = message.from_user.id
     if len(message.command) > 1 or message.reply_to_message:
         sent_message = message.reply_text('🕵️**Checking Link...**', quote=True)
         if len(message.command) > 1:
             link = message.command[1]
-        elif message.reply_to_message and hasattr(message.reply_to_message, 'entities') and message.reply_to_message.entities:
+        elif (
+            message.reply_to_message
+            and hasattr(message.reply_to_message, 'entities')
+            and message.reply_to_message.entities
+        ):
             # בדיקה אם יש לפחות 2 ישויות בהודעה לפני ניסיון לגשת לשנייה
-            if len(message.reply_to_message.entities) > 1 and hasattr(message.reply_to_message.entities[1], 'url'):
+            if len(message.reply_to_message.entities) > 1 and hasattr(
+                message.reply_to_message.entities[1], 'url'
+            ):
                 link = message.reply_to_message.entities[1].url
-            elif message.reply_to_message.entities and hasattr(message.reply_to_message.entities[0], 'url'):
+            elif message.reply_to_message.entities and hasattr(
+                message.reply_to_message.entities[0], 'url'
+            ):
                 # אם יש רק ישות אחת, נשתמש בה במקום
                 link = message.reply_to_message.entities[0].url
             else:
@@ -31,7 +46,12 @@ async def _delete(client, message):
         message.reply_text(Messages.PROVIDE_GDRIVE_URL.format(BotCommands.Delete[0]), quote=True)
 
 
-@Client.on_message(filters.private & filters.incoming & filters.command(BotCommands.EmptyTrash) & CustomFilters.auth_users)
+@Client.on_message(
+    filters.private
+    & filters.incoming
+    & filters.command(BotCommands.EmptyTrash)
+    & CustomFilters.auth_users
+)
 async def _emptyTrash(client, message):
     user_id = message.from_user.id
     LOGGER.info(f'EmptyTrash: {user_id}')

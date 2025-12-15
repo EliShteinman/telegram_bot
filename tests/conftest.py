@@ -1,12 +1,13 @@
 """
 Pytest configuration and fixtures for the test suite
 """
+
+import asyncio
 import os
 import sys
 import tempfile
-import asyncio
 from pathlib import Path
-from unittest.mock import MagicMock, Mock
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -103,7 +104,7 @@ def mock_gdrive_service():
         'id': 'test_file_id',
         'name': 'test_file.txt',
         'mimeType': 'text/plain',
-        'webViewLink': 'https://drive.google.com/file/d/test_file_id/view'
+        'webViewLink': 'https://drive.google.com/file/d/test_file_id/view',
     }
     service.files().create.return_value = create_mock
 
@@ -112,7 +113,7 @@ def mock_gdrive_service():
     get_mock.execute.return_value = {
         'id': 'test_file_id',
         'name': 'test_file.txt',
-        'mimeType': 'text/plain'
+        'mimeType': 'text/plain',
     }
     service.files().get.return_value = get_mock
 

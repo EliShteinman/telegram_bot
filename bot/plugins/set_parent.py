@@ -1,11 +1,18 @@
 from pyrogram import Client, filters
+
+from bot import LOGGER
 from bot.config import BotCommands, Messages
-from bot.helpers.utils import CustomFilters
 from bot.helpers.gdrive_utils import GoogleDrive
 from bot.helpers.sql_helper import idsDB
-from bot import LOGGER
+from bot.helpers.utils import CustomFilters
 
-@Client.on_message(filters.private & filters.incoming & filters.command(BotCommands.SetFolder) & CustomFilters.auth_users)
+
+@Client.on_message(
+    filters.private
+    & filters.incoming
+    & filters.command(BotCommands.SetFolder)
+    & CustomFilters.auth_users
+)
 async def _set_parent(client, message):
     """
     הגדרת תיקיית אב ב-Google Drive או הצגת התיקייה הנוכחית או ניקוי הגדרה קיימת.
@@ -26,18 +33,22 @@ async def _set_parent(client, message):
                 if result:
                     idsDB.set_parent(user_id, file_id)
                     LOGGER.info(f'SetParent:{user_id}: {file_id}')
-                    await sent_message.edit(Messages.PARENT_SET_SUCCESS.format(file_id, BotCommands.SetFolder[0]))
+                    await sent_message.edit(
+                        Messages.PARENT_SET_SUCCESS.format(file_id, BotCommands.SetFolder[0])
+                    )
                 else:
                     await sent_message.edit(file_id)
             except IndexError:
                 await sent_message.edit(Messages.INVALID_GDRIVE_URL)
             except Exception as e:
-                LOGGER.error(f"SetParent error: {e}")
-                await sent_message.edit(f"**שגיאה:** ```{str(e)}```")
+                LOGGER.error(f'SetParent error: {e}')
+                await sent_message.edit(f'**שגיאה:** ```{str(e)}```')
     else:
         # הצגת התיקייה הנוכחית
         parent_id = idsDB.search_parent(user_id)
         await message.reply_text(
-            Messages.CURRENT_PARENT.format(parent_id if parent_id else "לא מוגדר", BotCommands.SetFolder[0]),
-            quote=True
+            Messages.CURRENT_PARENT.format(
+                parent_id if parent_id else 'לא מוגדר', BotCommands.SetFolder[0]
+            ),
+            quote=True,
         )

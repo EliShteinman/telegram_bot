@@ -1,17 +1,20 @@
 import pickle
 import threading
-from typing import Optional, Any
-from sqlalchemy import Column, BigInteger, LargeBinary
+from typing import Any
+
+from sqlalchemy import BigInteger, Column, LargeBinary
 from sqlalchemy.exc import SQLAlchemyError
-from bot.helpers.sql_helper import BASE, SESSION
+
 from bot import LOGGER
+from bot.helpers.sql_helper import BASE, SESSION
 
 
 class gDriveCreds(BASE):
     """
     מודל לשמירת אישורי Google Drive של משתמשים במסד הנתונים
     """
-    __tablename__ = "gDrive"
+
+    __tablename__ = 'gDrive'
     chat_id = Column(BigInteger, primary_key=True)
     credential_string = Column(LargeBinary, nullable=True)
 
@@ -51,17 +54,17 @@ def save_credentials(chat_id: int, credential_string: Any) -> bool:
 
             SESSION.add(saved_cred)
             SESSION.commit()
-            LOGGER.info(f"נשמרו אישורי Google Drive למשתמש {chat_id}")
+            LOGGER.info(f'נשמרו אישורי Google Drive למשתמש {chat_id}')
             return True
     except (ValueError, SQLAlchemyError) as e:
-        LOGGER.error(f"שגיאה בשמירת אישורי Google Drive: {e}")
+        LOGGER.error(f'שגיאה בשמירת אישורי Google Drive: {e}')
         SESSION.rollback()
         return False
     finally:
         SESSION.close()
 
 
-def search(chat_id: int) -> Optional[Any]:
+def search(chat_id: int) -> Any | None:
     """
     חיפוש אישורי Google Drive של משתמש
 
@@ -83,11 +86,11 @@ def search(chat_id: int) -> Optional[Any]:
                     # המרת הבייטים חזרה לאובייקט אישורים
                     creds = pickle.loads(saved_cred.credential_string)
                 except (pickle.UnpicklingError, EOFError) as e:
-                    LOGGER.error(f"שגיאה בפתיחת אישורים שמורים: {e}")
+                    LOGGER.error(f'שגיאה בפתיחת אישורים שמורים: {e}')
 
             return creds
     except (ValueError, SQLAlchemyError) as e:
-        LOGGER.error(f"שגיאה בחיפוש אישורי Google Drive: {e}")
+        LOGGER.error(f'שגיאה בחיפוש אישורי Google Drive: {e}')
         return None
     finally:
         SESSION.close()
@@ -111,11 +114,11 @@ def clear_credentials(chat_id: int) -> bool:
             if saved_cred:
                 SESSION.delete(saved_cred)
                 SESSION.commit()
-                LOGGER.info(f"נמחקו אישורי Google Drive למשתמש {chat_id}")
+                LOGGER.info(f'נמחקו אישורי Google Drive למשתמש {chat_id}')
                 return True
             return False  # אין מה למחוק
     except (ValueError, SQLAlchemyError) as e:
-        LOGGER.error(f"שגיאה במחיקת אישורי Google Drive: {e}")
+        LOGGER.error(f'שגיאה במחיקת אישורי Google Drive: {e}')
         SESSION.rollback()
         return False
     finally:

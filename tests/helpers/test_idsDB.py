@@ -1,9 +1,11 @@
 """
 Tests for bot/helpers/sql_helper/idsDB.py
 """
-import pytest
+
 from unittest.mock import MagicMock, patch
-from sqlalchemy.exc import SQLAlchemyError, NoResultFound
+
+import pytest
+from sqlalchemy.exc import NoResultFound, SQLAlchemyError
 
 
 @pytest.fixture

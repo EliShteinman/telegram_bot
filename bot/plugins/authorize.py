@@ -1,21 +1,18 @@
-import re
-import json
 from httplib2 import Http
-from bot import LOGGER, G_DRIVE_CLIENT_ID, G_DRIVE_CLIENT_SECRET
-from bot.config import Messages
+from oauth2client.client import FlowExchangeError, OAuth2WebServerFlow
 from pyrogram import Client, filters
-from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from oauth2client.client import OAuth2WebServerFlow, FlowExchangeError
-from googleapiclient.discovery import build
-from googleapiclient.errors import HttpError
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+from bot import G_DRIVE_CLIENT_ID, G_DRIVE_CLIENT_SECRET, LOGGER
+from bot.config import BotCommands, Messages
 from bot.helpers.sql_helper import gDriveDB
-from bot.config import BotCommands
 from bot.helpers.utils import CustomFilters
 
-OAUTH_SCOPE = "https://www.googleapis.com/auth/drive"
-REDIRECT_URI = "http://localhost/"
+OAUTH_SCOPE = 'https://www.googleapis.com/auth/drive'
+REDIRECT_URI = 'http://localhost/'
 
 flow = None
+
 
 @Client.on_message(filters.private & filters.incoming & filters.command(BotCommands.Authorize))
 async def _auth(client, message):
@@ -31,7 +28,10 @@ async def _auth(client, message):
             gDriveDB._set(user_id, creds)
             await message.reply_text(Messages.ALREADY_AUTH, quote=True)
         except Exception as e:
-            await message.reply_text(f"**שגיאה בעדכון אישורים:** ```{e}```\nאנא נסה להרשות מחדש עם /{BotCommands.Authorize[0]}", quote=True)
+            await message.reply_text(
+                f'**שגיאה בעדכון אישורים:** ```{e}```\nאנא נסה להרשות מחדש עם /{BotCommands.Authorize[0]}',
+                quote=True,
+            )
     else:
         global flow
         try:
@@ -42,7 +42,7 @@ async def _auth(client, message):
                 redirect_uri=REDIRECT_URI,
                 response_type='code',
                 access_type='offline',
-                prompt='consent'
+                prompt='consent',
             )
             auth_url = flow.step1_get_authorize_url()
             LOGGER.info(f'AuthURL:{user_id}')
@@ -50,13 +50,19 @@ async def _auth(client, message):
                 text=Messages.AUTH_TEXT.format(auth_url),
                 quote=True,
                 reply_markup=InlineKeyboardMarkup(
-                    [[InlineKeyboardButton("קישור הרשאה", url=auth_url)]]
-                )
+                    [[InlineKeyboardButton('קישור הרשאה', url=auth_url)]]
+                ),
             )
         except Exception as e:
-            await message.reply_text(f"**שגיאה:** ```{e}```", quote=True)
+            await message.reply_text(f'**שגיאה:** ```{e}```', quote=True)
 
-@Client.on_message(filters.private & filters.incoming & filters.command(BotCommands.Revoke) & CustomFilters.auth_users)
+
+@Client.on_message(
+    filters.private
+    & filters.incoming
+    & filters.command(BotCommands.Revoke)
+    & CustomFilters.auth_users
+)
 async def _revoke(client, message):
     """
     Handles the revocation of authorization. Clears the user's credentials from the database.
@@ -67,7 +73,8 @@ async def _revoke(client, message):
         LOGGER.info(f'Revoked:{user_id}')
         await message.reply_text(Messages.REVOKED, quote=True)
     except Exception as e:
-        await message.reply_text(f"**שגיאה:** ```{e}```", quote=True)
+        await message.reply_text(f'**שגיאה:** ```{e}```', quote=True)
+
 
 @Client.on_message(filters.private & filters.incoming & filters.text & ~CustomFilters.auth_users)
 async def _token(client, message):
@@ -75,13 +82,13 @@ async def _token(client, message):
     Handles the token exchange process. Retrieves the code from the message and exchanges it for credentials.
     """
     try:
-        if "?code=" in message.text:
-            code = message.text.split("?code=")[1].split("&")[0]
+        if '?code=' in message.text:
+            code = message.text.split('?code=')[1].split('&')[0]
 
             # בדיקה בסיסית של תקינות הקוד
             if len(code) > 20:  # בדיקה פשוטה יותר לגודל סביר של קוד
                 user_id = message.from_user.id
-                sent_message = await message.reply_text("🕵️**בודק את הקוד שהתקבל...**", quote=True)
+                sent_message = await message.reply_text('🕵️**בודק את הקוד שהתקבל...**', quote=True)
 
                 global flow
                 if flow:
@@ -94,7 +101,7 @@ async def _token(client, message):
                     except FlowExchangeError:
                         await sent_message.edit(Messages.INVALID_AUTH_CODE)
                     except Exception as e:
-                        await sent_message.edit(f"**שגיאה:** ```{e}```")
+                        await sent_message.edit(f'**שגיאה:** ```{e}```')
                 else:
                     await message.reply_text(Messages.FLOW_IS_NONE, quote=True)
             else:
@@ -102,5 +109,5 @@ async def _token(client, message):
                 await message.reply_text(Messages.INVALID_AUTH_CODE, quote=True)
     except Exception as e:
         # טיפול בשגיאות כגון IndexError אם הפורמט של ההודעה לא תקין
-        LOGGER.error(f"Token processing error: {e}")
+        LOGGER.error(f'Token processing error: {e}')
         await message.reply_text(Messages.INVALID_AUTH_CODE, quote=True)

@@ -1,14 +1,16 @@
-from sqlalchemy import Column, BigInteger, String
-from sqlalchemy.exc import SQLAlchemyError, NoResultFound
-from bot.helpers.sql_helper import SESSION, BASE
+from sqlalchemy import BigInteger, Column, String
+from sqlalchemy.exc import NoResultFound, SQLAlchemyError
+
 from bot import LOGGER
+from bot.helpers.sql_helper import BASE, SESSION
 
 
 class ParentID(BASE):
     """
     מודל לאחסון מזהי תיקיות הורה ב-Google Drive לכל משתמש
     """
-    __tablename__ = "ParentID"
+
+    __tablename__ = 'ParentID'
     chat_id = Column(BigInteger, primary_key=True)
     parent_id = Column(String, nullable=False)
 
@@ -33,7 +35,7 @@ def search_parent(chat_id):
     except (NoResultFound, ValueError):
         return 'root'  # ברירת מחדל אם לא נמצא או אם המזהה לא תקין
     except SQLAlchemyError as e:
-        LOGGER.error(f"שגיאה בחיפוש מזהה הורה: {e}")
+        LOGGER.error(f'שגיאה בחיפוש מזהה הורה: {e}')
         return 'root'
     finally:
         SESSION.close()
@@ -66,7 +68,7 @@ def set_parent(chat_id, parent_id):
         SESSION.commit()
         return True
     except (ValueError, SQLAlchemyError) as e:
-        LOGGER.error(f"שגיאה בהגדרת מזהה הורה: {e}")
+        LOGGER.error(f'שגיאה בהגדרת מזהה הורה: {e}')
         SESSION.rollback()  # שחזור במקרה של שגיאה
         return False
     finally:
@@ -92,7 +94,7 @@ def clear_parent(chat_id):
             return True
         return False  # לא היה מה למחוק
     except (ValueError, SQLAlchemyError) as e:
-        LOGGER.error(f"שגיאה במחיקת מזהה הורה: {e}")
+        LOGGER.error(f'שגיאה במחיקת מזהה הורה: {e}')
         SESSION.rollback()  # שחזור במקרה של שגיאה
         return False
     finally:
