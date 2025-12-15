@@ -172,14 +172,18 @@ async def _token(client, message):
     Supports both full authorization URL (with state validation) and raw code.
     Works for both authenticated and unauthenticated users to allow re-authorization.
     """
+    # HARD GUARD: Explicitly ignore all commands - must be first line
+    if message.text and message.text.startswith('/'):
+        return
+
     user_id = message.from_user.id
     message_text = message.text.strip()
 
     # Debug log at entry point to verify message is received
     LOGGER.debug(f'Received potential auth code from {user_id}: {message_text[:100]}...')
 
-    # Skip if this looks like a command or regular message (not an auth code)
-    if message_text.startswith('/') or len(message_text) < 20:
+    # Skip short messages that are clearly not auth codes
+    if len(message_text) < 20:
         return
 
     try:

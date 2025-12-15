@@ -8,6 +8,7 @@ from pyrogram import Client, filters
 from pyrogram.errors import FloodWait, RPCError
 
 from bot import DOWNLOAD_DIRECTORY, LOGGER, SUDO_USERS
+from bot.core.config import settings
 
 
 @Client.on_message(
@@ -16,11 +17,11 @@ from bot import DOWNLOAD_DIRECTORY, LOGGER, SUDO_USERS
 )
 async def _send_log(client, message):
     """שולח את קובץ היומן למשתמש מורשה"""
-    log_file = 'log.txt'
+    log_file = str(settings.LOG_FILE)
 
     # בדיקה אם קובץ היומן קיים
     if not os.path.exists(log_file):
-        await message.reply_text('❌ **קובץ היומן לא נמצא!**', quote=True)
+        await message.reply_text('❌ **קובץ היומן לא נמצא!**\n__נתיב: {}__'.format(log_file), quote=True)
         return
 
     try:
