@@ -9,7 +9,7 @@ services:
       - .env
     environment:
       - ENV=True
-      - DATABASE_URL=postgresql://dbuser:dbpass123@${DB_HOST:-postgres}:5432/gdrivebot
+      - DATABASE_URL=postgresql://dbuser:dbpass123@postgres:5432/gdrivebot
 
   postgres:
     container_name: ${DB_CONTAINER_NAME:-gdrive-telegram-db}
