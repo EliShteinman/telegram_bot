@@ -10,7 +10,8 @@ from pyrogram.errors import FloodWait, RPCError
 from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot import DOWNLOAD_DIRECTORY, LOGGER
-from bot.config import BotCommands, Messages
+from bot.core.constants import BotCommands
+from bot.core.messages import Messages
 from bot.helpers.downloader import download_file, get_youtube_formats, utube_dl
 from bot.helpers.gdrive_utils import GoogleDrive
 from bot.helpers.utils import CustomFilters, humanbytes, safe_filename, time_formatter

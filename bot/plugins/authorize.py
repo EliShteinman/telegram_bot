@@ -9,7 +9,8 @@ from pyrogram import Client, filters
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot import G_DRIVE_CLIENT_ID, G_DRIVE_CLIENT_SECRET, LOGGER
-from bot.config import BotCommands, Messages
+from bot.core.constants import BotCommands
+from bot.core.messages import Messages
 from bot.helpers.sql_helper import gDriveDB
 from bot.helpers.utils import CustomFilters
 

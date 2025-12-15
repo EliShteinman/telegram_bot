@@ -71,3 +71,12 @@ def setup_logging() -> None:
     # Log successful initialization
     logging.info('Logging system initialized successfully')
     logging.debug(f'Log file location: {log_file_path.absolute()}')
+
+
+# Initialize logging on module import
+setup_logging()
+
+# Export LOGGER instance for use throughout the application
+LOGGER = logging.getLogger('bot')
+
+__all__ = ['setup_logging', 'LOGGER']

@@ -2,7 +2,7 @@ from pyrogram import Client, filters
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot import SUPPORT_CHAT_LINK
-from bot.config import Messages as tr
+from bot.core.messages import Messages as tr
 
 
 @Client.on_message(filters.private & filters.incoming & filters.command(['start']), group=2)

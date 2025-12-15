@@ -1,7 +1,8 @@
 from pyrogram import Client, filters
 
 from bot import LOGGER
-from bot.config import BotCommands, Messages
+from bot.core.constants import BotCommands
+from bot.core.messages import Messages
 from bot.helpers.gdrive_utils import GoogleDrive
 from bot.helpers.utils import CustomFilters
 

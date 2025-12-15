@@ -15,7 +15,7 @@ from googleapiclient.http import MediaFileUpload
 from tenacity import *
 
 from bot import LOGGER
-from bot.config import Messages
+from bot.core.messages import Messages
 from bot.helpers.sql_helper import gDriveDB, idsDB
 from bot.helpers.utils import humanbytes, time_formatter
 

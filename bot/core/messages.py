@@ -1,27 +1,15 @@
-class config:
-    BOT_TOKEN = ''
-    APP_ID = ''
-    API_HASH = ''
-    DATABASE_URL = ''
-    SUDO_USERS = ''  # מופרדים על ידי רווח
-    SUPPORT_CHAT_LINK = ''
-    DOWNLOAD_DIRECTORY = './downloads/'
-    G_DRIVE_CLIENT_ID = ''
-    G_DRIVE_CLIENT_SECRET = ''
+"""
+User-facing message strings for the Telegram bot.
 
-
-class BotCommands:
-    Download = ['download', 'dl']
-    Authorize = ['auth', 'authorize']
-    SetFolder = ['setfolder', 'setfl']
-    Revoke = ['revoke']
-    Clone = ['copy', 'clone']
-    Delete = ['delete', 'del']
-    EmptyTrash = ['emptytrash']
-    YtDl = ['ytdl']
+This module contains all user-facing messages, organized in a single Messages class.
+All strings are in Hebrew as per the bot's target audience.
+"""
+from bot.core.constants import BotCommands
 
 
 class Messages:
+    """User-facing message strings."""
+
     START_MSG = '**שלום {}.**\n__אני בוט להעלאת קבצים ל-Google Drive. תוכל להשתמש בי להעלאת כל קובץ / וידאו ל-Google Drive מקישור ישיר או מקבצי טלגרם.__\n__תוכל לדעת עוד מ /help.__'
 
     HELP_MSG = [
