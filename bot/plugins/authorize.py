@@ -168,7 +168,7 @@ async def _token(client, message):
     """
     Handles OAuth token exchange process with comprehensive logging
 
-    Extracts authorization code from redirect URL or raw code and exchanges it for credentials.
+    Supports both full authorization URL (with state validation) and raw code.
     Works for both authenticated and unauthenticated users to allow re-authorization.
     """
     user_id = message.from_user.id
@@ -182,21 +182,18 @@ async def _token(client, message):
         return
 
     try:
-        code = None
+        # Detect if this is a full URL or just a code
+        is_full_url = message_text.startswith('http://localhost') or (
+            'code=' in message_text and 'state=' in message_text
+        )
 
-        # Try to extract code from various URL formats
-        if 'code=' in message_text:
-            LOGGER.debug(f'Detected "code=" pattern in message from user {user_id}')
-            # Handle formats: http://localhost/?code=XXX or just ?code=XXX
-            code = message_text.split('code=')[1].split('&')[0].split('#')[0].strip()
-        elif len(message_text) > 30 and '/' not in message_text:
-            # Assume it's a raw authorization code (no URL wrapping)
-            LOGGER.debug(f'Treating message as raw authorization code from user {user_id}')
-            code = message_text
-
-        if code and len(code) > 20:
+        if is_full_url or 'code=' in message_text or len(message_text) > 30:
             LOGGER.info(f'Starting token exchange for user {user_id}')
-            LOGGER.debug(f'Extracted code length: {len(code)} characters')
+
+            if is_full_url:
+                LOGGER.debug(f'Detected full authorization URL with state parameter')
+            else:
+                LOGGER.debug(f'Detected auth code (URL fragment or raw code)')
 
             sent_message = await message.reply_text('🕵️**בודק את הקוד שהתקבל...**', quote=True)
 
@@ -205,10 +202,21 @@ async def _token(client, message):
 
             if user_flow:
                 try:
-                    LOGGER.debug(f'Fetching token with authorization code for user {user_id}')
+                    if is_full_url:
+                        # Pass full URL for automatic state validation
+                        LOGGER.debug(f'Using full URL for token exchange (includes state validation)')
+                        user_flow.fetch_token(authorization_response=message_text)
+                    else:
+                        # Extract and use just the code
+                        if 'code=' in message_text:
+                            code = message_text.split('code=')[1].split('&')[0].split('#')[0].strip()
+                            LOGGER.debug(f'Extracted code from URL fragment, length: {len(code)}')
+                        else:
+                            code = message_text.strip()
+                            LOGGER.debug(f'Using raw code, length: {len(code)}')
 
-                    # Exchange authorization code for credentials
-                    user_flow.fetch_token(code=code)
+                        user_flow.fetch_token(code=code)
+
                     creds = user_flow.credentials
 
                     LOGGER.debug(
@@ -263,13 +271,6 @@ async def _token(client, message):
                     f'אנא התחל את תהליך האימות מחדש עם /{BotCommands.Authorize[0]}',
                     quote=True,
                 )
-
-        elif code:
-            # Code was extracted but too short
-            LOGGER.warning(
-                f'Invalid auth code (too short) from user {user_id}: length={len(code)}'
-            )
-            # Don't reply for short codes - might be a regular message
 
     except Exception as e:
         # Handle parsing errors or unexpected exceptions
