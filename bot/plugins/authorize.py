@@ -163,7 +163,7 @@ async def _revoke(client, message):
         await message.reply_text(f'**שגיאה:** ```{e}```', quote=True)
 
 
-@Client.on_message(filters.private & filters.incoming & filters.text)
+@Client.on_message(filters.private & filters.incoming & filters.text, group=1)
 async def _token(client, message):
     """
     Handles OAuth token exchange process with comprehensive logging
