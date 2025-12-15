@@ -53,9 +53,6 @@ Desktop.ini
 postgres-data/
 pgdata/
 
-# Claude Code documentation (local only)
-CLAUDE.md
-
 # Testing artifacts
 *.db
 coverage.xml
