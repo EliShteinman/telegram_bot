@@ -17,8 +17,9 @@ from bot.helpers.utils import CustomFilters
 OAUTH_SCOPE = ['https://www.googleapis.com/auth/drive']
 REDIRECT_URI = 'http://localhost/'
 
-# Global flow instance (temporary storage during auth process)
-flow = None
+# Per-user auth state management (replaces global flow)
+# Maps user_id -> Flow object
+auth_states = {}
 
 
 def create_flow() -> Flow:
@@ -99,11 +100,13 @@ async def _auth(client, message):
             )
     else:
         LOGGER.info(f'No existing credentials for user {user_id}, starting new auth flow')
-        global flow
         try:
-            # Create new OAuth flow
-            flow = create_flow()
-            auth_url, _ = flow.authorization_url()
+            # Create new OAuth flow for this specific user
+            user_flow = create_flow()
+            auth_url, _ = user_flow.authorization_url()
+
+            # Store flow in per-user state dictionary
+            auth_states[user_id] = user_flow
 
             LOGGER.info(f'Authorization URL generated for user {user_id}')
             LOGGER.debug(f'Auth URL: {auth_url[:50]}...')  # Log first 50 chars only
@@ -160,83 +163,125 @@ async def _revoke(client, message):
         await message.reply_text(f'**שגיאה:** ```{e}```', quote=True)
 
 
-@Client.on_message(filters.private & filters.incoming & filters.text & ~CustomFilters.auth_users)
+@Client.on_message(filters.private & filters.incoming & filters.text)
 async def _token(client, message):
     """
     Handles OAuth token exchange process with comprehensive logging
 
-    Extracts authorization code from redirect URL and exchanges it for credentials.
+    Extracts authorization code from redirect URL or raw code and exchanges it for credentials.
+    Works for both authenticated and unauthenticated users to allow re-authorization.
     """
+    user_id = message.from_user.id
+    message_text = message.text.strip()
+
+    # Debug log at entry point to verify message is received
+    LOGGER.debug(f'Received potential auth code from {user_id}: {message_text[:100]}...')
+
+    # Skip if this looks like a command or regular message (not an auth code)
+    if message_text.startswith('/') or len(message_text) < 20:
+        return
+
     try:
-        if '?code=' in message.text or 'localhost/?code=' in message.text:
-            LOGGER.debug(f'Potential auth code detected in message from user {message.from_user.id}')
+        code = None
 
-            # Extract code from URL
-            if '?code=' in message.text:
-                code = message.text.split('?code=')[1].split('&')[0]
-            else:
-                code = message.text.split('code=')[1].split('&')[0]
+        # Try to extract code from various URL formats
+        if 'code=' in message_text:
+            LOGGER.debug(f'Detected "code=" pattern in message from user {user_id}')
+            # Handle formats: http://localhost/?code=XXX or just ?code=XXX
+            code = message_text.split('code=')[1].split('&')[0].split('#')[0].strip()
+        elif len(message_text) > 30 and '/' not in message_text:
+            # Assume it's a raw authorization code (no URL wrapping)
+            LOGGER.debug(f'Treating message as raw authorization code from user {user_id}')
+            code = message_text
 
+        if code and len(code) > 20:
+            LOGGER.info(f'Starting token exchange for user {user_id}')
             LOGGER.debug(f'Extracted code length: {len(code)} characters')
 
-            # Basic validation of code format
-            if len(code) > 20:
-                user_id = message.from_user.id
-                LOGGER.info(f'Starting token exchange for user {user_id}')
-                sent_message = await message.reply_text('🕵️**בודק את הקוד שהתקבל...**', quote=True)
+            sent_message = await message.reply_text('🕵️**בודק את הקוד שהתקבל...**', quote=True)
 
-                global flow
-                if flow:
-                    try:
-                        LOGGER.debug('Fetching token with authorization code')
+            # Retrieve user-specific flow from auth states
+            user_flow = auth_states.get(user_id)
 
-                        # Exchange authorization code for credentials
-                        flow.fetch_token(code=code)
-                        creds = flow.credentials
+            if user_flow:
+                try:
+                    LOGGER.debug(f'Fetching token with authorization code for user {user_id}')
 
-                        LOGGER.debug(
-                            f'Token exchange successful: '
-                            f'has_refresh_token={creds.refresh_token is not None}, '
-                            f'scopes={creds.scopes}'
-                        )
+                    # Exchange authorization code for credentials
+                    user_flow.fetch_token(code=code)
+                    creds = user_flow.credentials
 
-                        # Save credentials to database
-                        gDriveDB._set(user_id, creds)
-                        LOGGER.info(f'Authorization successful for user {user_id}')
-
-                        await sent_message.edit(Messages.AUTH_SUCCESSFULLY)
-                        flow = None
-
-                    except Exception as e:
-                        # Catch all OAuth errors (InvalidGrantError, etc.)
-                        LOGGER.error(
-                            f'Token exchange failed for user {user_id}: {e}',
-                            exc_info=True,
-                            extra={
-                                'user_id': user_id,
-                                'error_type': type(e).__name__,
-                                'code_length': len(code),
-                            },
-                        )
-                        await sent_message.edit(Messages.INVALID_AUTH_CODE)
-                else:
-                    LOGGER.warning(
-                        f'Token exchange attempted but flow is None for user {user_id}'
+                    LOGGER.debug(
+                        f'Token exchange successful for user {user_id}: '
+                        f'has_refresh_token={creds.refresh_token is not None}, '
+                        f'scopes={creds.scopes}'
                     )
-                    await message.reply_text(Messages.FLOW_IS_NONE, quote=True)
+
+                    # Save credentials to database
+                    save_success = gDriveDB._set(user_id, creds)
+
+                    if save_success:
+                        LOGGER.info(f'Authorization successful for user {user_id}')
+                        await sent_message.edit(Messages.AUTH_SUCCESSFULLY)
+                    else:
+                        LOGGER.error(f'Failed to save credentials to DB for user {user_id}')
+                        await sent_message.edit(
+                            '✅ **אימות הצליח אך שמירת האישורים נכשלה.**\n'
+                            'אנא נסה שוב או פנה לתמיכה.'
+                        )
+
+                    # Clean up: remove flow from memory after successful exchange
+                    del auth_states[user_id]
+                    LOGGER.debug(f'Cleaned up auth state for user {user_id}')
+
+                except Exception as e:
+                    # Catch all OAuth errors (InvalidGrantError, etc.)
+                    LOGGER.error(
+                        f'Token exchange failed for user {user_id}: {e}',
+                        exc_info=True,
+                        extra={
+                            'user_id': user_id,
+                            'error_type': type(e).__name__,
+                            'code_length': len(code),
+                        },
+                    )
+                    await sent_message.edit(Messages.INVALID_AUTH_CODE)
+
+                    # Clean up failed flow
+                    if user_id in auth_states:
+                        del auth_states[user_id]
+
             else:
-                # Code too short, likely invalid
+                # Flow doesn't exist for this user (expired session or bot restart)
                 LOGGER.warning(
-                    f'Invalid auth code (too short) from user {message.from_user.id}: '
-                    f'length={len(code)}'
+                    f'Token exchange attempted but no auth session found for user {user_id}. '
+                    'Session may have expired or bot was restarted.'
                 )
-                await message.reply_text(Messages.INVALID_AUTH_CODE, quote=True)
+                await message.reply_text(
+                    f'❌ **תקופת האימות פגה.**\n'
+                    f'הבוט עשוי להיות אותחל מחדש או שהזמן עבר.\n'
+                    f'אנא התחל את תהליך האימות מחדש עם /{BotCommands.Authorize[0]}',
+                    quote=True,
+                )
+
+        elif code:
+            # Code was extracted but too short
+            LOGGER.warning(
+                f'Invalid auth code (too short) from user {user_id}: length={len(code)}'
+            )
+            # Don't reply for short codes - might be a regular message
 
     except Exception as e:
         # Handle parsing errors or unexpected exceptions
         LOGGER.error(
-            f'Error processing token message from user {message.from_user.id}: {e}',
+            f'Error processing potential auth message from user {user_id}: {e}',
             exc_info=True,
-            extra={'user_id': message.from_user.id, 'message_text_length': len(message.text)},
+            extra={'user_id': user_id, 'message_text_length': len(message_text)},
         )
-        await message.reply_text(Messages.INVALID_AUTH_CODE, quote=True)
+        # Only reply if it looks like they were trying to auth
+        if 'code=' in message_text or len(message_text) > 50:
+            await message.reply_text(
+                f'❌ **שגיאה בעיבוד קוד האימות.**\n'
+                f'אנא נסה שוב עם /{BotCommands.Authorize[0]}',
+                quote=True,
+            )
