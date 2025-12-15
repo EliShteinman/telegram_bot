@@ -135,11 +135,21 @@ def search(chat_id: int) -> Any | None:
                     except (json.JSONDecodeError, ValueError, UnicodeDecodeError):
                         # Fall back to pickle (old oauth2client credentials)
                         LOGGER.debug('JSON deserialization failed, trying pickle format')
-                        creds = pickle.loads(creds_bytes)
-                        LOGGER.warning(
-                            f'Loaded credentials using pickle for user {chat_id}. '
-                            'Consider re-authorizing to upgrade to JSON format.'
-                        )
+                        try:
+                            creds = pickle.loads(creds_bytes)
+                            LOGGER.warning(
+                                f'Loaded credentials using pickle for user {chat_id}. '
+                                'Consider re-authorizing to upgrade to JSON format.'
+                            )
+                        except (ModuleNotFoundError, ImportError) as e:
+                            # Legacy credentials from oauth2client - cannot be unpickled
+                            LOGGER.warning(
+                                f'Found legacy incompatible credentials (oauth2client) for user {chat_id}. '
+                                f'Deleting and resetting: {e}'
+                            )
+                            SESSION.delete(saved_cred)
+                            SESSION.commit()
+                            return None
 
                 except (pickle.UnpicklingError, EOFError) as e:
                     LOGGER.error(
