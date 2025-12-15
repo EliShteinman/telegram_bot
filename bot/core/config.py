@@ -74,6 +74,14 @@ class Settings(BaseSettings):
         default='INFO',
         description='Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)',
     )
+    LOG_FILE: str = Field(
+        default='logs/bot.log',
+        description='Path to log file for persistent logging',
+    )
+    LOG_ROTATION: str = Field(
+        default='10 MB',
+        description='Maximum size of log file before rotation (e.g., "10 MB")',
+    )
     DOWNLOAD_DIRECTORY: str = Field(
         default='./downloads/',
         description='Directory for temporary file downloads',
@@ -100,6 +108,17 @@ class Settings(BaseSettings):
                 f'LOG_LEVEL must be one of {valid_levels}, got: {v}'
             )
         return v_upper
+
+    @field_validator('LOG_FILE')
+    @classmethod
+    def validate_log_file(cls, v: str) -> Path:
+        """Validate and convert LOG_FILE to Path.
+
+        Note: Directory is not created during validation. It will be created
+        when logging is initialized.
+        """
+        path = Path(v)
+        return path
 
     @field_validator('DOWNLOAD_DIRECTORY')
     @classmethod
