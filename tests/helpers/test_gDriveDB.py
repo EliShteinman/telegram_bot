@@ -6,15 +6,21 @@ import pickle
 from unittest.mock import MagicMock, patch
 
 import pytest
+from google.oauth2.credentials import Credentials
 from sqlalchemy.exc import SQLAlchemyError
 
 
 @pytest.fixture
 def mock_credentials():
-    """Mock Google Drive credentials object"""
-    creds = MagicMock()
-    creds.access_token = 'test_access_token'
-    creds.refresh_token = 'test_refresh_token'
+    """Mock Google Drive credentials object using real Credentials class"""
+    creds = Credentials(
+        token='test_access_token',
+        refresh_token='test_refresh_token',
+        token_uri='https://oauth2.googleapis.com/token',
+        client_id='test_client_id',
+        client_secret='test_client_secret',
+        scopes=['https://www.googleapis.com/auth/drive'],
+    )
     return creds
 
 
@@ -119,10 +125,22 @@ class TestSearchCredentials:
 
     @patch('bot.helpers.sql_helper.gDriveDB.SESSION')
     def test_search_existing_credentials(self, mock_session_module, mock_credentials):
-        """Test searching for existing credentials"""
+        """Test searching for existing credentials (JSON format)"""
         # Setup
+        import json
+
+        # Simulate JSON format (new google-auth credentials)
+        creds_dict = {
+            'token': mock_credentials.token,
+            'refresh_token': mock_credentials.refresh_token,
+            'token_uri': mock_credentials.token_uri,
+            'client_id': mock_credentials.client_id,
+            'client_secret': mock_credentials.client_secret,
+            'scopes': mock_credentials.scopes,
+            '_format': 'json',
+        }
         mock_creds_obj = MagicMock()
-        mock_creds_obj.credential_string = pickle.dumps(mock_credentials)
+        mock_creds_obj.credential_string = json.dumps(creds_dict).encode('utf-8')
         mock_session_module.query.return_value.get.return_value = mock_creds_obj
 
         # Import after patching
@@ -133,6 +151,9 @@ class TestSearchCredentials:
 
         # Assert
         assert result is not None
+        assert isinstance(result, Credentials)
+        assert result.token == 'test_access_token'
+        assert result.refresh_token == 'test_refresh_token'
         mock_session_module.close.assert_called_once()
 
     @patch('bot.helpers.sql_helper.gDriveDB.SESSION')
