@@ -2,6 +2,7 @@ import asyncio
 import mimetypes  # הוספת ספריה לזיהוי סוגי קבצים
 import os
 import uuid
+from datetime import datetime
 from time import time
 
 from pyrogram import Client, filters
@@ -121,17 +122,25 @@ async def _telegram_file(client: Client, message) -> None:
     sent_message = await message.reply_text('🕵️**בודק קובץ...**', quote=True)
 
     try:
-        # בדיקת סוג הקובץ
+        # בדיקת סוג הקובץ וזיהוי סוג המדיה
+        media_type = 'File'  # ברירת מחדל
         if message.document:
             file = message.document
+            media_type = 'Document'
         elif message.video:
             file = message.video
+            media_type = 'Video'
         elif message.audio:
             file = message.audio
+            media_type = 'Audio'
         elif message.photo:
             file = message.photo[-1]  # בחר בתמונה באיכות הגבוהה ביותר
-            file.file_name = f'IMG-{user_id}-{message.id}.png'
-            file.mime_type = 'image/png'
+            media_type = 'Photo'
+            # צילום אין לו תמיד file_name, נוסיף אחד אם חסר
+            if not hasattr(file, 'file_name') or not file.file_name:
+                file.file_name = None
+            if not hasattr(file, 'mime_type') or not file.mime_type:
+                file.mime_type = 'image/jpeg'
         else:
             await sent_message.edit('**❌ סוג קובץ לא נתמך**')
             return
@@ -152,7 +161,37 @@ async def _telegram_file(client: Client, message) -> None:
         LOGGER.info(f'Download:{user_id}: {file.file_id}')
 
         # שמירת שם התצוגה המקורי (למה שיוצג ב-Google Drive)
-        original_filename = getattr(file, 'file_name', None) or f'File-{user_id}-{message.id}'
+        original_filename = getattr(file, 'file_name', None)
+
+        # בדיקה אם שם הקובץ חסר או לא משמעותי
+        # Telegram לפעמים מחזיר "Default_Name" או שמות כלליים דומים
+        is_meaningful_name = (
+            original_filename
+            and original_filename.strip()
+            and original_filename.lower() not in ('default_name', 'file', 'unnamed')
+            and not original_filename.startswith('FILE_')  # Telegram default pattern
+        )
+
+        if not is_meaningful_name:
+            # יצירת שם דינמי מבוסס timestamp וסוג מדיה
+            timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+
+            # קביעת סיומת קובץ לפי MIME type
+            mime_type = getattr(file, 'mime_type', '')
+            if media_type == 'Photo':
+                ext = '.jpg'
+            elif media_type == 'Video':
+                ext = '.mp4' if 'mp4' in mime_type else '.mkv'
+            elif media_type == 'Audio':
+                ext = '.mp3' if 'mpeg' in mime_type else '.m4a'
+            else:
+                # נסה לזהות מה-MIME type
+                ext = mimetypes.guess_extension(mime_type) if mime_type else ''
+                if not ext:
+                    ext = '.bin'  # ברירת מחדל אם לא הצלחנו לזהות
+
+            original_filename = f'{media_type}_{timestamp}_{user_id}{ext}'
+            LOGGER.info(f'Generated dynamic filename: {original_filename}')
 
         # יצירת שם קובץ ייחודי מקומי כדי למנוע התנגשויות (race conditions)
         file_extension = os.path.splitext(original_filename)[1] or ''
