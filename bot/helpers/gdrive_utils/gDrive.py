@@ -14,16 +14,11 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 from tenacity import *
 
-from bot import LOGGER
 from bot.core.messages import Messages
 from bot.helpers.sql_helper import gDriveDB, idsDB
 from bot.helpers.utils import humanbytes, time_formatter
 
-# הפחתת רמת הלוגים של חבילות גוגל להימנעות מהצפה
-logging.getLogger('googleapiclient.discovery').setLevel(logging.ERROR)
-# Suppressed in __init__.py based on LOG_LEVEL
-# logging.getLogger('google.auth').setLevel(logging.WARNING)
-# logging.getLogger('googleapiclient').setLevel(logging.WARNING)
+LOGGER = logging.getLogger(__name__)
 
 
 def async_to_sync(func):

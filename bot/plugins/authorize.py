@@ -2,17 +2,21 @@
 OAuth2 authorization handler for Google Drive API
 Migrated from deprecated oauth2client to modern google-auth libraries
 """
+import logging
+
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 from pyrogram import Client, filters
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from bot import G_DRIVE_CLIENT_ID, G_DRIVE_CLIENT_SECRET, LOGGER
+from bot import G_DRIVE_CLIENT_ID, G_DRIVE_CLIENT_SECRET
 from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.helpers.sql_helper import gDriveDB
 from bot.helpers.utils import CustomFilters
+
+LOGGER = logging.getLogger(__name__)
 
 # OAuth2 configuration
 OAUTH_SCOPE = ['https://www.googleapis.com/auth/drive']

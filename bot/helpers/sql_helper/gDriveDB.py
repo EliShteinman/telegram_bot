@@ -1,4 +1,5 @@
 import json
+import logging
 import pickle
 import threading
 from typing import Any
@@ -7,8 +8,9 @@ from google.oauth2.credentials import Credentials
 from sqlalchemy import BigInteger, Column, LargeBinary
 from sqlalchemy.exc import SQLAlchemyError
 
-from bot import LOGGER
 from bot.helpers.sql_helper import BASE, SESSION
+
+LOGGER = logging.getLogger(__name__)
 
 
 class gDriveCreds(BASE):

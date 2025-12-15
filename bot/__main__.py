@@ -9,15 +9,8 @@ from pyrogram.types import BotCommand
 
 from bot import API_HASH, APP_ID, BOT_TOKEN, DOWNLOAD_DIRECTORY
 
-# הגדרת לוגר מתקדמת יותר
-logging.basicConfig(
-    level=logging.DEBUG,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[logging.FileHandler('log.txt'), logging.StreamHandler()],
-)
+# Logger for this module (configured by bot.core.logger)
 LOGGER = logging.getLogger(__name__)
-logging.getLogger('pyrogram').setLevel(logging.WARNING)
-logging.getLogger('httpx').setLevel(logging.WARNING)
 
 
 # טיפול באותות סיום תהליך

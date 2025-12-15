@@ -1,8 +1,11 @@
+import logging
+
 from sqlalchemy import BigInteger, Column, String
 from sqlalchemy.exc import NoResultFound, SQLAlchemyError
 
-from bot import LOGGER
 from bot.helpers.sql_helper import BASE, SESSION
+
+LOGGER = logging.getLogger(__name__)
 
 
 class ParentID(BASE):

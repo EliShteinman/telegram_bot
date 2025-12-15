@@ -1,6 +1,7 @@
 import asyncio
 import concurrent.futures
 import glob
+import logging
 import os
 import threading
 import time
@@ -11,8 +12,10 @@ import yt_dlp
 from pySmartDL import SmartDL
 from yt_dlp.utils import DownloadError
 
-from bot import DOWNLOAD_DIRECTORY, LOGGER
+from bot import DOWNLOAD_DIRECTORY
 from bot.helpers.utils import humanbytes, safe_filename, time_formatter
+
+LOGGER = logging.getLogger(__name__)
 
 
 async def download_file(url: str, dl_path: str, message=None) -> tuple[bool, str]:

@@ -1,8 +1,12 @@
+import logging
+
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import scoped_session, sessionmaker
 
-from bot import DATABASE_URL, LOGGER
+from bot import DATABASE_URL
+
+LOGGER = logging.getLogger(__name__)
 
 
 def start() -> scoped_session:

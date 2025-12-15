@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 import shutil
 from os import execl
@@ -7,8 +8,10 @@ from sys import executable
 from pyrogram import Client, filters
 from pyrogram.errors import FloodWait, RPCError
 
-from bot import DOWNLOAD_DIRECTORY, LOGGER, SUDO_USERS
+from bot import DOWNLOAD_DIRECTORY, SUDO_USERS
 from bot.core.config import settings
+
+LOGGER = logging.getLogger(__name__)
 
 
 @Client.on_message(

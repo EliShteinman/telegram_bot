@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import mimetypes  # הוספת ספריה לזיהוי סוגי קבצים
 import os
 import uuid
@@ -9,12 +10,14 @@ from pyrogram import Client, filters
 from pyrogram.errors import FloodWait, RPCError
 from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
-from bot import DOWNLOAD_DIRECTORY, LOGGER
+from bot import DOWNLOAD_DIRECTORY
 from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.helpers.downloader import download_file, get_youtube_formats, utube_dl
 from bot.helpers.gdrive_utils import GoogleDrive
 from bot.helpers.utils import CustomFilters, humanbytes, safe_filename, time_formatter
+
+LOGGER = logging.getLogger(__name__)
 
 
 @Client.on_message(
