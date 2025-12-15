@@ -1,0 +1,12 @@
+# Include production dependencies
+-r requirements.in
+
+# Testing
+pytest
+pytest-asyncio
+pytest-mock
+coverage
+
+# Code quality
+ruff
+mypy
