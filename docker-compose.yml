@@ -1,6 +1,6 @@
 services:
   bot:
-    container_name: gdrive-telegram-bot
+    container_name: ${BOT_CONTAINER_NAME:-gdrive-telegram-bot}
     build: .
     restart: always
     depends_on:
@@ -12,7 +12,7 @@ services:
       - DATABASE_URL=postgresql://dbuser:dbpass123@postgres:5432/gdrivebot
 
   postgres:
-    container_name: gdrive-telegram-db
+    container_name: ${DB_CONTAINER_NAME:-gdrive-telegram-db}
     image: postgres:14
     restart: always
     environment:
@@ -22,7 +22,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5433:5432"
+      - "${DB_EXTERNAL_PORT:-5433}:5432"
 
 volumes:
   pgdata:
