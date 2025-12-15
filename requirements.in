@@ -12,6 +12,10 @@ httplib2
 psycopg2-binary
 sqlalchemy
 
+# Configuration & Validation
+pydantic
+pydantic-settings
+
 # Download tools
 pySmartDL
 yt-dlp
