@@ -23,30 +23,6 @@ class CredentialStore:
     gDriveDB helper for backward compatibility. In Phase 3 (Repository Pattern),
     this will be refactored to use a proper repository.
 
-    The service handles:
-    - Saving credentials to persistent storage
-    - Retrieving credentials by user ID
-    - Deleting credentials (revocation)
-    - Checking if credentials exist
-
-    Example Usage:
-        ```python
-        store = CredentialStore()
-
-        # Save credentials
-        success = await store.save(user_id=123, credentials=creds)
-
-        # Retrieve credentials
-        creds = await store.get(user_id=123)
-
-        # Check if user has credentials
-        if await store.exists(user_id=123):
-            print("User is authenticated")
-
-        # Delete credentials
-        await store.delete(user_id=123)
-        ```
-
     Thread Safety:
         This service delegates to gDriveDB which uses threading locks.
         It is thread-safe for concurrent access.
@@ -56,251 +32,188 @@ class CredentialStore:
         """Initialize the credential store."""
         LOGGER.debug('CredentialStore initialized')
 
+    # ========== SAVE CREDENTIALS ==========
+
     async def save(self, user_id: int, credentials: Credentials) -> bool:
-        """
-        Save credentials for a user.
+        """Save credentials for a user."""
+        self._validate_save_params(user_id, credentials)
+        self._log_save_start(user_id)
 
-        Args:
-            user_id: Telegram user ID
-            credentials: Google OAuth2 credentials to save
+        try:
+            success = self._execute_save(user_id, credentials)
+            self._log_save_result(user_id, success)
+            return success
+        except Exception as e:
+            return self._handle_save_error(e, user_id)
 
-        Returns:
-            True if save was successful, False otherwise
-
-        Raises:
-            ValueError: If user_id is invalid or credentials are None
-
-        Example:
-            ```python
-            success = await store.save(user_id=123, credentials=creds)
-            if success:
-                print("Credentials saved successfully")
-            ```
-
-        Observability:
-            - DEBUG: Save operation initiated
-            - INFO: Credentials saved successfully
-            - ERROR: Save failures (with details)
-        """
-        if user_id <= 0:
-            LOGGER.error(f'Invalid user_id: {user_id}')
-            raise ValueError(f'user_id must be positive, got: {user_id}')
-
+    def _validate_save_params(self, user_id: int, credentials: Credentials) -> None:
+        """Validate save operation parameters."""
+        self._validate_user_id(user_id)
         if credentials is None:
             LOGGER.error(f'Attempted to save None credentials for user {user_id}')
             raise ValueError('credentials cannot be None')
 
+    def _validate_user_id(self, user_id: int) -> None:
+        """Validate that user_id is positive."""
+        if user_id <= 0:
+            LOGGER.error(f'Invalid user_id: {user_id}')
+            raise ValueError(f'user_id must be positive, got: {user_id}')
+
+    def _log_save_start(self, user_id: int) -> None:
+        """Log the start of save operation."""
         LOGGER.debug(f'Saving credentials for user {user_id}')
 
-        try:
-            # Use existing gDriveDB for backward compatibility
-            success = gDriveDB.save_credentials(user_id, credentials)
+    def _execute_save(self, user_id: int, credentials: Credentials) -> bool:
+        """Execute the save operation via database."""
+        return gDriveDB.save_credentials(user_id, credentials)
 
-            if success:
-                LOGGER.info(
-                    f'Credentials saved successfully for user {user_id}',
-                    extra={'user_id': user_id},
-                )
-            else:
-                LOGGER.warning(
-                    f'Failed to save credentials for user {user_id}',
-                    extra={'user_id': user_id},
-                )
-
-            return success
-
-        except Exception as e:
-            LOGGER.error(
-                f'Error saving credentials for user {user_id}: {e}',
-                exc_info=True,
-                extra={'user_id': user_id, 'error_type': type(e).__name__},
+    def _log_save_result(self, user_id: int, success: bool) -> None:
+        """Log the result of save operation."""
+        if success:
+            LOGGER.info(
+                f'Credentials saved successfully for user {user_id}',
+                extra={'user_id': user_id},
             )
-            return False
+        else:
+            LOGGER.warning(
+                f'Failed to save credentials for user {user_id}',
+                extra={'user_id': user_id},
+            )
+
+    def _handle_save_error(self, error: Exception, user_id: int) -> bool:
+        """Handle errors during save operation."""
+        LOGGER.error(
+            f'Error saving credentials for user {user_id}: {error}',
+            exc_info=True,
+            extra={'user_id': user_id, 'error_type': type(error).__name__},
+        )
+        return False
+
+    # ========== GET CREDENTIALS ==========
 
     async def get(self, user_id: int) -> Optional[Credentials]:
-        """
-        Retrieve credentials for a user.
+        """Retrieve credentials for a user."""
+        self._validate_user_id(user_id)
+        self._log_get_start(user_id)
 
-        Args:
-            user_id: Telegram user ID
+        try:
+            credentials = self._execute_get(user_id)
+            self._log_get_result(user_id, credentials)
+            return credentials
+        except Exception as e:
+            return self._handle_get_error(e, user_id)
 
-        Returns:
-            Credentials if found, None if user has not authenticated
-
-        Raises:
-            ValueError: If user_id is invalid
-
-        Example:
-            ```python
-            creds = await store.get(user_id=123)
-            if creds:
-                print(f"User has credentials: {creds.token[:10]}...")
-            else:
-                print("User not authenticated")
-            ```
-
-        Observability:
-            - DEBUG: Get operation initiated, result
-            - WARNING: Retrieval failures
-        """
-        if user_id <= 0:
-            LOGGER.error(f'Invalid user_id: {user_id}')
-            raise ValueError(f'user_id must be positive, got: {user_id}')
-
+    def _log_get_start(self, user_id: int) -> None:
+        """Log the start of get operation."""
         LOGGER.debug(f'Retrieving credentials for user {user_id}')
 
-        try:
-            # Use existing gDriveDB for backward compatibility
-            credentials = gDriveDB.search(user_id)
+    def _execute_get(self, user_id: int) -> Optional[Credentials]:
+        """Execute the get operation via database."""
+        return gDriveDB.search(user_id)
 
-            if credentials:
-                LOGGER.debug(
-                    f'Credentials found for user {user_id}',
-                    extra={'user_id': user_id},
-                )
-            else:
-                LOGGER.debug(
-                    f'No credentials found for user {user_id}',
-                    extra={'user_id': user_id},
-                )
-
-            return credentials
-
-        except Exception as e:
-            LOGGER.warning(
-                f'Error retrieving credentials for user {user_id}: {e}',
-                exc_info=True,
-                extra={'user_id': user_id, 'error_type': type(e).__name__},
+    def _log_get_result(self, user_id: int, credentials: Optional[Credentials]) -> None:
+        """Log the result of get operation."""
+        if credentials:
+            LOGGER.debug(
+                f'Credentials found for user {user_id}',
+                extra={'user_id': user_id},
             )
-            return None
+        else:
+            LOGGER.debug(
+                f'No credentials found for user {user_id}',
+                extra={'user_id': user_id},
+            )
+
+    def _handle_get_error(self, error: Exception, user_id: int) -> Optional[Credentials]:
+        """Handle errors during get operation."""
+        LOGGER.warning(
+            f'Error retrieving credentials for user {user_id}: {error}',
+            exc_info=True,
+            extra={'user_id': user_id, 'error_type': type(error).__name__},
+        )
+        return None
+
+    # ========== DELETE CREDENTIALS ==========
 
     async def delete(self, user_id: int) -> bool:
-        """
-        Delete credentials for a user (revoke authorization).
-
-        Args:
-            user_id: Telegram user ID
-
-        Returns:
-            True if credentials were deleted, False if none existed
-
-        Raises:
-            ValueError: If user_id is invalid
-
-        Example:
-            ```python
-            deleted = await store.delete(user_id=123)
-            if deleted:
-                print("Credentials revoked")
-            else:
-                print("User had no credentials to revoke")
-            ```
-
-        Observability:
-            - DEBUG: Delete operation initiated
-            - INFO: Credentials deleted successfully
-            - WARNING: No credentials found to delete
-            - ERROR: Delete failures
-        """
-        if user_id <= 0:
-            LOGGER.error(f'Invalid user_id: {user_id}')
-            raise ValueError(f'user_id must be positive, got: {user_id}')
-
-        LOGGER.debug(f'Deleting credentials for user {user_id}')
+        """Delete credentials for a user (revoke authorization)."""
+        self._validate_user_id(user_id)
+        self._log_delete_start(user_id)
 
         try:
-            # Use existing gDriveDB for backward compatibility
-            success = gDriveDB.clear_credentials(user_id)
-
-            if success:
-                LOGGER.info(
-                    f'Credentials deleted for user {user_id}',
-                    extra={'user_id': user_id},
-                )
-            else:
-                LOGGER.debug(
-                    f'No credentials found to delete for user {user_id}',
-                    extra={'user_id': user_id},
-                )
-
+            success = self._execute_delete(user_id)
+            self._log_delete_result(user_id, success)
             return success
-
         except Exception as e:
-            LOGGER.error(
-                f'Error deleting credentials for user {user_id}: {e}',
-                exc_info=True,
-                extra={'user_id': user_id, 'error_type': type(e).__name__},
+            return self._handle_delete_error(e, user_id)
+
+    def _log_delete_start(self, user_id: int) -> None:
+        """Log the start of delete operation."""
+        LOGGER.debug(f'Deleting credentials for user {user_id}')
+
+    def _execute_delete(self, user_id: int) -> bool:
+        """Execute the delete operation via database."""
+        return gDriveDB.clear_credentials(user_id)
+
+    def _log_delete_result(self, user_id: int, success: bool) -> None:
+        """Log the result of delete operation."""
+        if success:
+            LOGGER.info(
+                f'Credentials deleted for user {user_id}',
+                extra={'user_id': user_id},
             )
-            return False
+        else:
+            LOGGER.debug(
+                f'No credentials found to delete for user {user_id}',
+                extra={'user_id': user_id},
+            )
+
+    def _handle_delete_error(self, error: Exception, user_id: int) -> bool:
+        """Handle errors during delete operation."""
+        LOGGER.error(
+            f'Error deleting credentials for user {user_id}: {error}',
+            exc_info=True,
+            extra={'user_id': user_id, 'error_type': type(error).__name__},
+        )
+        return False
+
+    # ========== EXISTS CHECK ==========
 
     async def exists(self, user_id: int) -> bool:
-        """
-        Check if credentials exist for a user.
-
-        This is more efficient than retrieving the full credentials
-        when you only need to check if the user is authenticated.
-
-        Args:
-            user_id: Telegram user ID
-
-        Returns:
-            True if credentials exist, False otherwise
-
-        Raises:
-            ValueError: If user_id is invalid
-
-        Example:
-            ```python
-            if await store.exists(user_id=123):
-                print("User is authenticated")
-            else:
-                print("User needs to authenticate")
-            ```
-        """
-        if user_id <= 0:
-            raise ValueError(f'user_id must be positive, got: {user_id}')
-
+        """Check if credentials exist for a user."""
+        self._validate_user_id(user_id)
         credentials = await self.get(user_id)
         return credentials is not None
 
+    # ========== REFRESH AND SAVE ==========
+
     async def refresh_and_save(self, user_id: int, credentials: Credentials) -> bool:
-        """
-        Refresh credentials and save the updated version.
-
-        This is a convenience method that combines refresh and save operations.
-        It's useful when you detect that credentials are expired.
-
-        Args:
-            user_id: Telegram user ID
-            credentials: Credentials to refresh
-
-        Returns:
-            True if refresh and save succeeded, False otherwise
-
-        Example:
-            ```python
-            if creds.expired:
-                success = await store.refresh_and_save(user_id=123, credentials=creds)
-            ```
-
-        Observability:
-            - INFO: Refresh and save operation
-            - ERROR: Failures during refresh or save
-        """
-        LOGGER.info(f'Refreshing and saving credentials for user {user_id}')
+        """Refresh credentials and save the updated version."""
+        self._log_refresh_start(user_id)
 
         try:
-            # Import here to avoid circular dependency
-            from google.auth.transport.requests import Request
-
-            request = Request()  # type: ignore[no-untyped-call]
-            credentials.refresh(request)
-            return await self.save(user_id, credentials)
-
+            refreshed_credentials = self._execute_refresh(credentials)
+            return await self.save(user_id, refreshed_credentials)
         except Exception as e:
-            LOGGER.error(
-                f'Failed to refresh and save credentials for user {user_id}: {e}',
-                exc_info=True,
-                extra={'user_id': user_id, 'error_type': type(e).__name__},
-            )
-            return False
+            return self._handle_refresh_error(e, user_id)
+
+    def _log_refresh_start(self, user_id: int) -> None:
+        """Log the start of refresh and save operation."""
+        LOGGER.info(f'Refreshing and saving credentials for user {user_id}')
+
+    def _execute_refresh(self, credentials: Credentials) -> Credentials:
+        """Execute the credential refresh operation."""
+        from google.auth.transport.requests import Request
+
+        request = Request()  # type: ignore[no-untyped-call]
+        credentials.refresh(request)
+        return credentials
+
+    def _handle_refresh_error(self, error: Exception, user_id: int) -> bool:
+        """Handle errors during refresh and save operation."""
+        LOGGER.error(
+            f'Failed to refresh and save credentials for user {user_id}: {error}',
+            exc_info=True,
+            extra={'user_id': user_id, 'error_type': type(error).__name__},
+        )
+        return False
