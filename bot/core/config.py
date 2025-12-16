@@ -5,8 +5,8 @@ This module provides type-safe, validated configuration loading from environment
 All settings are validated at startup, preventing runtime configuration errors.
 """
 
+import os
 from pathlib import Path
-from typing import List
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -74,16 +74,16 @@ class Settings(BaseSettings):
         default='INFO',
         description='Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)',
     )
-    LOG_FILE: str = Field(
-        default='logs/bot.log',
+    LOG_FILE: Path = Field(
+        default=Path('logs/bot.log'),
         description='Path to log file for persistent logging',
     )
     LOG_ROTATION: str = Field(
         default='10 MB',
         description='Maximum size of log file before rotation (e.g., "10 MB")',
     )
-    DOWNLOAD_DIRECTORY: str = Field(
-        default='./downloads/',
+    DOWNLOAD_DIRECTORY: Path = Field(
+        default=Path('./downloads/'),
         description='Directory for temporary file downloads',
     )
     SUPPORT_CHAT_LINK: str = Field(
@@ -133,7 +133,7 @@ class Settings(BaseSettings):
 
     @field_validator('SUDO_USERS')
     @classmethod
-    def validate_sudo_users(cls, v: str) -> List[int]:
+    def validate_sudo_users(cls, v: str) -> list[int]:
         """Parse and validate SUDO_USERS as list of integers."""
         if not v or not v.strip():
             return []
@@ -155,4 +155,10 @@ class Settings(BaseSettings):
 
 
 # Singleton instance - import this throughout the application
-settings = Settings()
+settings = Settings()  # type: ignore[call-arg]
+
+# Configure third-party libraries that require environment variables
+# This is done here to centralize all environment-related configuration
+# Allow http://localhost/ for OAuth redirect (required for development/testing)
+# The google-auth-oauthlib library blocks insecure HTTP by default
+os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1'

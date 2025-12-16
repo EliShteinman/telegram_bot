@@ -3,7 +3,6 @@ OAuth2 authorization handler for Google Drive API
 Migrated from deprecated oauth2client to modern google-auth libraries
 """
 import logging
-import os
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -16,9 +15,6 @@ from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.helpers.sql_helper import gDriveDB
 from bot.helpers.utils import CustomFilters
-
-# Allow http://localhost/ for OAuth redirect (required for development/testing)
-os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1'
 
 LOGGER = logging.getLogger(__name__)
 
