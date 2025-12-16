@@ -9,7 +9,7 @@ import asyncio
 import logging
 from mimetypes import guess_type
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from google.oauth2.credentials import Credentials
 from googleapiclient.errors import HttpError
@@ -36,39 +36,6 @@ class UploadService:
     - Handling errors and converting to domain results
     - Returning structured UploadResult objects
 
-    The service implements IStorageProvider protocol, allowing it to be
-    used interchangeably with other storage providers via dependency injection.
-
-    Example Usage:
-        ```python
-        # Initialize with credentials
-        creds = await credential_store.get(user_id=123)
-        client = GoogleDriveClient(credentials=creds)
-        upload_service = UploadService(client=client, parent_folder_id='root')
-
-        # Simple upload
-        result = await upload_service.upload_file(
-            local_path='/tmp/document.pdf',
-            display_name='My Document.pdf'
-        )
-
-        if result.success:
-            print(f"Uploaded! File ID: {result.file_id}")
-        else:
-            print(f"Failed: {result.error_message}")
-
-        # Upload with progress tracking
-        def on_progress(uploaded: int, total: int):
-            percent = (uploaded / total) * 100
-            print(f"Progress: {percent:.1f}%")
-
-        result = await upload_service.upload_file(
-            local_path='/tmp/large_file.zip',
-            display_name='backup.zip',
-            progress_callback=on_progress
-        )
-        ```
-
     Thread Safety:
         This service is not thread-safe due to the underlying GoogleDriveClient.
         Each user should have their own UploadService instance.
@@ -81,9 +48,7 @@ class UploadService:
     """
 
     # Chunk size for resumable uploads (10 MB)
-    # Smaller chunks = more frequent progress updates, more API calls
-    # Larger chunks = fewer API calls, less frequent updates
-    CHUNK_SIZE = 10 * 1024 * 1024  # 10 MB
+    CHUNK_SIZE = 10 * 1024 * 1024
 
     def __init__(
         self, client: GoogleDriveClient, parent_folder_id: str = 'root'
@@ -97,27 +62,21 @@ class UploadService:
 
         Raises:
             ValueError: If client is None
-
-        Example:
-            ```python
-            creds = await credential_store.get(user_id=123)
-            client = GoogleDriveClient(credentials=creds)
-            service = UploadService(client=client, parent_folder_id='abc123')
-            ```
-
-        Observability:
-            - DEBUG: Service initialization
         """
+        self._validate_client(client)
+        self._client = client
+        self._parent_folder_id = parent_folder_id
+        self._log_service_initialized()
+
+    def _validate_client(self, client: GoogleDriveClient) -> None:
+        """Validate that client is not None."""
         if client is None:
             LOGGER.error('Attempted to initialize UploadService with None client')
             raise ValueError('client cannot be None')
 
-        self._client = client
-        self._parent_folder_id = parent_folder_id
-
-        LOGGER.debug(
-            f'UploadService initialized with parent_folder_id={parent_folder_id}'
-        )
+    def _log_service_initialized(self) -> None:
+        """Log service initialization."""
+        LOGGER.debug(f'UploadService initialized with parent_folder_id={self._parent_folder_id}')
 
     async def upload_file(
         self,
@@ -130,61 +89,54 @@ class UploadService:
         """
         Upload a file to Google Drive with optional progress tracking.
 
-        This method:
-        1. Validates the file path and parameters
-        2. Determines the MIME type if not provided
-        3. Creates a resumable upload with chunking
-        4. Tracks progress and invokes callback periodically
-        5. Handles errors and returns structured result
-
         Args:
             local_path: Absolute path to the file to upload
             display_name: Name to display in Google Drive
             parent_id: Parent folder ID (default: 'root')
             mime_type: MIME type (auto-detected if None)
             progress_callback: Optional callback for progress updates
-                Signature: (bytes_uploaded: int, total_bytes: int) -> None
 
         Returns:
             UploadResult with success status and file_id or error_message
-
-        Example:
-            ```python
-            # Basic upload
-            result = await service.upload_file(
-                local_path='/tmp/doc.pdf',
-                display_name='Document.pdf'
-            )
-
-            # Upload with progress tracking
-            def progress(uploaded, total):
-                percent = (uploaded / total) * 100
-                print(f"{percent:.1f}%")
-
-            result = await service.upload_file(
-                local_path='/tmp/large.zip',
-                display_name='backup.zip',
-                parent_id='folder_id_123',
-                progress_callback=progress
-            )
-            ```
-
-        Observability:
-            - DEBUG: Upload parameters, chunk progress
-            - INFO: Upload started, completed with file ID
-            - WARNING: Validation errors, quota warnings
-            - ERROR: Upload failures with exception details
         """
-        # Use instance parent_folder_id if parent_id is 'root'
-        if parent_id == 'root':
-            parent_id = self._parent_folder_id
+        parent_id = self._resolve_parent_id(parent_id)
+        self._log_upload_start(local_path, display_name, parent_id)
 
+        validation_result = self._validate_upload_path(local_path, display_name)
+        if validation_result:
+            return validation_result
+
+        file_path = Path(local_path)
+        file_size = self._get_file_size(file_path)
+        mime_type = self._determine_mime_type(file_path, mime_type)
+        self._log_upload_details(file_size, mime_type, display_name)
+
+        try:
+            media = self._create_media_upload(file_path, mime_type)
+            result = await self._execute_upload_with_progress(
+                media, display_name, mime_type, parent_id, file_size, progress_callback
+            )
+            self._log_upload_complete(result.file_id or '', display_name, file_size)
+            return result
+        except HttpError as e:
+            return self._handle_upload_http_error(e, display_name, file_size)
+        except Exception as e:
+            return self._handle_upload_generic_error(e, display_name)
+
+    def _resolve_parent_id(self, parent_id: str) -> str:
+        """Resolve 'root' to the instance's parent folder ID."""
+        return self._parent_folder_id if parent_id == 'root' else parent_id
+
+    def _log_upload_start(self, local_path: str, display_name: str, parent_id: str) -> None:
+        """Log the start of upload operation."""
         LOGGER.info(
-            f'Starting upload: local_path={local_path}, display_name={display_name}, '
-            f'parent_id={parent_id}'
+            f'Starting upload: local_path={local_path}, display_name={display_name}, parent_id={parent_id}'
         )
 
-        # Validation
+    def _validate_upload_path(
+        self, local_path: str, display_name: str
+    ) -> UploadResult | None:
+        """Validate file path and display name. Returns error result if invalid."""
         file_path = Path(local_path)
 
         if not file_path.exists():
@@ -202,74 +154,83 @@ class UploadService:
             LOGGER.warning(error_msg)
             return UploadResult(success=False, error_message=error_msg)
 
-        # Get file size for progress tracking
-        file_size = file_path.stat().st_size
+        return None
 
-        # Determine MIME type
-        if mime_type is None:
-            detected_mime = guess_type(str(file_path))[0]
-            mime_type = detected_mime if detected_mime else 'application/octet-stream'
+    def _get_file_size(self, file_path: Path) -> int:
+        """Get file size in bytes."""
+        return file_path.stat().st_size
 
+    def _determine_mime_type(self, file_path: Path, mime_type: str | None) -> str:
+        """Determine MIME type, auto-detecting if not provided."""
+        if mime_type is not None:
+            return mime_type
+        detected_mime = guess_type(str(file_path))[0]
+        return detected_mime if detected_mime else 'application/octet-stream'
+
+    def _log_upload_details(
+        self, file_size: int, mime_type: str, display_name: str
+    ) -> None:
+        """Log upload details before starting."""
         LOGGER.debug(
             f'Upload details: size={file_size} bytes, mime_type={mime_type}',
-            extra={
-                'file_size': file_size,
-                'mime_type': mime_type,
-                'display_name': display_name,
-            },
+            extra={'file_size': file_size, 'mime_type': mime_type, 'display_name': display_name},
         )
 
-        try:
-            # Create MediaFileUpload with resumable protocol
-            media = MediaFileUpload(
-                str(file_path),
-                mimetype=mime_type,
-                chunksize=self.CHUNK_SIZE,
-                resumable=True,
-            )
+    def _create_media_upload(self, file_path: Path, mime_type: str) -> MediaFileUpload:
+        """Create MediaFileUpload object for chunked upload."""
+        return MediaFileUpload(
+            str(file_path),
+            mimetype=mime_type,
+            chunksize=self.CHUNK_SIZE,
+            resumable=True,
+        )
 
-            # Prepare file upload with progress tracking
-            result = await self._upload_with_progress(
-                media=media,
-                display_name=display_name,
-                mime_type=mime_type,
-                parent_id=parent_id,
-                file_size=file_size,
-                progress_callback=progress_callback,
-            )
+    async def _execute_upload_with_progress(
+        self,
+        media: MediaFileUpload,
+        display_name: str,
+        mime_type: str,
+        parent_id: str,
+        file_size: int,
+        progress_callback: ProgressCallback | None,
+    ) -> UploadResult:
+        """Execute the upload with progress tracking."""
+        return await self._upload_with_progress(
+            media, display_name, mime_type, parent_id, file_size, progress_callback
+        )
 
-            LOGGER.info(
-                f'Upload completed successfully: {display_name} (ID: {result.file_id})',
-                extra={
-                    'file_id': result.file_id,
-                    'display_name': display_name,
-                    'file_size': file_size,
-                },
-            )
+    def _log_upload_complete(
+        self, file_id: str, display_name: str, file_size: int
+    ) -> None:
+        """Log successful upload completion."""
+        LOGGER.info(
+            f'Upload completed successfully: {display_name} (ID: {file_id})',
+            extra={'file_id': file_id, 'display_name': display_name, 'file_size': file_size},
+        )
 
-            return result
+    def _handle_upload_http_error(
+        self, error: HttpError, display_name: str, file_size: int
+    ) -> UploadResult:
+        """Handle HTTP errors during upload."""
+        error_msg = self._format_http_error(error)
+        LOGGER.error(
+            f'HTTP error during upload of {display_name}: {error_msg}',
+            exc_info=True,
+            extra={'error_code': error.resp.status, 'display_name': display_name, 'file_size': file_size},
+        )
+        return UploadResult(success=False, error_message=error_msg)
 
-        except HttpError as e:
-            error_msg = self._format_http_error(e)
-            LOGGER.error(
-                f'HTTP error during upload of {display_name}: {error_msg}',
-                exc_info=True,
-                extra={
-                    'error_code': e.resp.status,
-                    'display_name': display_name,
-                    'file_size': file_size,
-                },
-            )
-            return UploadResult(success=False, error_message=error_msg)
-
-        except Exception as e:
-            error_msg = f'Unexpected error: {str(e)}'
-            LOGGER.error(
-                f'Unexpected error during upload of {display_name}: {error_msg}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__, 'display_name': display_name},
-            )
-            return UploadResult(success=False, error_message=error_msg)
+    def _handle_upload_generic_error(
+        self, error: Exception, display_name: str
+    ) -> UploadResult:
+        """Handle generic exceptions during upload."""
+        error_msg = f'Unexpected error: {str(error)}'
+        LOGGER.error(
+            f'Unexpected error during upload of {display_name}: {error_msg}',
+            exc_info=True,
+            extra={'error_type': type(error).__name__, 'display_name': display_name},
+        )
+        return UploadResult(success=False, error_message=error_msg)
 
     async def _upload_with_progress(
         self,
@@ -283,12 +244,6 @@ class UploadService:
         """
         Perform chunked upload with progress tracking.
 
-        This internal method handles the resumable upload protocol:
-        1. Initiates the upload request
-        2. Uploads chunks sequentially
-        3. Tracks progress and invokes callback
-        4. Returns result when complete
-
         Args:
             media: MediaFileUpload object
             display_name: File name for Drive
@@ -299,80 +254,137 @@ class UploadService:
 
         Returns:
             UploadResult with file_id on success
-
-        Raises:
-            HttpError: If upload fails
-            Exception: For other errors
         """
+        self._log_chunked_upload_start(display_name, file_size)
+        file_metadata = self._prepare_file_metadata(display_name, mime_type, parent_id)
+        file_id = await self._perform_chunked_upload(
+            media, file_metadata, file_size, progress_callback
+        )
+        return self._build_upload_result(file_id)
+
+    def _log_chunked_upload_start(self, display_name: str, file_size: int) -> None:
+        """Log the initiation of chunked upload."""
         LOGGER.debug(
             f'Initiating chunked upload: {display_name} ({file_size} bytes)',
             extra={'display_name': display_name, 'file_size': file_size},
         )
 
-        # Prepare metadata
-        file_metadata = {
+    def _prepare_file_metadata(
+        self, display_name: str, mime_type: str, parent_id: str
+    ) -> Dict[str, Any]:
+        """Prepare metadata for file upload."""
+        return {
             'name': display_name,
             'mimeType': mime_type,
             'parents': [parent_id],
             'description': 'Uploaded via Telegram Bot',
         }
 
-        # Create upload request
-        # Note: We need to use the underlying service directly for resumable uploads
-        # This is executed synchronously in a thread pool via execute_async
-        def _perform_upload() -> str:
-            """Execute the chunked upload synchronously."""
-            request = self._client._service.files().create(
-                body=file_metadata,
-                media_body=media,
-                fields='id',
-                supportsAllDrives=True,
-            )
+    async def _perform_chunked_upload(
+        self,
+        media: MediaFileUpload,
+        file_metadata: Dict[str, Any],
+        file_size: int,
+        progress_callback: ProgressCallback | None,
+    ) -> str:
+        """Perform the actual chunked upload operation."""
 
-            response = None
-            last_progress = 0
+        def _upload_chunks() -> str:
+            request = self._create_upload_request_sync(media, file_metadata)
+            response = self._upload_all_chunks(request, file_size, progress_callback)
+            return self._extract_file_id_from_dict(response)
 
-            # Upload chunks
-            while response is None:
-                status, response = request.next_chunk()
+        return await self._client.execute_async(_upload_chunks)
 
-                if status:
-                    # Calculate progress
-                    progress = status.progress()
-                    bytes_uploaded = int(progress * file_size)
+    def _create_upload_request_sync(
+        self, media: MediaFileUpload, file_metadata: Dict[str, Any]
+    ) -> Any:
+        """Create the upload request object synchronously."""
+        return self._client._service.files().create(
+            body=file_metadata,
+            media_body=media,
+            fields='id',
+            supportsAllDrives=True,
+        )
 
-                    # Log chunk progress
-                    if int(progress * 100) != last_progress:
-                        last_progress = int(progress * 100)
-                        LOGGER.debug(
-                            f'Upload progress: {last_progress}% ({bytes_uploaded}/{file_size} bytes)',
-                            extra={
-                                'progress_percent': last_progress,
-                                'bytes_uploaded': bytes_uploaded,
-                                'file_size': file_size,
-                            },
-                        )
+    def _upload_all_chunks(
+        self,
+        request: Any,
+        file_size: int,
+        progress_callback: ProgressCallback | None,
+    ) -> Any:
+        """Upload all chunks and return final response."""
+        response = None
+        last_progress = 0
 
-                    # Invoke callback if provided
-                    if progress_callback:
-                        try:
-                            progress_callback(bytes_uploaded, file_size)
-                        except Exception as callback_error:
-                            LOGGER.warning(
-                                f'Progress callback raised exception: {callback_error}',
-                                exc_info=True,
-                            )
+        while response is None:
+            status, response = request.next_chunk()
+            if status:
+                last_progress = self._process_chunk_status(
+                    status, file_size, last_progress, progress_callback
+                )
 
-            # Upload complete
-            file_id: str = response.get('id')
-            if not file_id:
-                raise ValueError('Upload completed but no file ID returned')
+        return response
 
-            return file_id
+    def _process_chunk_status(
+        self,
+        status: Any,
+        file_size: int,
+        last_progress: int,
+        progress_callback: ProgressCallback | None,
+    ) -> int:
+        """Process chunk upload status and return new progress percentage."""
+        progress_percent = self._calculate_chunk_progress(status)
+        bytes_uploaded = int(status.progress() * file_size)
 
-        # Execute upload in thread pool
-        file_id = await self._client.execute_async(_perform_upload)
+        if progress_percent != last_progress:
+            self._log_chunk_progress(progress_percent, bytes_uploaded, file_size)
+            self._invoke_progress_callback(progress_callback, bytes_uploaded, file_size)
 
+        return progress_percent
+
+    def _calculate_chunk_progress(self, status: Any) -> int:
+        """Calculate progress percentage from status."""
+        return int(status.progress() * 100)
+
+    def _log_chunk_progress(
+        self, progress_percent: int, bytes_uploaded: int, file_size: int
+    ) -> None:
+        """Log chunk upload progress."""
+        LOGGER.debug(
+            f'Upload progress: {progress_percent}% ({bytes_uploaded}/{file_size} bytes)',
+            extra={
+                'progress_percent': progress_percent,
+                'bytes_uploaded': bytes_uploaded,
+                'file_size': file_size,
+            },
+        )
+
+    def _invoke_progress_callback(
+        self,
+        progress_callback: ProgressCallback | None,
+        bytes_uploaded: int,
+        file_size: int,
+    ) -> None:
+        """Invoke the progress callback if provided."""
+        if progress_callback:
+            try:
+                progress_callback(bytes_uploaded, file_size)
+            except Exception as callback_error:
+                LOGGER.warning(
+                    f'Progress callback raised exception: {callback_error}',
+                    exc_info=True,
+                )
+
+    def _extract_file_id_from_dict(self, response: Any) -> str:
+        """Extract file ID from response dictionary."""
+        file_id = response.get('id')
+        if not file_id:
+            raise ValueError('Upload completed but no file ID returned')
+        return str(file_id)
+
+    def _build_upload_result(self, file_id: str) -> UploadResult:
+        """Build successful upload result."""
         return UploadResult(success=True, file_id=file_id)
 
     def _format_http_error(self, error: HttpError) -> str:
@@ -384,15 +396,9 @@ class UploadService:
 
         Returns:
             Formatted error message string
-
-        Example:
-            "Rate limit exceeded. Please try again later."
-            "Insufficient permissions to access folder."
-            "Network error: 503 Service Unavailable"
         """
         status_code = error.resp.status
 
-        # Common error codes
         if status_code == 403:
             return 'Permission denied. Check folder access and API quota.'
         elif status_code == 404:
@@ -404,18 +410,17 @@ class UploadService:
         elif status_code == 503:
             return 'Google Drive service unavailable. Please try again later.'
         else:
-            # Generic error message
             return f'Upload failed: HTTP {status_code}'
 
     @classmethod
     async def create_for_user(
-        cls, user_id: int, credential_store: 'CredentialStore', parent_folder_id: str = 'root'  # type: ignore[name-defined]
+        cls,
+        user_id: int,
+        credential_store: 'CredentialStore',  # type: ignore[name-defined]
+        parent_folder_id: str = 'root',
     ) -> Optional['UploadService']:
         """
         Factory method to create an UploadService for a specific user.
-
-        This convenience method retrieves credentials and initializes
-        the service in one step.
 
         Args:
             user_id: Telegram user ID
@@ -424,29 +429,8 @@ class UploadService:
 
         Returns:
             UploadService instance, or None if user has no credentials
-
-        Example:
-            ```python
-            store = CredentialStore()
-            service = await UploadService.create_for_user(
-                user_id=123,
-                credential_store=store,
-                parent_folder_id='abc123'
-            )
-
-            if service:
-                result = await service.upload_file(...)
-            else:
-                print("User not authenticated")
-            ```
-
-        Observability:
-            - DEBUG: Service creation attempt
-            - INFO: Service created successfully
-            - WARNING: User has no credentials
         """
         LOGGER.debug(f'Creating UploadService for user {user_id}')
-
         credentials = await credential_store.get(user_id)
 
         if credentials is None:

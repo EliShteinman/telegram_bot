@@ -5,7 +5,7 @@ This service handles the complex logic of recursively cloning entire folder
 structures with all their contents.
 """
 import logging
-from typing import Optional
+from typing import Any, Dict, List
 
 from googleapiclient.errors import HttpError
 
@@ -32,29 +32,6 @@ class CloneService:
     creating new folders and copying all contents while maintaining
     the directory structure.
 
-    Example Usage:
-        ```python
-        # Initialize with client
-        client = GoogleDriveClient(credentials=creds)
-        clone_service = CloneService(client=client)
-
-        # Clone a single file
-        cloned_file = await clone_service.clone_file(
-            file_id='abc123',
-            dest_parent_id='folder456',
-            new_name='Copy of Document.txt'
-        )
-        print(f"Cloned: {cloned_file.name} (ID: {cloned_file.id})")
-
-        # Clone an entire folder (recursive)
-        cloned_folder = await clone_service.clone_folder(
-            folder_id='xyz789',
-            dest_parent_id='root',
-            new_name='Backup'
-        )
-        print(f"Cloned folder: {cloned_folder.name}")
-        ```
-
     Thread Safety:
         This service is not thread-safe due to the underlying GoogleDriveClient.
         Each user should have their own CloneService instance.
@@ -75,24 +52,16 @@ class CloneService:
 
         Raises:
             ValueError: If client is None
-
-        Example:
-            ```python
-            creds = await credential_store.get(user_id=123)
-            client = GoogleDriveClient(credentials=creds)
-            service = CloneService(client=client)
-            ```
-
-        Observability:
-            - DEBUG: Service initialization
         """
+        self._validate_client(client)
+        self._client = client
+        LOGGER.debug('CloneService initialized')
+
+    def _validate_client(self, client: GoogleDriveClient) -> None:
+        """Validate that client is not None."""
         if client is None:
             LOGGER.error('Attempted to initialize CloneService with None client')
             raise ValueError('client cannot be None')
-
-        self._client = client
-
-        LOGGER.debug('CloneService initialized')
 
     async def clone_file(
         self,
@@ -117,86 +86,85 @@ class CloneService:
         Raises:
             ValueError: If file_id or dest_parent_id are empty
             HttpError: If API call fails
-
-        Example:
-            ```python
-            # Clone file
-            cloned = await service.clone_file(
-                file_id='abc123',
-                dest_parent_id='folder456'
-            )
-
-            # Clone with new name
-            cloned = await service.clone_file(
-                file_id='abc123',
-                dest_parent_id='folder456',
-                new_name='Copy of Document.txt'
-            )
-            ```
-
-        Observability:
-            - DEBUG: Clone operation details
-            - INFO: File cloned successfully
-            - ERROR: API failures
         """
+        self._validate_clone_params(file_id, dest_parent_id)
+        self._log_clone_start(file_id, dest_parent_id, new_name)
+
+        try:
+            result = await self._execute_file_copy(file_id, dest_parent_id, new_name)
+            cloned_file = self._convert_to_domain_model(result)
+            self._log_clone_success(file_id, cloned_file)
+            return cloned_file
+        except HttpError as e:
+            self._handle_http_error(e, file_id, 'clone file')
+            raise  # For mypy
+        except Exception as e:
+            self._handle_generic_error(e, file_id, 'clone file')
+            raise  # For mypy
+
+    def _validate_clone_params(self, file_id: str, dest_parent_id: str) -> None:
+        """Validate file clone parameters."""
         if not file_id:
             raise ValueError('file_id cannot be empty')
         if not dest_parent_id:
             raise ValueError('dest_parent_id cannot be empty')
 
+    def _log_clone_start(
+        self, file_id: str, dest_parent_id: str, new_name: str | None
+    ) -> None:
+        """Log the start of a file clone operation."""
         LOGGER.info(
             f'Cloning file {file_id} to parent {dest_parent_id}',
+            extra={'file_id': file_id, 'dest_parent_id': dest_parent_id, 'new_name': new_name},
+        )
+
+    async def _execute_file_copy(
+        self, file_id: str, dest_parent_id: str, new_name: str | None
+    ) -> Dict[str, Any]:
+        """Execute the file copy operation via client."""
+        return await self._client.copy_file(
+            file_id=file_id, dest_parent_id=dest_parent_id, new_name=new_name
+        )
+
+    def _convert_to_domain_model(self, result: Dict[str, Any]) -> DriveFile:
+        """Convert API result to DriveFile domain model."""
+        return DriveFile(
+            id=result['id'],
+            name=result.get('name', 'Unnamed'),
+            mime_type=result.get('mimeType', 'application/octet-stream'),
+            size=int(result.get('size', 0)) if result.get('size') else None,
+            created_time=result.get('createdTime'),
+            modified_time=result.get('modifiedTime'),
+        )
+
+    def _log_clone_success(self, source_id: str, cloned_file: DriveFile) -> None:
+        """Log successful file clone operation."""
+        LOGGER.info(
+            f'File cloned successfully: {source_id} -> {cloned_file.id}',
             extra={
-                'file_id': file_id,
-                'dest_parent_id': dest_parent_id,
-                'new_name': new_name,
+                'source_file_id': source_id,
+                'cloned_file_id': cloned_file.id,
+                'cloned_file_name': cloned_file.name,
             },
         )
 
-        try:
-            # Copy the file
-            result = await self._client.copy_file(
-                file_id=file_id,
-                dest_parent_id=dest_parent_id,
-                new_name=new_name,
-            )
+    def _handle_http_error(self, error: HttpError, item_id: str, operation: str) -> None:
+        """Handle HTTP errors from API calls."""
+        LOGGER.error(
+            f'Failed to {operation} {item_id}: {error}',
+            exc_info=True,
+            extra={'error_code': error.resp.status, 'item_id': item_id},
+        )
+        raise
 
-            # Convert to DriveFile domain model
-            cloned_file = DriveFile(
-                id=result['id'],
-                name=result.get('name', 'Unnamed'),
-                mime_type=result.get('mimeType', 'application/octet-stream'),
-                size=int(result.get('size', 0)) if result.get('size') else None,
-                created_time=result.get('createdTime'),
-                modified_time=result.get('modifiedTime'),
-            )
-
-            LOGGER.info(
-                f'File cloned successfully: {file_id} -> {cloned_file.id}',
-                extra={
-                    'source_file_id': file_id,
-                    'cloned_file_id': cloned_file.id,
-                    'cloned_file_name': cloned_file.name,
-                },
-            )
-
-            return cloned_file
-
-        except HttpError as e:
-            LOGGER.error(
-                f'Failed to clone file {file_id}: {e}',
-                exc_info=True,
-                extra={'error_code': e.resp.status, 'file_id': file_id},
-            )
-            raise
-
-        except Exception as e:
-            LOGGER.error(
-                f'Unexpected error cloning file {file_id}: {e}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__, 'file_id': file_id},
-            )
-            raise
+    def _handle_generic_error(self, error: Exception, item_id: str, operation: str) -> None:
+        """Handle generic exceptions during operations."""
+        LOGGER.error(
+            f'Unexpected error during {operation} {item_id}: {error}',
+            exc_info=True,
+            extra={'error_type': type(error).__name__, 'item_id': item_id},
+        )
+        raise
 
     async def clone_folder(
         self,
@@ -221,163 +189,176 @@ class CloneService:
         Raises:
             ValueError: If folder_id or dest_parent_id are empty
             HttpError: If API call fails
-
-        Example:
-            ```python
-            # Clone entire folder
-            cloned = await service.clone_folder(
-                folder_id='xyz789',
-                dest_parent_id='root'
-            )
-
-            # Clone with new name
-            cloned = await service.clone_folder(
-                folder_id='xyz789',
-                dest_parent_id='root',
-                new_name='Backup 2024'
-            )
-            ```
-
-        Observability:
-            - DEBUG: Each recursion step, subfolder creation
-            - INFO: Folder clone started/completed
-            - WARNING: Empty folders
-            - ERROR: API failures
         """
+        self._validate_folder_params(folder_id, dest_parent_id)
+        self._log_folder_clone_start(folder_id, dest_parent_id, new_name)
+
+        try:
+            source_metadata = await self._fetch_source_metadata(folder_id)
+            self._verify_is_folder(source_metadata, folder_id)
+            folder_name = self._determine_folder_name(source_metadata, new_name)
+            new_folder_id = await self._create_destination_folder(folder_name, dest_parent_id)
+            self._log_folder_created(folder_id, new_folder_id, folder_name)
+            children = await self._fetch_folder_children(folder_id)
+            self._warn_if_empty(folder_id, folder_name, children)
+            await self._clone_all_children(children, new_folder_id)
+            result = self._build_folder_result(new_folder_id, folder_name)
+            self._log_folder_success(folder_id, new_folder_id, folder_name, len(children))
+            return result
+        except HttpError as e:
+            self._handle_http_error(e, folder_id, 'clone folder')
+            raise  # For mypy
+        except Exception as e:
+            self._handle_generic_error(e, folder_id, 'clone folder')
+            raise  # For mypy
+
+    def _validate_folder_params(self, folder_id: str, dest_parent_id: str) -> None:
+        """Validate folder clone parameters."""
         if not folder_id:
             raise ValueError('folder_id cannot be empty')
         if not dest_parent_id:
             raise ValueError('dest_parent_id cannot be empty')
 
+    def _log_folder_clone_start(
+        self, folder_id: str, dest_parent_id: str, new_name: str | None
+    ) -> None:
+        """Log the start of folder clone operation."""
         LOGGER.info(
             f'Cloning folder {folder_id} to parent {dest_parent_id}',
+            extra={'folder_id': folder_id, 'dest_parent_id': dest_parent_id, 'new_name': new_name},
+        )
+
+    async def _fetch_source_metadata(self, folder_id: str) -> Dict[str, Any]:
+        """Fetch metadata for the source folder."""
+        return await self._client.get_file_metadata(
+            file_id=folder_id, fields='id, name, mimeType'
+        )
+
+    def _verify_is_folder(self, metadata: Dict[str, Any], folder_id: str) -> None:
+        """Verify that the item is actually a folder."""
+        if metadata.get('mimeType') != FOLDER_MIME_TYPE:
+            raise ValueError(
+                f'File {folder_id} is not a folder (mimeType: {metadata.get("mimeType")})'
+            )
+
+    def _determine_folder_name(
+        self, metadata: Dict[str, Any], new_name: str | None
+    ) -> str:
+        """Determine the name for the destination folder."""
+        return new_name if new_name else metadata.get('name', 'Unnamed Folder')
+
+    async def _create_destination_folder(
+        self, folder_name: str, dest_parent_id: str
+    ) -> str:
+        """Create the destination folder and return its ID."""
+        new_folder_metadata = await self._client.create_file(
+            name=folder_name, mime_type=FOLDER_MIME_TYPE, parent_id=dest_parent_id
+        )
+        folder_id: str = new_folder_metadata['id']
+        return folder_id
+
+    def _log_folder_created(
+        self, source_id: str, new_id: str, folder_name: str
+    ) -> None:
+        """Log successful folder creation."""
+        LOGGER.debug(
+            f'Created destination folder: {folder_name} (ID: {new_id})',
+            extra={'source_folder_id': source_id, 'new_folder_id': new_id, 'folder_name': folder_name},
+        )
+
+    async def _fetch_folder_children(self, folder_id: str) -> List[Dict[str, Any]]:
+        """Fetch all children of the source folder."""
+        return await self._client.list_files(
+            folder_id=folder_id, fields='files(id, name, mimeType, size)'
+        )
+
+    def _warn_if_empty(
+        self, folder_id: str, folder_name: str, children: List[Dict[str, Any]]
+    ) -> None:
+        """Log a warning if the folder is empty."""
+        if not children:
+            LOGGER.warning(
+                f'Folder {folder_id} is empty',
+                extra={'folder_id': folder_id, 'folder_name': folder_name},
+            )
+
+    async def _clone_all_children(
+        self, children: List[Dict[str, Any]], dest_folder_id: str
+    ) -> None:
+        """Clone all children (files and subfolders) to destination."""
+        for child in children:
+            await self._clone_single_child(child, dest_folder_id)
+
+    async def _clone_single_child(
+        self, child: Dict[str, Any], dest_folder_id: str
+    ) -> None:
+        """Clone a single child item (file or folder)."""
+        child_id = child['id']
+        child_name = child.get('name', 'Unnamed')
+        child_mime_type = child.get('mimeType')
+
+        self._log_child_processing(child_id, child_name, child_mime_type, dest_folder_id)
+
+        if child_mime_type == FOLDER_MIME_TYPE:
+            await self._clone_child_folder(child_id, child_name, dest_folder_id)
+        else:
+            await self._clone_child_file(child_id, child_name, dest_folder_id)
+
+    def _log_child_processing(
+        self, child_id: str, child_name: str, mime_type: str | None, parent_id: str
+    ) -> None:
+        """Log the processing of a child item."""
+        LOGGER.debug(
+            f'Processing child: {child_name} (ID: {child_id}, type: {mime_type})',
             extra={
-                'folder_id': folder_id,
-                'dest_parent_id': dest_parent_id,
-                'new_name': new_name,
+                'child_id': child_id,
+                'child_name': child_name,
+                'child_mime_type': mime_type,
+                'parent_folder_id': parent_id,
             },
         )
 
-        try:
-            # Get source folder metadata to get its name
-            source_metadata = await self._client.get_file_metadata(
-                file_id=folder_id,
-                fields='id, name, mimeType'
-            )
+    async def _clone_child_folder(
+        self, child_id: str, child_name: str, dest_folder_id: str
+    ) -> None:
+        """Clone a child folder recursively."""
+        LOGGER.debug(
+            f'Recursively cloning subfolder: {child_name}',
+            extra={'subfolder_id': child_id, 'subfolder_name': child_name},
+        )
+        await self.clone_folder(folder_id=child_id, dest_parent_id=dest_folder_id)
 
-            # Verify it's actually a folder
-            if source_metadata.get('mimeType') != FOLDER_MIME_TYPE:
-                raise ValueError(
-                    f'File {folder_id} is not a folder (mimeType: {source_metadata.get("mimeType")})'
-                )
+    async def _clone_child_file(
+        self, child_id: str, child_name: str, dest_folder_id: str
+    ) -> None:
+        """Clone a child file."""
+        LOGGER.debug(
+            f'Cloning file: {child_name}',
+            extra={'file_id': child_id, 'file_name': child_name},
+        )
+        await self.clone_file(file_id=child_id, dest_parent_id=dest_folder_id)
 
-            # Use new_name if provided, otherwise use source folder name
-            folder_name = new_name if new_name else source_metadata.get('name', 'Unnamed Folder')
+    def _build_folder_result(self, folder_id: str, folder_name: str) -> DriveFile:
+        """Build the DriveFile result for the cloned folder."""
+        return DriveFile(
+            id=folder_id,
+            name=folder_name,
+            mime_type=FOLDER_MIME_TYPE,
+            size=None,
+            created_time=None,
+            modified_time=None,
+        )
 
-            # Create the new folder in destination
-            new_folder_metadata = await self._client.create_file(
-                name=folder_name,
-                mime_type=FOLDER_MIME_TYPE,
-                parent_id=dest_parent_id,
-            )
-
-            new_folder_id = new_folder_metadata['id']
-
-            LOGGER.debug(
-                f'Created destination folder: {folder_name} (ID: {new_folder_id})',
-                extra={
-                    'source_folder_id': folder_id,
-                    'new_folder_id': new_folder_id,
-                    'folder_name': folder_name,
-                },
-            )
-
-            # List all children in source folder
-            children = await self._client.list_files(
-                folder_id=folder_id,
-                fields='files(id, name, mimeType, size)',
-            )
-
-            if not children:
-                LOGGER.warning(
-                    f'Folder {folder_id} is empty',
-                    extra={'folder_id': folder_id, 'folder_name': folder_name},
-                )
-
-            # Recursively clone each child
-            for child in children:
-                child_id = child['id']
-                child_name = child.get('name', 'Unnamed')
-                child_mime_type = child.get('mimeType')
-
-                LOGGER.debug(
-                    f'Processing child: {child_name} (ID: {child_id}, type: {child_mime_type})',
-                    extra={
-                        'child_id': child_id,
-                        'child_name': child_name,
-                        'child_mime_type': child_mime_type,
-                        'parent_folder_id': new_folder_id,
-                    },
-                )
-
-                if child_mime_type == FOLDER_MIME_TYPE:
-                    # Recursively clone subfolder
-                    LOGGER.debug(
-                        f'Recursively cloning subfolder: {child_name}',
-                        extra={'subfolder_id': child_id, 'subfolder_name': child_name},
-                    )
-                    await self.clone_folder(
-                        folder_id=child_id,
-                        dest_parent_id=new_folder_id,
-                        new_name=None,  # Keep original name for subfolders
-                    )
-                else:
-                    # Clone file
-                    LOGGER.debug(
-                        f'Cloning file: {child_name}',
-                        extra={'file_id': child_id, 'file_name': child_name},
-                    )
-                    await self.clone_file(
-                        file_id=child_id,
-                        dest_parent_id=new_folder_id,
-                        new_name=None,  # Keep original name for files
-                    )
-
-            # Create DriveFile for the cloned folder
-            cloned_folder = DriveFile(
-                id=new_folder_id,
-                name=folder_name,
-                mime_type=FOLDER_MIME_TYPE,
-                size=None,  # Folders don't have size
-                created_time=new_folder_metadata.get('createdTime'),
-                modified_time=new_folder_metadata.get('modifiedTime'),
-            )
-
-            LOGGER.info(
-                f'Folder cloned successfully: {folder_id} -> {new_folder_id} '
-                f'({len(children)} items)',
-                extra={
-                    'source_folder_id': folder_id,
-                    'cloned_folder_id': new_folder_id,
-                    'folder_name': folder_name,
-                    'item_count': len(children),
-                },
-            )
-
-            return cloned_folder
-
-        except HttpError as e:
-            LOGGER.error(
-                f'Failed to clone folder {folder_id}: {e}',
-                exc_info=True,
-                extra={'error_code': e.resp.status, 'folder_id': folder_id},
-            )
-            raise
-
-        except Exception as e:
-            LOGGER.error(
-                f'Unexpected error cloning folder {folder_id}: {e}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__, 'folder_id': folder_id},
-            )
-            raise
+    def _log_folder_success(
+        self, source_id: str, new_id: str, folder_name: str, item_count: int
+    ) -> None:
+        """Log successful folder clone operation."""
+        LOGGER.info(
+            f'Folder cloned successfully: {source_id} -> {new_id} ({item_count} items)',
+            extra={
+                'source_folder_id': source_id,
+                'cloned_folder_id': new_id,
+                'folder_name': folder_name,
+                'item_count': item_count,
+            },
+        )
