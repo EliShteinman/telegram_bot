@@ -5,7 +5,7 @@ from pyrogram import Client, filters
 from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.helpers.gdrive_utils import GoogleDrive
-from bot.helpers.utils import CustomFilters
+from bot.plugins.filters import CustomFilters
 
 LOGGER = logging.getLogger(__name__)
 

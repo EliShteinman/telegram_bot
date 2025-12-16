@@ -1,8 +1,9 @@
 """
-Tests for bot/helpers/utils.py
+Tests for bot.core.formatting and bot.core.validators modules.
 """
 
-from bot.helpers.utils import humanbytes, is_gdrive_link, safe_filename, time_formatter
+from bot.core.formatting import humanbytes, time_formatter
+from bot.core.validators import is_gdrive_link, safe_filename
 
 
 class TestHumanbytes:

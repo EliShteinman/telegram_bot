@@ -14,7 +14,7 @@ from bot import G_DRIVE_CLIENT_ID, G_DRIVE_CLIENT_SECRET
 from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.helpers.sql_helper import gDriveDB
-from bot.helpers.utils import CustomFilters
+from bot.plugins.filters import CustomFilters
 
 LOGGER = logging.getLogger(__name__)
 

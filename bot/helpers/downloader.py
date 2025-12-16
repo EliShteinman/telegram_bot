@@ -13,7 +13,8 @@ from pySmartDL import SmartDL
 from yt_dlp.utils import DownloadError
 
 from bot import DOWNLOAD_DIRECTORY
-from bot.helpers.utils import humanbytes, safe_filename, time_formatter
+from bot.core.formatting import humanbytes, time_formatter
+from bot.core.validators import safe_filename
 
 LOGGER = logging.getLogger(__name__)
 

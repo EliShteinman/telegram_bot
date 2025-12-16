@@ -14,9 +14,9 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 from tenacity import *
 
+from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
 from bot.helpers.sql_helper import gDriveDB, idsDB
-from bot.helpers.utils import humanbytes, time_formatter
 
 LOGGER = logging.getLogger(__name__)
 
