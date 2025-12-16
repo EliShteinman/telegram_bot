@@ -3,6 +3,7 @@ OAuth2 authorization handler for Google Drive API
 Migrated from deprecated oauth2client to modern google-auth libraries
 """
 import logging
+import os
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -15,6 +16,9 @@ from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.helpers.sql_helper import gDriveDB
 from bot.helpers.utils import CustomFilters
+
+# Allow http://localhost/ for OAuth redirect (required for development/testing)
+os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1'
 
 LOGGER = logging.getLogger(__name__)
 
@@ -209,10 +213,16 @@ async def _token(client, message):
 
             if user_flow:
                 try:
+                    # Extract code for logging (initialize before try block)
+                    code = None
+
                     if is_full_url:
                         # Pass full URL for automatic state validation
                         LOGGER.debug(f'Using full URL for token exchange (includes state validation)')
                         user_flow.fetch_token(authorization_response=message_text)
+                        # Extract code for logging purposes only
+                        if 'code=' in message_text:
+                            code = message_text.split('code=')[1].split('&')[0].split('#')[0].strip()
                     else:
                         # Extract and use just the code
                         if 'code=' in message_text:
@@ -257,7 +267,7 @@ async def _token(client, message):
                         extra={
                             'user_id': user_id,
                             'error_type': type(e).__name__,
-                            'code_length': len(code),
+                            'code_length': len(code) if code else 0,
                         },
                     )
                     await sent_message.edit(Messages.INVALID_AUTH_CODE)
