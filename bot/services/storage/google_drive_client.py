@@ -28,32 +28,6 @@ class GoogleDriveClient:
     - Common file operations (create, update, get metadata, list)
     - Structured error handling for HttpError
 
-    The client operates at the API level and doesn't handle business logic
-    like progress tracking or result formatting - that's the responsibility
-    of higher-level services.
-
-    Example Usage:
-        ```python
-        # Initialize with user credentials
-        client = GoogleDriveClient(credentials=user_creds)
-
-        # Get file metadata
-        metadata = await client.get_file_metadata(file_id='abc123')
-        print(f"File: {metadata['name']}, Size: {metadata.get('size')}")
-
-        # List files in a folder
-        files = await client.list_files(folder_id='xyz789')
-        for file in files:
-            print(f"- {file['name']} ({file['mimeType']})")
-
-        # Create a file
-        file_metadata = await client.create_file(
-            name='My Document',
-            mime_type='application/vnd.google-apps.document',
-            parent_id='root'
-        )
-        ```
-
     Thread Safety:
         The underlying googleapiclient service is not thread-safe.
         Each user should have their own GoogleDriveClient instance.
@@ -66,38 +40,23 @@ class GoogleDriveClient:
     """
 
     def __init__(self, credentials: Credentials) -> None:
-        """
-        Initialize the Google Drive client with user credentials.
+        """Initialize the Google Drive client with user credentials."""
+        self._validate_credentials(credentials)
+        self._service = self._build_service(credentials)
 
-        Args:
-            credentials: Google OAuth2 credentials for API access
-
-        Raises:
-            ValueError: If credentials are None or invalid
-
-        Example:
-            ```python
-            creds = await credential_store.get(user_id=123)
-            client = GoogleDriveClient(credentials=creds)
-            ```
-
-        Observability:
-            - DEBUG: Service initialization
-        """
+    def _validate_credentials(self, credentials: Credentials) -> None:
+        """Validate that credentials are not None."""
         if credentials is None:
             LOGGER.error('Attempted to initialize GoogleDriveClient with None credentials')
             raise ValueError('credentials cannot be None')
 
+    def _build_service(self, credentials: Credentials) -> Any:
+        """Build and return the Google Drive API service."""
         LOGGER.debug('Initializing Google Drive API service')
-
         try:
-            # Build the Drive API service
-            # cache_discovery=False prevents caching issues in production
-            self._service = build(
-                'drive', 'v3', credentials=credentials, cache_discovery=False
-            )
+            service = build('drive', 'v3', credentials=credentials, cache_discovery=False)
             LOGGER.debug('Google Drive API service initialized successfully')
-
+            return service
         except Exception as e:
             LOGGER.error(
                 f'Failed to initialize Google Drive service: {e}',
@@ -107,35 +66,11 @@ class GoogleDriveClient:
             raise
 
     async def execute_async(self, func: Callable[[], T]) -> T:
-        """
-        Execute a blocking Google API call asynchronously.
-
-        This method wraps synchronous googleapiclient calls to prevent
-        blocking the event loop. It runs the API call in a thread pool.
-
-        Args:
-            func: Callable that performs the API operation
-
-        Returns:
-            Result of the API call
-
-        Raises:
-            HttpError: If the API call fails
-            Exception: For other errors during execution
-
-        Example:
-            ```python
-            result = await client.execute_async(
-                lambda: self._service.files().get(fileId='123').execute()
-            )
-            ```
-
-        Implementation Note:
-            Uses asyncio.get_running_loop().run_in_executor() to offload
-            blocking calls to a thread pool, keeping the event loop responsive.
-        """
+        """Execute a blocking Google API call asynchronously in thread pool."""
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, func)
+
+    # ========== CREATE FILE ==========
 
     async def create_file(
         self,
@@ -146,110 +81,75 @@ class GoogleDriveClient:
         media_body: Any = None,
         supports_all_drives: bool = True,
     ) -> Dict[str, Any]:
-        """
-        Create a new file or folder in Google Drive.
+        """Create a new file or folder in Google Drive."""
+        self._validate_create_params(name, mime_type)
+        self._log_create_start(name, mime_type, parent_id)
 
-        Args:
-            name: Display name for the file/folder
-            mime_type: MIME type (e.g., 'application/vnd.google-apps.folder')
-            parent_id: Parent folder ID (default: 'root')
-            description: Optional file description
-            media_body: Optional MediaFileUpload for file content
-            supports_all_drives: Whether to support shared drives
+        try:
+            file_metadata = self._build_file_metadata(name, mime_type, parent_id, description)
+            request_kwargs = self._prepare_create_request(file_metadata, media_body, supports_all_drives)
+            result = await self._execute_create_request(request_kwargs)
+            self._log_create_success(result, name, mime_type)
+            return result
+        except HttpError as e:
+            self._handle_api_error(e, 'create file', name)
+            raise  # For mypy
+        except Exception as e:
+            self._handle_generic_error(e, 'create file', name)
+            raise  # For mypy
 
-        Returns:
-            File metadata dict from Drive API (contains 'id', 'name', etc.)
-
-        Raises:
-            HttpError: If the API call fails (quota, permissions, etc.)
-            ValueError: If name or mime_type are empty
-
-        Example:
-            ```python
-            # Create a folder
-            folder = await client.create_file(
-                name='My Folder',
-                mime_type='application/vnd.google-apps.folder',
-                parent_id='root'
-            )
-            folder_id = folder['id']
-
-            # Create a file with content
-            from googleapiclient.http import MediaFileUpload
-            media = MediaFileUpload('local.txt', mimetype='text/plain')
-            file = await client.create_file(
-                name='uploaded.txt',
-                mime_type='text/plain',
-                media_body=media
-            )
-            ```
-
-        Observability:
-            - DEBUG: Operation details, parameters
-            - INFO: Successful file creation
-            - ERROR: API failures with error details
-        """
+    def _validate_create_params(self, name: str, mime_type: str) -> None:
+        """Validate create file parameters."""
         if not name:
             raise ValueError('name cannot be empty')
         if not mime_type:
             raise ValueError('mime_type cannot be empty')
 
-        LOGGER.debug(
-            f'Creating file: name={name}, mime_type={mime_type}, parent={parent_id}'
-        )
+    def _log_create_start(self, name: str, mime_type: str, parent_id: str) -> None:
+        """Log the start of file creation."""
+        LOGGER.debug(f'Creating file: name={name}, mime_type={mime_type}, parent={parent_id}')
 
-        # Build file metadata
-        file_metadata: Dict[str, Any] = {
+    def _build_file_metadata(
+        self, name: str, mime_type: str, parent_id: str, description: str | None
+    ) -> Dict[str, Any]:
+        """Build file metadata dict for API request."""
+        metadata: Dict[str, Any] = {
             'name': name,
             'mimeType': mime_type,
             'parents': [parent_id],
         }
-
         if description:
-            file_metadata['description'] = description
+            metadata['description'] = description
+        return metadata
 
-        try:
-            # Prepare API request
-            request_kwargs: Dict[str, Any] = {
-                'body': file_metadata,
-                'fields': 'id, name, mimeType, size, createdTime, modifiedTime',
-                'supportsAllDrives': supports_all_drives,
-            }
+    def _prepare_create_request(
+        self, file_metadata: Dict[str, Any], media_body: Any, supports_all_drives: bool
+    ) -> Dict[str, Any]:
+        """Prepare create request kwargs."""
+        request_kwargs: Dict[str, Any] = {
+            'body': file_metadata,
+            'fields': 'id, name, mimeType, size, createdTime, modifiedTime',
+            'supportsAllDrives': supports_all_drives,
+        }
+        if media_body:
+            request_kwargs['media_body'] = media_body
+        return request_kwargs
 
-            if media_body:
-                request_kwargs['media_body'] = media_body
+    async def _execute_create_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+        """Execute the create file API request."""
+        result = await self.execute_async(
+            lambda: self._service.files().create(**request_kwargs).execute()
+        )
+        return result  # type: ignore[no-any-return]
 
-            # Execute API call asynchronously
-            result = await self.execute_async(
-                lambda: self._service.files().create(**request_kwargs).execute()
-            )
+    def _log_create_success(self, result: Dict[str, Any], name: str, mime_type: str) -> None:
+        """Log successful file creation."""
+        LOGGER.info(
+            f'File created successfully: {name} (ID: {result.get("id")})',
+            extra={'file_id': result.get('id'), 'mime_type': mime_type},
+        )
 
-            LOGGER.info(
-                f'File created successfully: {name} (ID: {result.get("id")})',
-                extra={'file_id': result.get('id'), 'mime_type': mime_type},
-            )
-
-            return result  # type: ignore[no-any-return]
-
-        except HttpError as e:
-            LOGGER.error(
-                f'Failed to create file "{name}": {e}',
-                exc_info=True,
-                extra={
-                    'error_code': e.resp.status,
-                    'mime_type': mime_type,
-                    'parent_id': parent_id,
-                },
-            )
-            raise
-
-        except Exception as e:
-            LOGGER.error(
-                f'Unexpected error creating file "{name}": {e}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__},
-            )
-            raise
+    # ========== UPDATE FILE ==========
 
     async def update_file(
         self,
@@ -259,95 +159,70 @@ class GoogleDriveClient:
         media_body: Any = None,
         supports_all_drives: bool = True,
     ) -> Dict[str, Any]:
-        """
-        Update an existing file's metadata or content.
-
-        Args:
-            file_id: ID of the file to update
-            name: New name (optional)
-            description: New description (optional)
-            media_body: New content as MediaFileUpload (optional)
-            supports_all_drives: Whether to support shared drives
-
-        Returns:
-            Updated file metadata dict
-
-        Raises:
-            HttpError: If the API call fails
-            ValueError: If file_id is empty
-
-        Example:
-            ```python
-            # Update file name
-            updated = await client.update_file(
-                file_id='abc123',
-                name='New Name.txt'
-            )
-
-            # Update file content
-            from googleapiclient.http import MediaFileUpload
-            media = MediaFileUpload('new_content.txt', mimetype='text/plain')
-            updated = await client.update_file(
-                file_id='abc123',
-                media_body=media
-            )
-            ```
-
-        Observability:
-            - DEBUG: Update operation details
-            - INFO: Successful update
-            - ERROR: API failures
-        """
-        if not file_id:
-            raise ValueError('file_id cannot be empty')
-
-        LOGGER.debug(f'Updating file: file_id={file_id}, name={name}')
-
-        # Build update metadata
-        file_metadata: Dict[str, Any] = {}
-        if name:
-            file_metadata['name'] = name
-        if description:
-            file_metadata['description'] = description
+        """Update an existing file's metadata or content."""
+        self._validate_file_id(file_id, 'update')
+        self._log_update_start(file_id, name)
 
         try:
-            request_kwargs: Dict[str, Any] = {
-                'fileId': file_id,
-                'fields': 'id, name, mimeType, size, modifiedTime',
-                'supportsAllDrives': supports_all_drives,
-            }
-
-            if file_metadata:
-                request_kwargs['body'] = file_metadata
-            if media_body:
-                request_kwargs['media_body'] = media_body
-
-            result = await self.execute_async(
-                lambda: self._service.files().update(**request_kwargs).execute()
-            )
-
-            LOGGER.info(
-                f'File updated successfully: {file_id}',
-                extra={'file_id': file_id, 'new_name': name},
-            )
-
-            return result  # type: ignore[no-any-return]
-
+            file_metadata = self._build_update_metadata(name, description)
+            request_kwargs = self._prepare_update_request(file_id, file_metadata, media_body, supports_all_drives)
+            result = await self._execute_update_request(request_kwargs)
+            self._log_update_success(result, file_id)
+            return result
         except HttpError as e:
-            LOGGER.error(
-                f'Failed to update file {file_id}: {e}',
-                exc_info=True,
-                extra={'error_code': e.resp.status, 'file_id': file_id},
-            )
-            raise
-
+            self._handle_api_error(e, 'update file', file_id)
+            raise  # For mypy
         except Exception as e:
-            LOGGER.error(
-                f'Unexpected error updating file {file_id}: {e}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__},
-            )
-            raise
+            self._handle_generic_error(e, 'update file', file_id)
+            raise  # For mypy
+
+    def _validate_file_id(self, file_id: str, operation: str) -> None:
+        """Validate that file_id is not empty."""
+        if not file_id:
+            raise ValueError(f'file_id cannot be empty for {operation}')
+
+    def _log_update_start(self, file_id: str, name: str | None) -> None:
+        """Log the start of file update."""
+        LOGGER.debug(f'Updating file: file_id={file_id}, new_name={name}')
+
+    def _build_update_metadata(self, name: str | None, description: str | None) -> Dict[str, Any]:
+        """Build update metadata dict."""
+        metadata: Dict[str, Any] = {}
+        if name:
+            metadata['name'] = name
+        if description:
+            metadata['description'] = description
+        return metadata
+
+    def _prepare_update_request(
+        self, file_id: str, metadata: Dict[str, Any], media_body: Any, supports_all_drives: bool
+    ) -> Dict[str, Any]:
+        """Prepare update request kwargs."""
+        request_kwargs: Dict[str, Any] = {
+            'fileId': file_id,
+            'body': metadata,
+            'fields': 'id, name, mimeType, modifiedTime',
+            'supportsAllDrives': supports_all_drives,
+        }
+        if media_body:
+            request_kwargs['media_body'] = media_body
+        return request_kwargs
+
+    async def _execute_update_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+        """Execute the update file API request."""
+        result = await self.execute_async(
+            lambda: self._service.files().update(**request_kwargs).execute()
+        )
+        return result  # type: ignore[no-any-return]
+
+    def _log_update_success(self, result: Dict[str, Any], file_id: str) -> None:
+        """Log successful file update."""
+        LOGGER.info(
+            f'File updated successfully: {file_id}',
+            extra={'file_id': file_id, 'new_name': result.get('name')},
+        )
+
+    # ========== GET FILE METADATA ==========
 
     async def get_file_metadata(
         self,
@@ -355,81 +230,51 @@ class GoogleDriveClient:
         fields: str = 'id, name, mimeType, size, createdTime, modifiedTime',
         supports_all_drives: bool = True,
     ) -> Dict[str, Any]:
-        """
-        Retrieve metadata for a file or folder.
-
-        Args:
-            file_id: ID of the file
-            fields: Comma-separated list of fields to retrieve
-            supports_all_drives: Whether to support shared drives
-
-        Returns:
-            File metadata dict with requested fields
-
-        Raises:
-            HttpError: If file not found or API call fails
-            ValueError: If file_id is empty
-
-        Example:
-            ```python
-            # Get basic metadata
-            metadata = await client.get_file_metadata(file_id='abc123')
-            print(f"Name: {metadata['name']}")
-            print(f"Size: {metadata.get('size', 'N/A')}")
-
-            # Get specific fields
-            metadata = await client.get_file_metadata(
-                file_id='abc123',
-                fields='id, name, webViewLink, permissions'
-            )
-            ```
-
-        Observability:
-            - DEBUG: Metadata request details
-            - INFO: Successful metadata retrieval
-            - WARNING: File not found
-            - ERROR: API failures
-        """
-        if not file_id:
-            raise ValueError('file_id cannot be empty')
-
-        LOGGER.debug(f'Fetching metadata for file: {file_id}')
+        """Get metadata for a specific file."""
+        self._validate_file_id(file_id, 'get metadata')
+        self._log_get_metadata_start(file_id, fields)
 
         try:
-            result = await self.execute_async(
-                lambda: self._service.files()
-                .get(fileId=file_id, fields=fields, supportsAllDrives=supports_all_drives)
-                .execute()
-            )
-
-            LOGGER.debug(
-                f'Metadata retrieved for file {file_id}: {result.get("name")}',
-                extra={'file_id': file_id, 'mime_type': result.get('mimeType')},
-            )
-
-            return result  # type: ignore[no-any-return]
-
+            request_kwargs = self._prepare_get_metadata_request(file_id, fields, supports_all_drives)
+            result = await self._execute_get_metadata_request(request_kwargs)
+            self._log_get_metadata_success(result, file_id)
+            return result
         except HttpError as e:
-            if e.resp.status == 404:
-                LOGGER.warning(
-                    f'File not found: {file_id}',
-                    extra={'file_id': file_id, 'error_code': 404},
-                )
-            else:
-                LOGGER.error(
-                    f'Failed to get metadata for file {file_id}: {e}',
-                    exc_info=True,
-                    extra={'error_code': e.resp.status, 'file_id': file_id},
-                )
-            raise
-
+            self._handle_api_error(e, 'get file metadata', file_id)
+            raise  # For mypy
         except Exception as e:
-            LOGGER.error(
-                f'Unexpected error getting metadata for file {file_id}: {e}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__},
-            )
-            raise
+            self._handle_generic_error(e, 'get file metadata', file_id)
+            raise  # For mypy
+
+    def _log_get_metadata_start(self, file_id: str, fields: str) -> None:
+        """Log the start of metadata retrieval."""
+        LOGGER.debug(f'Getting file metadata: file_id={file_id}, fields={fields}')
+
+    def _prepare_get_metadata_request(
+        self, file_id: str, fields: str, supports_all_drives: bool
+    ) -> Dict[str, Any]:
+        """Prepare get metadata request kwargs."""
+        return {
+            'fileId': file_id,
+            'fields': fields,
+            'supportsAllDrives': supports_all_drives,
+        }
+
+    async def _execute_get_metadata_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+        """Execute the get metadata API request."""
+        result = await self.execute_async(
+            lambda: self._service.files().get(**request_kwargs).execute()
+        )
+        return result  # type: ignore[no-any-return]
+
+    def _log_get_metadata_success(self, result: Dict[str, Any], file_id: str) -> None:
+        """Log successful metadata retrieval."""
+        LOGGER.info(
+            f'Retrieved metadata for file {file_id}: {result.get("name")}',
+            extra={'file_id': file_id, 'mime_type': result.get('mimeType')},
+        )
+
+    # ========== LIST FILES ==========
 
     async def list_files(
         self,
@@ -439,117 +284,95 @@ class GoogleDriveClient:
         fields: str = 'files(id, name, mimeType, size)',
         supports_all_drives: bool = True,
     ) -> List[Dict[str, Any]]:
-        """
-        List files in a folder.
+        """List files in a folder with automatic pagination."""
+        self._validate_folder_id(folder_id)
+        full_query = self._build_list_query(folder_id, query)
+        self._log_list_start(folder_id, full_query, page_size)
 
-        This method handles pagination automatically and returns all files
-        that match the query.
-
-        Args:
-            folder_id: Parent folder ID (default: 'root')
-            page_size: Number of results per page (max: 1000)
-            query: Optional query string (e.g., "mimeType='image/png'")
-            fields: Fields to retrieve for each file
-            supports_all_drives: Whether to support shared drives
-
-        Returns:
-            List of file metadata dicts
-
-        Raises:
-            HttpError: If API call fails
-            ValueError: If folder_id is empty
-
-        Example:
-            ```python
-            # List all files in root
-            files = await client.list_files()
-
-            # List files in specific folder
-            files = await client.list_files(folder_id='abc123')
-
-            # List only PDFs
-            files = await client.list_files(
-                folder_id='abc123',
-                query="mimeType='application/pdf'"
+        try:
+            all_files = await self._fetch_paginated_files(
+                full_query, page_size, fields, supports_all_drives
             )
+            self._log_list_success(folder_id, len(all_files))
+            return all_files
+        except HttpError as e:
+            self._handle_api_error(e, 'list files', folder_id)
+            raise  # For mypy
+        except Exception as e:
+            self._handle_generic_error(e, 'list files', folder_id)
+            raise  # For mypy
 
-            # Custom query
-            files = await client.list_files(
-                query="'abc123' in parents and trashed=false"
-            )
-            ```
-
-        Observability:
-            - DEBUG: List operation details, result count
-            - INFO: Successful file listing
-            - ERROR: API failures
-        """
+    def _validate_folder_id(self, folder_id: str) -> None:
+        """Validate that folder_id is not empty."""
         if not folder_id:
             raise ValueError('folder_id cannot be empty')
 
-        # Build query
+    def _build_list_query(self, folder_id: str, query: str | None) -> str:
+        """Build the query string for listing files."""
         if query:
-            full_query = query
-        else:
-            full_query = f"'{folder_id}' in parents and trashed=false"
+            return query
+        return f"'{folder_id}' in parents and trashed=false"
 
-        LOGGER.debug(
-            f'Listing files: folder_id={folder_id}, query={full_query}, page_size={page_size}'
-        )
+    def _log_list_start(self, folder_id: str, query: str, page_size: int) -> None:
+        """Log the start of file listing."""
+        LOGGER.debug(f'Listing files: folder_id={folder_id}, query={query}, page_size={page_size}')
 
+    async def _fetch_paginated_files(
+        self, query: str, page_size: int, fields: str, supports_all_drives: bool
+    ) -> List[Dict[str, Any]]:
+        """Fetch all files using pagination."""
         all_files: List[Dict[str, Any]] = []
         page_token: Optional[str] = None
 
-        try:
-            while True:
-                # Execute list request
-                request_kwargs: Dict[str, Any] = {
-                    'q': full_query,
-                    'spaces': 'drive',
-                    'fields': f'nextPageToken, {fields}',
-                    'pageSize': page_size,
-                    'supportsAllDrives': supports_all_drives,
-                    'includeItemsFromAllDrives': supports_all_drives,
-                }
-
-                if page_token:
-                    request_kwargs['pageToken'] = page_token
-
-                response = await self.execute_async(
-                    lambda: self._service.files().list(**request_kwargs).execute()
-                )
-
-                # Collect files from this page
-                files = response.get('files', [])
-                all_files.extend(files)
-
-                # Check for more pages
-                page_token = response.get('nextPageToken')
-                if not page_token:
-                    break
-
-            LOGGER.info(
-                f'Listed {len(all_files)} files from folder {folder_id}',
-                extra={'folder_id': folder_id, 'file_count': len(all_files)},
+        while True:
+            request_kwargs = self._prepare_list_request(
+                query, page_size, fields, supports_all_drives, page_token
             )
+            response = await self._execute_list_request(request_kwargs)
+            files = response.get('files', [])
+            all_files.extend(files)
 
-            return all_files
+            page_token = response.get('nextPageToken')
+            if not page_token:
+                break
 
-        except HttpError as e:
-            LOGGER.error(
-                f'Failed to list files in folder {folder_id}: {e}',
-                exc_info=True,
-                extra={'error_code': e.resp.status, 'folder_id': folder_id},
-            )
-            raise
+        return all_files
 
-        except Exception as e:
-            LOGGER.error(
-                f'Unexpected error listing files in folder {folder_id}: {e}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__},
-            )
-            raise
+    def _prepare_list_request(
+        self,
+        query: str,
+        page_size: int,
+        fields: str,
+        supports_all_drives: bool,
+        page_token: Optional[str],
+    ) -> Dict[str, Any]:
+        """Prepare list files request kwargs."""
+        request_kwargs: Dict[str, Any] = {
+            'q': query,
+            'spaces': 'drive',
+            'fields': f'nextPageToken, {fields}',
+            'pageSize': page_size,
+            'supportsAllDrives': supports_all_drives,
+            'includeItemsFromAllDrives': supports_all_drives,
+        }
+        if page_token:
+            request_kwargs['pageToken'] = page_token
+        return request_kwargs
+
+    async def _execute_list_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+        """Execute the list files API request."""
+        return await self.execute_async(
+            lambda: self._service.files().list(**request_kwargs).execute()
+        )
+
+    def _log_list_success(self, folder_id: str, file_count: int) -> None:
+        """Log successful file listing."""
+        LOGGER.info(
+            f'Listed {file_count} files from folder {folder_id}',
+            extra={'folder_id': folder_id, 'file_count': file_count},
+        )
+
+    # ========== COPY FILE ==========
 
     async def copy_file(
         self,
@@ -558,216 +381,158 @@ class GoogleDriveClient:
         new_name: str | None = None,
         supports_all_drives: bool = True,
     ) -> Dict[str, Any]:
-        """
-        Copy a file to a new location.
+        """Copy a file to a new location."""
+        self._validate_copy_params(file_id, dest_parent_id)
+        self._log_copy_start(file_id, dest_parent_id, new_name)
 
-        This creates a copy of the file in the destination folder.
-        For folders, use CloneService which handles recursive copying.
+        try:
+            file_metadata = self._build_copy_metadata(dest_parent_id, new_name)
+            request_kwargs = self._prepare_copy_request(file_id, file_metadata, supports_all_drives)
+            result = await self._execute_copy_request(request_kwargs)
+            self._log_copy_success(file_id, result)
+            return result
+        except HttpError as e:
+            self._handle_api_error(e, 'copy file', file_id)
+            raise  # For mypy
+        except Exception as e:
+            self._handle_generic_error(e, 'copy file', file_id)
+            raise  # For mypy
 
-        Args:
-            file_id: ID of the file to copy
-            dest_parent_id: Destination parent folder ID
-            new_name: Optional new name for the copy
-            supports_all_drives: Whether to support shared drives
-
-        Returns:
-            Copied file metadata dict
-
-        Raises:
-            HttpError: If API call fails
-            ValueError: If file_id or dest_parent_id are empty
-
-        Example:
-            ```python
-            # Copy file to new location
-            copied = await client.copy_file(
-                file_id='abc123',
-                dest_parent_id='folder456'
-            )
-
-            # Copy with new name
-            copied = await client.copy_file(
-                file_id='abc123',
-                dest_parent_id='folder456',
-                new_name='Copy of Document.txt'
-            )
-            ```
-
-        Observability:
-            - DEBUG: Copy operation details
-            - INFO: Successful copy
-            - ERROR: API failures
-        """
+    def _validate_copy_params(self, file_id: str, dest_parent_id: str) -> None:
+        """Validate copy parameters."""
         if not file_id:
             raise ValueError('file_id cannot be empty')
         if not dest_parent_id:
             raise ValueError('dest_parent_id cannot be empty')
 
+    def _log_copy_start(self, file_id: str, dest_parent_id: str, new_name: str | None) -> None:
+        """Log the start of file copy."""
         LOGGER.debug(
-            f'Copying file {file_id} to parent {dest_parent_id}, new_name={new_name}'
+            f'Copying file: file_id={file_id}, dest_parent={dest_parent_id}, new_name={new_name}'
         )
 
-        # Build copy metadata
-        body: Dict[str, Any] = {'parents': [dest_parent_id]}
+    def _build_copy_metadata(self, dest_parent_id: str, new_name: str | None) -> Dict[str, Any]:
+        """Build copy metadata dict."""
+        metadata: Dict[str, Any] = {'parents': [dest_parent_id]}
         if new_name:
-            body['name'] = new_name
+            metadata['name'] = new_name
+        return metadata
+
+    def _prepare_copy_request(
+        self, file_id: str, metadata: Dict[str, Any], supports_all_drives: bool
+    ) -> Dict[str, Any]:
+        """Prepare copy file request kwargs."""
+        return {
+            'fileId': file_id,
+            'body': metadata,
+            'fields': 'id, name, mimeType, size',
+            'supportsAllDrives': supports_all_drives,
+        }
+
+    async def _execute_copy_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+        """Execute the copy file API request."""
+        result = await self.execute_async(
+            lambda: self._service.files().copy(**request_kwargs).execute()
+        )
+        return result  # type: ignore[no-any-return]
+
+    def _log_copy_success(self, source_id: str, result: Dict[str, Any]) -> None:
+        """Log successful file copy."""
+        LOGGER.info(
+            f'File copied successfully: {source_id} -> {result.get("id")}',
+            extra={'source_id': source_id, 'copied_id': result.get('id')},
+        )
+
+    # ========== DELETE FILE ==========
+
+    async def delete_file(self, file_id: str, supports_all_drives: bool = True) -> bool:
+        """Delete a file or folder. Returns False if not found."""
+        self._validate_file_id(file_id, 'delete')
+        self._log_delete_start(file_id)
 
         try:
-            result = await self.execute_async(
-                lambda: self._service.files()
-                .copy(fileId=file_id, body=body, supportsAllDrives=supports_all_drives)
-                .execute()
-            )
-
-            LOGGER.info(
-                f'File copied successfully: {file_id} -> {result.get("id")}',
-                extra={
-                    'source_file_id': file_id,
-                    'copied_file_id': result.get('id'),
-                    'dest_parent_id': dest_parent_id,
-                },
-            )
-
-            return result  # type: ignore[no-any-return]
-
-        except HttpError as e:
-            LOGGER.error(
-                f'Failed to copy file {file_id}: {e}',
-                exc_info=True,
-                extra={'error_code': e.resp.status, 'file_id': file_id},
-            )
-            raise
-
-        except Exception as e:
-            LOGGER.error(
-                f'Unexpected error copying file {file_id}: {e}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__},
-            )
-            raise
-
-    async def delete_file(
-        self, file_id: str, supports_all_drives: bool = True
-    ) -> bool:
-        """
-        Delete a file or folder.
-
-        This moves the file to trash. Use empty_trash() to permanently delete.
-
-        Args:
-            file_id: ID of the file/folder to delete
-            supports_all_drives: Whether to support shared drives
-
-        Returns:
-            True if deletion succeeded, False if file not found
-
-        Raises:
-            HttpError: If API call fails (except 404)
-
-        Example:
-            ```python
-            # Delete a file
-            deleted = await client.delete_file(file_id='abc123')
-            if deleted:
-                print("File deleted")
-            else:
-                print("File not found")
-            ```
-
-        Observability:
-            - DEBUG: Delete operation details
-            - INFO: Successful deletion
-            - WARNING: File not found
-            - ERROR: API failures
-        """
-        if not file_id:
-            raise ValueError('file_id cannot be empty')
-
-        LOGGER.debug(f'Deleting file: {file_id}')
-
-        try:
-            await self.execute_async(
-                lambda: self._service.files()
-                .delete(fileId=file_id, supportsAllDrives=supports_all_drives)
-                .execute()
-            )
-
-            LOGGER.info(
-                f'File deleted successfully: {file_id}', extra={'file_id': file_id}
-            )
-
+            await self._execute_delete_request(file_id, supports_all_drives)
+            self._log_delete_success(file_id)
             return True
-
         except HttpError as e:
-            if e.resp.status == 404:
-                LOGGER.warning(
-                    f'Cannot delete file {file_id}: not found',
-                    extra={'file_id': file_id, 'error_code': 404},
-                )
-                return False
-            else:
-                LOGGER.error(
-                    f'Failed to delete file {file_id}: {e}',
-                    exc_info=True,
-                    extra={'error_code': e.resp.status, 'file_id': file_id},
-                )
-                raise
-
+            return self._handle_delete_error(e, file_id)
         except Exception as e:
-            LOGGER.error(
-                f'Unexpected error deleting file {file_id}: {e}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__},
-            )
-            raise
+            self._handle_generic_error(e, 'delete file', file_id)
+            raise  # For mypy
+
+    def _log_delete_start(self, file_id: str) -> None:
+        """Log the start of file deletion."""
+        LOGGER.debug(f'Deleting file: file_id={file_id}')
+
+    async def _execute_delete_request(self, file_id: str, supports_all_drives: bool) -> None:
+        """Execute the delete file API request."""
+        await self.execute_async(
+            lambda: self._service.files().delete(
+                fileId=file_id, supportsAllDrives=supports_all_drives
+            ).execute()
+        )
+
+    def _log_delete_success(self, file_id: str) -> None:
+        """Log successful file deletion."""
+        LOGGER.info(f'File deleted successfully: {file_id}', extra={'file_id': file_id})
+
+    def _handle_delete_error(self, error: HttpError, file_id: str) -> bool:
+        """Handle HTTP errors during deletion. Returns False for 404."""
+        if error.resp.status == 404:
+            LOGGER.warning(f'File not found for deletion: {file_id}', extra={'file_id': file_id})
+            return False
+        LOGGER.error(
+            f'Failed to delete file {file_id}: {error}',
+            exc_info=True,
+            extra={'error_code': error.resp.status, 'file_id': file_id},
+        )
+        raise
+
+    # ========== EMPTY TRASH ==========
 
     async def empty_trash(self) -> bool:
-        """
-        Empty the trash, permanently deleting all trashed files.
-
-        This operation cannot be undone. All files in the trash will be
-        permanently deleted.
-
-        Returns:
-            True if trash was emptied successfully
-
-        Raises:
-            HttpError: If API call fails
-
-        Example:
-            ```python
-            # Empty trash
-            success = await client.empty_trash()
-            if success:
-                print("Trash emptied")
-            ```
-
-        Observability:
-            - DEBUG: Operation start
-            - INFO: Successful trash emptying
-            - ERROR: API failures
-        """
-        LOGGER.debug('Emptying trash')
+        """Empty the trash, permanently deleting all trashed files."""
+        self._log_empty_trash_start()
 
         try:
-            await self.execute_async(lambda: self._service.files().emptyTrash().execute())
-
-            LOGGER.info('Trash emptied successfully')
-
+            await self._execute_empty_trash_request()
+            self._log_empty_trash_success()
             return True
-
         except HttpError as e:
-            LOGGER.error(
-                f'Failed to empty trash: {e}',
-                exc_info=True,
-                extra={'error_code': e.resp.status},
-            )
-            raise
-
+            self._handle_api_error(e, 'empty trash', 'trash')
+            raise  # For mypy
         except Exception as e:
-            LOGGER.error(
-                f'Unexpected error emptying trash: {e}',
-                exc_info=True,
-                extra={'error_type': type(e).__name__},
-            )
-            raise
+            self._handle_generic_error(e, 'empty trash', 'trash')
+            raise  # For mypy
+
+    def _log_empty_trash_start(self) -> None:
+        """Log the start of trash emptying."""
+        LOGGER.debug('Emptying trash')
+
+    async def _execute_empty_trash_request(self) -> None:
+        """Execute the empty trash API request."""
+        await self.execute_async(lambda: self._service.files().emptyTrash().execute())
+
+    def _log_empty_trash_success(self) -> None:
+        """Log successful trash emptying."""
+        LOGGER.info('Trash emptied successfully')
+
+    # ========== ERROR HANDLERS ==========
+
+    def _handle_api_error(self, error: HttpError, operation: str, item_id: str) -> None:
+        """Handle HTTP errors from API calls."""
+        LOGGER.error(
+            f'Failed to {operation} for {item_id}: {error}',
+            exc_info=True,
+            extra={'error_code': error.resp.status, 'item_id': item_id},
+        )
+        raise
+
+    def _handle_generic_error(self, error: Exception, operation: str, item_id: str) -> None:
+        """Handle generic exceptions during operations."""
+        LOGGER.error(
+            f'Unexpected error during {operation} for {item_id}: {error}',
+            exc_info=True,
+            extra={'error_type': type(error).__name__, 'item_id': item_id},
+        )
+        raise
