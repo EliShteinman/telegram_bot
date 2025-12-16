@@ -168,17 +168,15 @@ async def _revoke(client, message):
         await message.reply_text(f'**שגיאה:** ```{e}```', quote=True)
 
 
-@Client.on_message(filters.private & filters.incoming & filters.text)
+@Client.on_message(filters.private & filters.incoming & filters.text & ~CustomFilters.auth_users)
 async def _token(client, message):
     """
     Handles OAuth token exchange process with comprehensive logging
 
     Supports both full authorization URL (with state validation) and raw code.
-    Works for both authenticated and unauthenticated users to allow re-authorization.
+    Only processes messages from unauthenticated users.
+    Re-authorization is supported via the /auth command.
     """
-    # HARD GUARD: Explicitly ignore all commands - must be first line
-    if message.text and message.text.startswith('/'):
-        return
 
     user_id = message.from_user.id
     message_text = message.text.strip()
