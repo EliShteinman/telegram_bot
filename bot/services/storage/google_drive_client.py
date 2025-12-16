@@ -550,3 +550,224 @@ class GoogleDriveClient:
                 extra={'error_type': type(e).__name__},
             )
             raise
+
+    async def copy_file(
+        self,
+        file_id: str,
+        dest_parent_id: str,
+        new_name: str | None = None,
+        supports_all_drives: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Copy a file to a new location.
+
+        This creates a copy of the file in the destination folder.
+        For folders, use CloneService which handles recursive copying.
+
+        Args:
+            file_id: ID of the file to copy
+            dest_parent_id: Destination parent folder ID
+            new_name: Optional new name for the copy
+            supports_all_drives: Whether to support shared drives
+
+        Returns:
+            Copied file metadata dict
+
+        Raises:
+            HttpError: If API call fails
+            ValueError: If file_id or dest_parent_id are empty
+
+        Example:
+            ```python
+            # Copy file to new location
+            copied = await client.copy_file(
+                file_id='abc123',
+                dest_parent_id='folder456'
+            )
+
+            # Copy with new name
+            copied = await client.copy_file(
+                file_id='abc123',
+                dest_parent_id='folder456',
+                new_name='Copy of Document.txt'
+            )
+            ```
+
+        Observability:
+            - DEBUG: Copy operation details
+            - INFO: Successful copy
+            - ERROR: API failures
+        """
+        if not file_id:
+            raise ValueError('file_id cannot be empty')
+        if not dest_parent_id:
+            raise ValueError('dest_parent_id cannot be empty')
+
+        LOGGER.debug(
+            f'Copying file {file_id} to parent {dest_parent_id}, new_name={new_name}'
+        )
+
+        # Build copy metadata
+        body: Dict[str, Any] = {'parents': [dest_parent_id]}
+        if new_name:
+            body['name'] = new_name
+
+        try:
+            result = await self.execute_async(
+                lambda: self._service.files()
+                .copy(fileId=file_id, body=body, supportsAllDrives=supports_all_drives)
+                .execute()
+            )
+
+            LOGGER.info(
+                f'File copied successfully: {file_id} -> {result.get("id")}',
+                extra={
+                    'source_file_id': file_id,
+                    'copied_file_id': result.get('id'),
+                    'dest_parent_id': dest_parent_id,
+                },
+            )
+
+            return result  # type: ignore[no-any-return]
+
+        except HttpError as e:
+            LOGGER.error(
+                f'Failed to copy file {file_id}: {e}',
+                exc_info=True,
+                extra={'error_code': e.resp.status, 'file_id': file_id},
+            )
+            raise
+
+        except Exception as e:
+            LOGGER.error(
+                f'Unexpected error copying file {file_id}: {e}',
+                exc_info=True,
+                extra={'error_type': type(e).__name__},
+            )
+            raise
+
+    async def delete_file(
+        self, file_id: str, supports_all_drives: bool = True
+    ) -> bool:
+        """
+        Delete a file or folder.
+
+        This moves the file to trash. Use empty_trash() to permanently delete.
+
+        Args:
+            file_id: ID of the file/folder to delete
+            supports_all_drives: Whether to support shared drives
+
+        Returns:
+            True if deletion succeeded, False if file not found
+
+        Raises:
+            HttpError: If API call fails (except 404)
+
+        Example:
+            ```python
+            # Delete a file
+            deleted = await client.delete_file(file_id='abc123')
+            if deleted:
+                print("File deleted")
+            else:
+                print("File not found")
+            ```
+
+        Observability:
+            - DEBUG: Delete operation details
+            - INFO: Successful deletion
+            - WARNING: File not found
+            - ERROR: API failures
+        """
+        if not file_id:
+            raise ValueError('file_id cannot be empty')
+
+        LOGGER.debug(f'Deleting file: {file_id}')
+
+        try:
+            await self.execute_async(
+                lambda: self._service.files()
+                .delete(fileId=file_id, supportsAllDrives=supports_all_drives)
+                .execute()
+            )
+
+            LOGGER.info(
+                f'File deleted successfully: {file_id}', extra={'file_id': file_id}
+            )
+
+            return True
+
+        except HttpError as e:
+            if e.resp.status == 404:
+                LOGGER.warning(
+                    f'Cannot delete file {file_id}: not found',
+                    extra={'file_id': file_id, 'error_code': 404},
+                )
+                return False
+            else:
+                LOGGER.error(
+                    f'Failed to delete file {file_id}: {e}',
+                    exc_info=True,
+                    extra={'error_code': e.resp.status, 'file_id': file_id},
+                )
+                raise
+
+        except Exception as e:
+            LOGGER.error(
+                f'Unexpected error deleting file {file_id}: {e}',
+                exc_info=True,
+                extra={'error_type': type(e).__name__},
+            )
+            raise
+
+    async def empty_trash(self) -> bool:
+        """
+        Empty the trash, permanently deleting all trashed files.
+
+        This operation cannot be undone. All files in the trash will be
+        permanently deleted.
+
+        Returns:
+            True if trash was emptied successfully
+
+        Raises:
+            HttpError: If API call fails
+
+        Example:
+            ```python
+            # Empty trash
+            success = await client.empty_trash()
+            if success:
+                print("Trash emptied")
+            ```
+
+        Observability:
+            - DEBUG: Operation start
+            - INFO: Successful trash emptying
+            - ERROR: API failures
+        """
+        LOGGER.debug('Emptying trash')
+
+        try:
+            await self.execute_async(lambda: self._service.files().emptyTrash().execute())
+
+            LOGGER.info('Trash emptied successfully')
+
+            return True
+
+        except HttpError as e:
+            LOGGER.error(
+                f'Failed to empty trash: {e}',
+                exc_info=True,
+                extra={'error_code': e.resp.status},
+            )
+            raise
+
+        except Exception as e:
+            LOGGER.error(
+                f'Unexpected error emptying trash: {e}',
+                exc_info=True,
+                extra={'error_type': type(e).__name__},
+            )
+            raise

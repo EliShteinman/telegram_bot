@@ -348,3 +348,147 @@ class TestGoogleDriveClient:
         )
 
         assert result['id'] == 'file123'
+
+    @pytest.mark.asyncio
+    async def test_copy_file_success(self, client, mock_service):
+        """Test successful file copy."""
+        mock_copy = Mock()
+        mock_copy.execute = Mock(return_value={'id': 'copied123', 'name': 'Copy of file.txt'})
+        mock_service.files().copy = Mock(return_value=mock_copy)
+        client._service = mock_service
+
+        result = await client.copy_file(
+            file_id='file123',
+            dest_parent_id='folder456'
+        )
+
+        assert result['id'] == 'copied123'
+        assert result['name'] == 'Copy of file.txt'
+        mock_service.files().copy.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_copy_file_with_new_name(self, client, mock_service):
+        """Test file copy with custom name."""
+        mock_copy = Mock()
+        mock_copy.execute = Mock(return_value={'id': 'copied123', 'name': 'Custom Name.txt'})
+        mock_service.files().copy = Mock(return_value=mock_copy)
+        client._service = mock_service
+
+        result = await client.copy_file(
+            file_id='file123',
+            dest_parent_id='folder456',
+            new_name='Custom Name.txt'
+        )
+
+        assert result['name'] == 'Custom Name.txt'
+
+    @pytest.mark.asyncio
+    async def test_copy_file_empty_file_id(self, client):
+        """Test that copy_file rejects empty file_id."""
+        with pytest.raises(ValueError) as exc_info:
+            await client.copy_file(file_id='', dest_parent_id='folder456')
+
+        assert 'file_id cannot be empty' in str(exc_info.value)
+
+    @pytest.mark.asyncio
+    async def test_copy_file_empty_dest_parent_id(self, client):
+        """Test that copy_file rejects empty dest_parent_id."""
+        with pytest.raises(ValueError) as exc_info:
+            await client.copy_file(file_id='file123', dest_parent_id='')
+
+        assert 'dest_parent_id cannot be empty' in str(exc_info.value)
+
+    @pytest.mark.asyncio
+    async def test_copy_file_http_error(self, client, mock_service):
+        """Test handling of HTTP errors during file copy."""
+        mock_response = Mock()
+        mock_response.status = 403
+        http_error = HttpError(mock_response, b'Permission denied')
+
+        mock_copy = Mock()
+        mock_copy.execute = Mock(side_effect=http_error)
+        mock_service.files().copy = Mock(return_value=mock_copy)
+        client._service = mock_service
+
+        with pytest.raises(HttpError):
+            await client.copy_file(file_id='file123', dest_parent_id='folder456')
+
+    @pytest.mark.asyncio
+    async def test_delete_file_success(self, client, mock_service):
+        """Test successful file deletion."""
+        mock_delete = Mock()
+        mock_delete.execute = Mock(return_value=None)
+        mock_service.files().delete = Mock(return_value=mock_delete)
+        client._service = mock_service
+
+        result = await client.delete_file(file_id='file123')
+
+        assert result is True
+        mock_service.files().delete.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_delete_file_not_found(self, client, mock_service):
+        """Test deletion of non-existent file."""
+        mock_response = Mock()
+        mock_response.status = 404
+        http_error = HttpError(mock_response, b'Not found')
+
+        mock_delete = Mock()
+        mock_delete.execute = Mock(side_effect=http_error)
+        mock_service.files().delete = Mock(return_value=mock_delete)
+        client._service = mock_service
+
+        result = await client.delete_file(file_id='nonexistent')
+
+        assert result is False
+
+    @pytest.mark.asyncio
+    async def test_delete_file_empty_id(self, client):
+        """Test that delete_file rejects empty file_id."""
+        with pytest.raises(ValueError) as exc_info:
+            await client.delete_file(file_id='')
+
+        assert 'file_id cannot be empty' in str(exc_info.value)
+
+    @pytest.mark.asyncio
+    async def test_delete_file_http_error_non_404(self, client, mock_service):
+        """Test handling of non-404 HTTP errors during deletion."""
+        mock_response = Mock()
+        mock_response.status = 403
+        http_error = HttpError(mock_response, b'Permission denied')
+
+        mock_delete = Mock()
+        mock_delete.execute = Mock(side_effect=http_error)
+        mock_service.files().delete = Mock(return_value=mock_delete)
+        client._service = mock_service
+
+        with pytest.raises(HttpError):
+            await client.delete_file(file_id='file123')
+
+    @pytest.mark.asyncio
+    async def test_empty_trash_success(self, client, mock_service):
+        """Test successful trash emptying."""
+        mock_empty = Mock()
+        mock_empty.execute = Mock(return_value=None)
+        mock_service.files().emptyTrash = Mock(return_value=mock_empty)
+        client._service = mock_service
+
+        result = await client.empty_trash()
+
+        assert result is True
+        mock_service.files().emptyTrash.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_empty_trash_http_error(self, client, mock_service):
+        """Test handling of HTTP errors during trash emptying."""
+        mock_response = Mock()
+        mock_response.status = 500
+        http_error = HttpError(mock_response, b'Server error')
+
+        mock_empty = Mock()
+        mock_empty.execute = Mock(side_effect=http_error)
+        mock_service.files().emptyTrash = Mock(return_value=mock_empty)
+        client._service = mock_service
+
+        with pytest.raises(HttpError):
+            await client.empty_trash()
