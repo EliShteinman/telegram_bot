@@ -10,3 +10,4 @@ coverage
 # Code quality
 ruff
 mypy
+flake8

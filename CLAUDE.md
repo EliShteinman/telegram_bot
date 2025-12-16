@@ -32,6 +32,9 @@ The codebase must evolve into this structure:
 
 ## 5. Coding Standards
 - **Typing:** Strict `mypy` compliance.
+- **Linting:** Code MUST pass `ruff check`, `ruff format`, AND `flake8` before commit.
+    - All tools configured to enforce consistent style (line-length=100, imports, complexity).
+    - No warnings or errors allowed in production code.
 - **Config:** ALL configuration via `pydantic-settings`. No hardcoded strings.
 - **Modern Stack:** SQLAlchemy 2.0+, Google-Auth, Pathlib.
 - **File Handling:** Strict separation of Local Storage (UUID) vs. Remote Display Name.
@@ -207,4 +210,6 @@ Before committing, verify:
 - [ ] No `@staticmethod` anti-pattern (if all methods are static, refactor)
 - [ ] All logging uses injected logger (not global)
 - [ ] All config uses injected config (not imports inside methods)
+- [ ] Code passes all linters: `ruff check`, `ruff format --check`, `flake8`
+- [ ] Code passes type checking: `mypy --strict`
 - [ ] Tests mock all dependencies successfully

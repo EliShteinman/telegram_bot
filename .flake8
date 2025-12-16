@@ -1,0 +1,32 @@
+[flake8]
+# Match project line length standard
+max-line-length = 100
+
+# Exclude common directories
+exclude =
+    .git,
+    .venv,
+    venv,
+    __pycache__,
+    *.pyc,
+    .pytest_cache,
+    htmlcov,
+    build,
+    dist,
+    *.egg-info
+
+# Ignore codes that conflict with Black/Ruff formatting
+ignore =
+    E501,  # line too long (handled by formatter)
+    W503,  # line break before binary operator (Black style)
+    E203,  # whitespace before ':' (Black compatibility)
+
+# Per-file ignores (match Ruff configuration)
+per-file-ignores =
+    __init__.py:F401
+
+# Maximum complexity (McCabe)
+max-complexity = 10
+
+# Docstring conventions
+docstring-convention = google
