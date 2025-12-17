@@ -16,7 +16,8 @@ from tenacity import *
 
 from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
-from bot.helpers.sql_helper import gDriveDB, idsDB
+from bot.helpers.sql_helper import SESSION, gDriveDB
+from bot.repositories import ParentFolderRepository
 
 LOGGER = logging.getLogger(__name__)
 
@@ -38,7 +39,8 @@ class GoogleDrive:
         self.__G_DRIVE_BASE_DOWNLOAD_URL = 'https://drive.google.com/uc?id={}&export=download'
         self.__G_DRIVE_DIR_BASE_DOWNLOAD_URL = 'https://drive.google.com/drive/folders/{}'
         self.__service = self.authorize(gDriveDB.search(user_id))
-        self.__parent_id = idsDB.search_parent(user_id)
+        parent_repo = ParentFolderRepository(SESSION)
+        self.__parent_id = parent_repo.get(user_id)
         self.transferred_size = 0
         self.current_upload_message = None
 
