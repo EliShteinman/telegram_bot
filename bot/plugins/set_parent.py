@@ -5,8 +5,9 @@ from pyrogram import Client, filters
 from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.helpers.gdrive_utils import GoogleDrive
-from bot.helpers.sql_helper import idsDB
+from bot.helpers.sql_helper import SESSION
 from bot.plugins.filters import CustomFilters
+from bot.repositories import ParentFolderRepository
 
 LOGGER = logging.getLogger(__name__)
 
@@ -22,11 +23,12 @@ async def _set_parent(client, message):
     הגדרת תיקיית אב ב-Google Drive או הצגת התיקייה הנוכחית או ניקוי הגדרה קיימת.
     """
     user_id = message.from_user.id
+    parent_repo = ParentFolderRepository(SESSION)
     if len(message.command) > 1:
         link = message.command[1]
         # בדיקה האם נדרש לנקות את התיקייה (בדיקה מדויקת יותר)
         if link.lower() == 'clear':
-            idsDB.clear_parent(user_id)
+            parent_repo.delete(user_id)
             await message.reply_text(Messages.PARENT_CLEAR_SUCCESS, quote=True)
             LOGGER.info(f'ParentCleared:{user_id}')
         else:
@@ -35,7 +37,7 @@ async def _set_parent(client, message):
             try:
                 result, file_id = await gdrive.checkFolderLink(link)
                 if result:
-                    idsDB.set_parent(user_id, file_id)
+                    parent_repo.save(user_id, file_id)
                     LOGGER.info(f'SetParent:{user_id}: {file_id}')
                     await sent_message.edit(
                         Messages.PARENT_SET_SUCCESS.format(file_id, BotCommands.SetFolder[0])
@@ -49,7 +51,7 @@ async def _set_parent(client, message):
                 await sent_message.edit(f'**שגיאה:** ```{str(e)}```')
     else:
         # הצגת התיקייה הנוכחית
-        parent_id = idsDB.search_parent(user_id)
+        parent_id = parent_repo.get(user_id)
         await message.reply_text(
             Messages.CURRENT_PARENT.format(
                 parent_id if parent_id else 'לא מוגדר', BotCommands.SetFolder[0]
