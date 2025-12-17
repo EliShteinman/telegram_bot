@@ -6,33 +6,13 @@ and retrieving the parent folder ID preference for each user.
 """
 
 import logging
-from typing import Optional
 
-from sqlalchemy import BigInteger, Column, String
 from sqlalchemy.exc import NoResultFound, SQLAlchemyError
 from sqlalchemy.orm import Session, scoped_session
 
-from bot.helpers.sql_helper import BASE
+from bot.helpers.sql_helper import ParentID
 
 LOGGER = logging.getLogger(__name__)
-
-
-class ParentID(BASE):
-    """
-    SQLAlchemy model for storing user parent folder preferences.
-
-    Each user can configure a default Google Drive folder where
-    uploaded files should be stored.
-    """
-
-    __tablename__ = 'ParentID'
-    chat_id = Column(BigInteger, primary_key=True)
-    parent_id = Column(String, nullable=False)
-
-    def __init__(self, chat_id: int, parent_id: str) -> None:
-        """Initialize ParentID model."""
-        self.chat_id = chat_id
-        self.parent_id = parent_id
 
 
 class ParentFolderRepository:
@@ -159,12 +139,12 @@ class ParentFolderRepository:
         ).one()
         return result.parent_id
 
-    def _find_existing(self, user_id: int) -> Optional[ParentID]:
+    def _find_existing(self, user_id: int) -> ParentID | None:
         """Find existing parent ID record."""
         return self._session.query(ParentID).get(user_id)
 
     def _upsert_parent_id(
-        self, existing: Optional[ParentID], user_id: int, parent_id: str
+        self, existing: ParentID | None, user_id: int, parent_id: str
     ) -> None:
         """Update existing record or create new one."""
         if existing:

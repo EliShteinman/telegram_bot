@@ -5,26 +5,11 @@ import threading
 from typing import Any
 
 from google.oauth2.credentials import Credentials
-from sqlalchemy import BigInteger, Column, LargeBinary
 from sqlalchemy.exc import SQLAlchemyError
 
-from bot.helpers.sql_helper import BASE, SESSION
+from bot.helpers.sql_helper import SESSION, gDriveCreds
 
 LOGGER = logging.getLogger(__name__)
-
-
-class gDriveCreds(BASE):
-    """
-    מודל לשמירת אישורי Google Drive של משתמשים במסד הנתונים
-    """
-
-    __tablename__ = 'gDrive'
-    chat_id = Column(BigInteger, primary_key=True)
-    credential_string = Column(LargeBinary, nullable=True)
-
-    def __init__(self, chat_id: int):
-        self.chat_id = chat_id
-
 
 # מנעול להבטחת אטומיות פעולות במקרה של ריבוי חוטים
 INSERTION_LOCK = threading.RLock()
