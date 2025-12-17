@@ -6,8 +6,6 @@ Tests for custom Pyrogram filters used in message handlers.
 
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from bot.plugins.filters import CustomFilters
 
 
@@ -51,4 +49,6 @@ class TestCustomFilters:
 
         # Pyrogram filters created with filters.create have specific attributes
         # Just verify it's not a regular function
-        assert not hasattr(CustomFilters.auth_users, '__name__') or 'lambda' in str(CustomFilters.auth_users)
+        assert not hasattr(CustomFilters.auth_users, '__name__') or 'lambda' in str(
+            CustomFilters.auth_users
+        )

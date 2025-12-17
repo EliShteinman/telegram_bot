@@ -4,6 +4,7 @@ Unit tests for CredentialStore.
 These tests verify credential persistence operations with comprehensive
 mocking of the database layer.
 """
+
 from unittest.mock import Mock, patch
 
 import pytest

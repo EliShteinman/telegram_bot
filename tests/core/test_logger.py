@@ -7,8 +7,7 @@ and configures log levels for both console and file outputs.
 
 import logging
 from logging.handlers import RotatingFileHandler
-from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -113,8 +112,11 @@ class TestHandlersConfiguration:
         setup_logging()
 
         root_logger = logging.getLogger()
-        stream_handlers = [h for h in root_logger.handlers if isinstance(h, logging.StreamHandler)
-                          and not isinstance(h, RotatingFileHandler)]
+        stream_handlers = [
+            h
+            for h in root_logger.handlers
+            if isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler)
+        ]
         assert len(stream_handlers) == 1
 
     def test_has_rotating_file_handler(self, clean_logging, mock_settings):
@@ -169,8 +171,11 @@ class TestLogLevels:
         setup_logging()
 
         root_logger = logging.getLogger()
-        stream_handlers = [h for h in root_logger.handlers if isinstance(h, logging.StreamHandler)
-                          and not isinstance(h, RotatingFileHandler)]
+        stream_handlers = [
+            h
+            for h in root_logger.handlers
+            if isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler)
+        ]
         assert stream_handlers[0].level == logging.INFO
 
     def test_console_handler_respects_different_levels(self, clean_logging, monkeypatch, tmp_path):
@@ -186,8 +191,11 @@ class TestLogLevels:
         setup_logging()
 
         root_logger = logging.getLogger()
-        stream_handlers = [h for h in root_logger.handlers if isinstance(h, logging.StreamHandler)
-                          and not isinstance(h, RotatingFileHandler)]
+        stream_handlers = [
+            h
+            for h in root_logger.handlers
+            if isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler)
+        ]
         assert stream_handlers[0].level == logging.WARNING
 
     def test_file_handler_always_debug(self, clean_logging, mock_settings):

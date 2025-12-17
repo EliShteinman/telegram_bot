@@ -10,13 +10,16 @@ import logging
 from collections.abc import Callable
 from mimetypes import guess_type
 from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 from bot.domain.models import UploadResult
 from bot.services.storage.google_drive_client import GoogleDriveClient
+
+if TYPE_CHECKING:
+    from bot.services.auth.credential_store import CredentialStore
 
 LOGGER = logging.getLogger(__name__)
 

@@ -4,6 +4,7 @@ Unit tests for DriveFile domain model.
 These tests verify that DriveFile correctly models Google Drive file metadata
 and enforces all business rules.
 """
+
 from datetime import datetime
 
 import pytest
@@ -17,9 +18,7 @@ class TestDriveFile:
 
     def test_create_valid_file(self):
         """Test creating a valid file with minimal fields."""
-        file = DriveFile(
-            id='1A2B3C4D5E', name='document.pdf', mime_type='application/pdf'
-        )
+        file = DriveFile(id='1A2B3C4D5E', name='document.pdf', mime_type='application/pdf')
 
         assert file.id == '1A2B3C4D5E'
         assert file.name == 'document.pdf'
@@ -64,9 +63,7 @@ class TestDriveFile:
     def test_file_type_categorization(self):
         """Test that file_type property correctly categorizes files."""
         # Folder
-        folder = DriveFile(
-            id='1', name='Folder', mime_type='application/vnd.google-apps.folder'
-        )
+        folder = DriveFile(id='1', name='Folder', mime_type='application/vnd.google-apps.folder')
         assert folder.file_type == 'folder'
 
         # Document
@@ -133,9 +130,7 @@ class TestDriveFile:
 
     def test_serialization(self):
         """Test that DriveFile can be serialized to dict."""
-        file = DriveFile(
-            id='123', name='test.pdf', mime_type='application/pdf', size=1000
-        )
+        file = DriveFile(id='123', name='test.pdf', mime_type='application/pdf', size=1000)
 
         data = file.model_dump()
 

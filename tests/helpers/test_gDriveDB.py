@@ -2,7 +2,6 @@
 Tests for bot/helpers/sql_helper/gDriveDB.py
 """
 
-import pickle
 from unittest.mock import MagicMock, patch
 
 import pytest

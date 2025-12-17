@@ -140,7 +140,9 @@ class DeleteService:
                     f'Permission denied when deleting file {file_id}',
                     extra={'file_id': file_id, 'error_code': 403},
                 )
-                raise PermissionError(f'Insufficient permissions to delete file {file_id}')
+                raise PermissionError(
+                    f'Insufficient permissions to delete file {file_id}'
+                ) from e
             else:
                 LOGGER.error(
                     f'HTTP error during deletion of {file_id}: {e}',

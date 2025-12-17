@@ -4,6 +4,7 @@ Unit tests for IRepository protocol.
 These tests verify that the protocol is correctly defined and that
 implementations can be type-checked against it.
 """
+
 import pytest
 from pydantic import BaseModel
 

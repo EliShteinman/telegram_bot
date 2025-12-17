@@ -4,6 +4,7 @@ import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock
+
 import pytest
 
 # Add the project root to the Python path
@@ -29,23 +30,24 @@ except RuntimeError:
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
 
+
 # --- Cleanup Fixture ---
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope='session', autouse=True)
 def cleanup_artifacts():
     """
     Runs once after ALL tests are finished to clean up files.
     """
     yield  # This waits for tests to finish
 
-    print("\n[Cleanup] Removing temporary files...")
-    if os.path.exists("test.db"):
-        os.remove("test.db")
-        print(" -> Deleted test.db")
+    print('\n[Cleanup] Removing temporary files...')
+    if os.path.exists('test.db'):
+        os.remove('test.db')
+        print(' -> Deleted test.db')
 
-    for file in os.listdir("."):
-        if file.endswith(".session") or file.endswith(".session-journal"):
+    for file in os.listdir('.'):
+        if file.endswith('.session') or file.endswith('.session-journal'):
             os.remove(file)
-            print(f" -> Deleted session file: {file}")
+            print(f' -> Deleted session file: {file}')
 
 
 @pytest.fixture(autouse=True)
@@ -69,6 +71,7 @@ def mock_environment():
 
 
 # --- Standard Fixtures ---
+
 
 @pytest.fixture
 def temp_download_dir():

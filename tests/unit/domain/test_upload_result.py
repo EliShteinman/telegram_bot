@@ -4,6 +4,7 @@ Unit tests for UploadResult domain model.
 These tests verify that UploadResult correctly models upload outcomes
 and enforces business rules about success/failure consistency.
 """
+
 import pytest
 from pydantic import ValidationError
 
@@ -163,7 +164,9 @@ class TestUploadResult:
         """Test that extra fields are not allowed."""
         with pytest.raises(ValidationError):
             UploadResult(
-                success=True, file_id='123', extra_field='not_allowed'  # type: ignore
+                success=True,
+                file_id='123',
+                extra_field='not_allowed',  # type: ignore
             )
 
     def test_common_error_scenarios(self):
