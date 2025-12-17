@@ -214,6 +214,7 @@ class YoutubeDownloader:
             'retries': self._retries,
             'fragment_retries': 10,
             'continuedl': True,
+            'js_runtimes': ['node'],
         }
 
     def _get_format_options(self, audio_only: bool, format_id: str) -> dict:
