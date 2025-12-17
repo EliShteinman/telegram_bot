@@ -7,16 +7,30 @@
 - **Future Proofing:** Design for extension (Open/Closed Principle). Adding a new feature (e.g., new download source) should require creating new files, not rewriting existing ones.
 
 ## 2. Project Structure (Mandatory)
-The codebase must evolve into this structure:
-- `bot/core/`: Infrastructure only.
-    - `config.py`: Pydantic settings (Singleton).
-    - `logger.py`: Centralized logging configuration.
-    - `exceptions.py`: Custom exception hierarchy.
-- `bot/services/`: Isolated business logic.
-    - `auth/`: Authentication logic (Google, etc.).
-    - `downloaders/`: Strategy pattern for downloads (YouTube, Direct, Telegram).
-    - `uploaders/`: Strategy pattern for uploads (Drive, etc.).
-- `bot/interfaces/`: Abstract Base Classes (Protocols) defining contracts between layers.
+The codebase must be organized as follows. Any file outside this structure is considered "Legacy" and must be refactored.
+
+- `bot/`
+    - `main.py` / `__init__.py`: Entry points ONLY.
+    - `config/`: Configuration Logic.
+        - `settings.py`: Pydantic Settings (Environment variables).
+    - `resources/`: Static Data (No Logic).
+        - `i18n/`: Localization files/classes (Messages), organized by domain (e.g., `auth/`, `download/`, `storage/`).
+        - `constants/`: Static values (Regex, Timeouts, API endpoints), organized by domain in separate modules.
+    - `core/`: Application Infrastructure.
+        - `logger.py`: Centralized logging setup.
+        - `exceptions.py`: Custom exception hierarchy.
+        - `utils/`: Generic, stateless utility functions (Validators, Formatters).
+    - `services/`: Business Logic (The "Brain").
+        - `auth/`: Authentication Logic.
+        - `storage/`: Google Drive Logic.
+        - `download/`: Download Strategies.
+    - `interfaces/`: Abstract Contracts (Protocols).
+    - `data/`: Data Access Layer.
+        - `repositories/`: Database interactions.
+        - `models/`: SQLAlchemy tables.
+    - `domain/`: Data Transfer Objects (Pydantic Models).
+    - `controllers/` (Optional): Mediation between Plugins and Services.
+    - `plugins/`: Telegram Event Handlers (Presentation Layer - THIN).
 
 ## 3. Mandatory Testing (Zero Tolerance)
 - **Coverage:** Every new class/function MUST have unit tests.
@@ -24,7 +38,7 @@ The codebase must evolve into this structure:
 - **Pre-Commit:** Tests must pass locally before any commit.
 
 ## 4. Observability & Logging
-- **Centralized Logger:** Do not use `logging.basicConfig` in `__init__`. Use `bot.core.logger`.
+- **Centralized Logger:** Do not use `logging.basicConfig` in `__init__`. Use the logger from `bot/core/logger.py`.
 - **Standards:**
     - `DEBUG`: Internal state, flow, raw data.
     - `INFO`: Business milestones.
@@ -175,7 +189,7 @@ These rules enforce proper OOP design and eliminate procedural anti-patterns:
         # ❌ BAD: Hidden dependencies, untestable
         class UploadService:
             def upload(self, path: str):
-                from bot.core.config import settings  # Hidden dependency
+                from bot.config.settings import settings  # Hidden dependency
                 client = GoogleDriveClient()  # Hard to mock
                 LOGGER.info('Uploading...')  # Global logger
 
@@ -225,3 +239,17 @@ Before committing, verify:
 - **Configuration Architecture:**
     - Configuration must be strongly typed (Pydantic).
     - If configuration grows complex, split it into sub-models (e.g., `AuthConfig`, `DatabaseConfig`) aggregated by a main `Settings` object.
+
+## 11. Error Handling Strategy
+- **Fail Fast, Fail Loud:** Do NOT return `False` or `None` to indicate failure in business logic. Raise a specific Exception.
+- **Custom Hierarchy:** Create domain-specific exceptions in `bot/core/exceptions.py` (e.g., `DriveUploadError`, `UserNotAuthorizedError`) inheriting from a base `BotError`.
+- **No Silent Swallowing:** Never use bare `except:` or `except Exception: pass`.
+    - ❌ BAD: `except Exception: LOGGER.error("Fail")` (Swallows context)
+    - ✅ GOOD: `except SpecificError as e: raise DomainError from e` (Preserves chain)
+- **Catch at the Top:** Only the **Controller/Plugin** layer should catch exceptions to format a user-friendly message. Services should let them bubble up.
+
+## 12. Async & Concurrency Hygiene
+- **No Blocking I/O:** Since this is an async bot (Pyrogram), you MUST NOT use blocking libraries inside async functions.
+    - ❌ BANNED: `requests`, `urllib` (unless wrapped), `time.sleep`, `shutil` (for large files).
+    - ✅ REQUIRED: `httpx`, `aiofiles`, `asyncio.sleep`.
+- **Heavy Operations:** If a blocking operation is unavoidable (e.g., heavy CPU task or legacy blocking I/O), it MUST be wrapped in `asyncio.get_running_loop().run_in_executor`.
