@@ -1,163 +1,51 @@
-"""
-Pytest configuration and fixtures for the test suite
-"""
-
 import asyncio
 import os
 import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock
-
 import pytest
 
 # Add the project root to the Python path
 PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-
-# Set up test environment variables BEFORE any bot imports
+# --- Global Env Vars (Critical for Import) ---
 os.environ['BOT_TOKEN'] = 'test_token'
 os.environ['APP_ID'] = '12345'
 os.environ['API_HASH'] = 'test_hash'
-os.environ['DATABASE_URL'] = 'sqlite:///test.db'
+os.environ['DATABASE_URL'] = 'sqlite:///:memory:'
 os.environ['G_DRIVE_CLIENT_ID'] = 'test_client_id'
 os.environ['G_DRIVE_CLIENT_SECRET'] = 'test_client_secret'
 os.environ['SUDO_USERS'] = '12345 67890'
 os.environ['ENV'] = 'True'
 
-
-# Fix for Python 3.14+ event loop issues with pyrogram
-# Set up event loop BEFORE any imports that might need it
+# --- Fix for Pyrogram import crash (RESTORED) ---
+# Pyrogram requires an event loop immediately upon import.
+# We must create one manually here, even if pytest-asyncio handles tests later.
 try:
-    asyncio.set_event_loop_policy(asyncio.DefaultEventLoopPolicy())
+    loop = asyncio.get_event_loop()
+except RuntimeError:
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-except Exception:
-    pass
 
+# --- Cleanup Fixture ---
+@pytest.fixture(scope="session", autouse=True)
+def cleanup_artifacts():
+    """
+    Runs once after ALL tests are finished to clean up files.
+    """
+    yield  # This waits for tests to finish
 
-@pytest.fixture
-def temp_download_dir():
-    """Create a temporary directory for downloads"""
-    with tempfile.TemporaryDirectory() as tmpdir:
-        yield tmpdir
+    print("\n[Cleanup] Removing temporary files...")
+    if os.path.exists("test.db"):
+        os.remove("test.db")
+        print(" -> Deleted test.db")
 
-
-@pytest.fixture
-def mock_pyrogram_client():
-    """Mock Pyrogram client for testing"""
-    client = MagicMock()
-    client.send_message = MagicMock()
-    client.edit_message_text = MagicMock()
-    client.answer_callback_query = MagicMock()
-    return client
-
-
-@pytest.fixture
-def mock_message():
-    """Mock Pyrogram message object"""
-    message = MagicMock()
-    message.chat.id = 12345
-    message.from_user.id = 12345
-    message.from_user.first_name = 'Test User'
-    message.text = '/test'
-    message.reply = MagicMock()
-    message.edit = MagicMock()
-    message.delete = MagicMock()
-    return message
-
-
-@pytest.fixture
-def mock_callback_query():
-    """Mock Pyrogram callback query object"""
-    query = MagicMock()
-    query.message.chat.id = 12345
-    query.from_user.id = 12345
-    query.data = 'test_data'
-    query.answer = MagicMock()
-    query.edit_message_text = MagicMock()
-    return query
-
-
-@pytest.fixture
-def mock_db_session():
-    """Mock database session"""
-    session = MagicMock()
-    session.query = MagicMock()
-    session.add = MagicMock()
-    session.commit = MagicMock()
-    session.rollback = MagicMock()
-    session.close = MagicMock()
-    return session
-
-
-@pytest.fixture
-def mock_gdrive_service():
-    """Mock Google Drive service"""
-    service = MagicMock()
-    service.files = MagicMock()
-
-    # Mock files().create() for uploads
-    create_mock = MagicMock()
-    create_mock.execute.return_value = {
-        'id': 'test_file_id',
-        'name': 'test_file.txt',
-        'mimeType': 'text/plain',
-        'webViewLink': 'https://drive.google.com/file/d/test_file_id/view',
-    }
-    service.files().create.return_value = create_mock
-
-    # Mock files().get() for retrieving file info
-    get_mock = MagicMock()
-    get_mock.execute.return_value = {
-        'id': 'test_file_id',
-        'name': 'test_file.txt',
-        'mimeType': 'text/plain',
-    }
-    service.files().get.return_value = get_mock
-
-    # Mock files().delete() for deletion
-    delete_mock = MagicMock()
-    delete_mock.execute.return_value = {}
-    service.files().delete.return_value = delete_mock
-
-    return service
-
-
-@pytest.fixture
-def sample_file(temp_download_dir):
-    """Create a sample file for testing"""
-    file_path = Path(temp_download_dir) / 'test_file.txt'
-    file_path.write_text('This is a test file for testing purposes.')
-    return str(file_path)
-
-
-@pytest.fixture
-def mock_youtube_info():
-    """Mock YouTube video info for yt-dlp"""
-    return {
-        'id': 'test_video_id',
-        'title': 'Test Video Title',
-        'formats': [
-            {
-                'format_id': '18',
-                'ext': 'mp4',
-                'format': '360p',
-                'filesize': 1024 * 1024,  # 1MB
-                'resolution': '640x360',
-            },
-            {
-                'format_id': '22',
-                'ext': 'mp4',
-                'format': '720p',
-                'filesize': 5 * 1024 * 1024,  # 5MB
-                'resolution': '1280x720',
-            },
-        ],
-        'duration': 120,
-        'webpage_url': 'https://www.youtube.com/watch?v=test_video_id',
-    }
+    for file in os.listdir("."):
+        if file.endswith(".session") or file.endswith(".session-journal"):
+            os.remove(file)
+            print(f" -> Deleted session file: {file}")
 
 
 @pytest.fixture(autouse=True)
@@ -173,27 +61,117 @@ def mock_environment():
         'SUDO_USERS': '12345 67890',
         'ENV': 'True',
     }
-
-    # Save original environment
     original_env = dict(os.environ)
-
-    # Set test environment
     os.environ.update(env_vars)
-
     yield
-
-    # Restore original environment
     os.environ.clear()
     os.environ.update(original_env)
 
 
+# --- Standard Fixtures ---
+
+@pytest.fixture
+def temp_download_dir():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        yield tmpdir
+
+
+@pytest.fixture
+def mock_pyrogram_client():
+    client = MagicMock()
+    client.send_message = MagicMock()
+    client.edit_message_text = MagicMock()
+    client.answer_callback_query = MagicMock()
+    return client
+
+
+@pytest.fixture
+def mock_message():
+    message = MagicMock()
+    message.chat.id = 12345
+    message.from_user.id = 12345
+    message.from_user.first_name = 'Test User'
+    message.text = '/test'
+    message.reply = MagicMock()
+    message.edit = MagicMock()
+    message.delete = MagicMock()
+    return message
+
+
+@pytest.fixture
+def mock_callback_query():
+    query = MagicMock()
+    query.message.chat.id = 12345
+    query.from_user.id = 12345
+    query.data = 'test_data'
+    query.answer = MagicMock()
+    query.edit_message_text = MagicMock()
+    return query
+
+
+@pytest.fixture
+def mock_db_session():
+    session = MagicMock()
+    session.query = MagicMock()
+    session.add = MagicMock()
+    session.commit = MagicMock()
+    session.rollback = MagicMock()
+    session.close = MagicMock()
+    return session
+
+
+@pytest.fixture
+def mock_gdrive_service():
+    service = MagicMock()
+    service.files = MagicMock()
+
+    create_mock = MagicMock()
+    create_mock.execute.return_value = {
+        'id': 'test_file_id',
+        'name': 'test_file.txt',
+        'mimeType': 'text/plain',
+        'webViewLink': 'https://drive.google.com/file/d/test_file_id/view',
+    }
+    service.files().create.return_value = create_mock
+
+    get_mock = MagicMock()
+    get_mock.execute.return_value = {
+        'id': 'test_file_id',
+        'name': 'test_file.txt',
+        'mimeType': 'text/plain',
+    }
+    service.files().get.return_value = get_mock
+
+    delete_mock = MagicMock()
+    delete_mock.execute.return_value = {}
+    service.files().delete.return_value = delete_mock
+
+    return service
+
+
+@pytest.fixture
+def sample_file(temp_download_dir):
+    file_path = Path(temp_download_dir) / 'test_file.txt'
+    file_path.write_text('This is a test file for testing purposes.')
+    return str(file_path)
+
+
+@pytest.fixture
+def mock_youtube_info():
+    return {
+        'id': 'test_video_id',
+        'title': 'Test Video Title',
+        'formats': [],
+        'duration': 120,
+        'webpage_url': 'https://www.youtube.com/watch?v=test_video_id',
+    }
+
+
 @pytest.fixture
 def authorized_user_id():
-    """ID of an authorized user for testing"""
     return 12345
 
 
 @pytest.fixture
 def unauthorized_user_id():
-    """ID of an unauthorized user for testing"""
     return 99999
