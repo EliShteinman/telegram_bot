@@ -6,10 +6,10 @@ from pyrogram import Client, filters
 from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.core.validators import extract_id_from_gdrive_url
-from bot.helpers.sql_helper import SESSION
+# SESSION import removed - using factory function for CredentialStore
 from bot.plugins.filters import CustomFilters
 from bot.repositories import ParentFolderRepository
-from bot.services.auth.credential_store import CredentialStore
+from bot.services.auth import create_credential_store
 from bot.services.storage.google_drive_client import GoogleDriveClient
 
 LOGGER = logging.getLogger(__name__)
@@ -104,7 +104,7 @@ async def _execute_set_parent(user_id: int, link: str, parent_repo: ParentFolder
 
 async def _check_if_folder(user_id: int, file_id: str) -> bool:
     """Check if the file ID is a folder."""
-    credential_store = CredentialStore()
+    credential_store = create_credential_store()
     credentials = await credential_store.get(user_id)
 
     if credentials is None:

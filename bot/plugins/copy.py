@@ -5,10 +5,10 @@ from pyrogram import Client, filters
 from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.core.validators import extract_id_from_gdrive_url, is_gdrive_link
-from bot.helpers.sql_helper import SESSION
+# SESSION import removed - using factory function for CredentialStore
 from bot.plugins.filters import CustomFilters
 from bot.repositories.parent_folder_repository import ParentFolderRepository
-from bot.services.auth.credential_store import CredentialStore
+from bot.services.auth import create_credential_store
 from bot.services.storage.clone_service import CloneService
 
 LOGGER = logging.getLogger(__name__)
@@ -75,7 +75,7 @@ async def _perform_clone_operation(user_id: int, link: str, message) -> None:
 
 async def _execute_clone(user_id: int, link: str) -> str:
     """Execute clone using modern services."""
-    credential_store = CredentialStore()
+    credential_store = create_credential_store()
     clone_service = await CloneService.create_for_user(user_id, credential_store)
 
     if clone_service is None:
