@@ -302,7 +302,11 @@ class YoutubeDownloader:
         extension = 'mp3' if audio_only else 'mp4'
         expected_path = os.path.join(self._download_dir, f'{title}.{extension}')
 
-        return self._find_matching_file(expected_path)
+        file_path = self._find_matching_file(expected_path)
+        if not file_path:
+            file_path = self._find_newest_file()
+
+        return file_path
 
     def _find_matching_file(self, expected_path: str) -> str | None:
         """Find file matching expected path pattern."""
