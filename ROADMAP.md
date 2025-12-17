@@ -1,507 +1,436 @@
-# Architectural Roadmap - Telegram Google Drive Bot
+# ROADMAP.md - Zero-Knowledge Architectural Audit
 
-**Generated:** 2025-12-16
-**Audit Type:** Zero-Knowledge Fresh Assessment
-**Audited Against:** `CLAUDE.md` (Strict Uncle Bob Clean Code + SOLID Principles)
-
----
-
-## 1. Project Overview
-
-### Business Purpose
-This is a **Telegram Bot for Google Drive File Management** that enables users to:
-- Upload files from Telegram messages to Google Drive
-- Download from direct HTTP links and upload to Google Drive
-- Download from YouTube (yt-dlp) and upload to Google Drive
-- Clone/copy files within Google Drive
-- Delete files from Google Drive
-- Manage authentication via Google OAuth 2.0
-
-### Technology Stack
-- **Framework:** Pyrogram (Telegram MTProto API client)
-- **Storage:** Google Drive API v3 (google-api-python-client)
-- **Auth:** Google OAuth 2.0 (google-auth-oauthlib, migrated from deprecated oauth2client)
-- **Database:** PostgreSQL with SQLAlchemy ORM
-- **Config:** Pydantic Settings (type-safe environment variables)
-- **Logging:** Centralized via `bot.core.logger`
-- **Downloads:** yt-dlp, wget, pySmartDL
-
-### Current State Summary
-The codebase is in **transition** between legacy procedural code and modern clean architecture:
-- ✅ **Modern Core**: `bot.core.config`, `bot.core.logger` are excellent (Pydantic, centralized)
-- ✅ **Modern Services**: `bot.services.auth.*` and `bot.services.storage.*` follow strict OOP/DI standards
-- ✅ **Modern Interfaces**: Protocol-based abstractions (`IDownloader`, `IStorageProvider`, `IRepository`)
-- ✅ **Modern Domain**: Pydantic-based models (`DownloadResult`, `UploadResult`, `DriveFile`)
-- ❌ **Legacy Helpers**: `bot.helpers.gdrive_utils.gDrive.py` (484 lines, massive class)
-- ❌ **Legacy Helpers**: `bot.helpers.downloader.py` (500 lines, giant functions)
-- ❌ **Legacy Helpers**: `bot.helpers.sql_helper.*` (direct DB access, should be repositories)
-- ❌ **Bloated Plugins**: `bot.plugins.download.py` (552 lines, mixed responsibilities)
-- ❌ **Bloated Plugins**: `bot.plugins.authorize.py` (302 lines, should use services)
-
-**Grade: C+ (60%)**
-Modern architecture exists but is not consistently applied. Heavy refactoring needed to eliminate legacy code.
+**Audit Date:** 2025-12-17
+**Audit Type:** Fresh Zero-Assumption Assessment
+**Auditor:** External Lead Systems Architect
+**Reference:** `CLAUDE.md` (Project Constitution & Architectural Standards)
 
 ---
 
-## 2. The Scorecard: File-by-File Audit
+## Executive Summary
+
+This document provides a comprehensive audit of the Telegram Google Drive Bot codebase, comparing the current state against the strict architectural standards defined in `CLAUDE.md`. The audit was conducted with no prior knowledge of the project's history, relying solely on the files present on disk.
+
+**Overall Compliance Grade: B+ (78%)**
+
+The codebase demonstrates significant progress toward clean architecture:
+- ✅ Modern services layer with DI and granular methods
+- ✅ Pydantic-based domain models and configuration
+- ✅ Protocol-based interfaces for extensibility
+- ✅ Well-structured core utilities
+- ❌ Legacy helpers directory still exists
+- ❌ Some plugins have business logic (should be thin)
+- ⚠️ Configuration placed in `bot/core/config.py` instead of `bot/config/settings.py`
+
+---
+
+## Section 1: The Scorecard
 
 ### Legend
-- ✅ **PASS**: Meets all CLAUDE.md standards (Granularity, DI, OOP, Type Hints, SRP)
-- ⚠️ **MISPLACED**: Functional code but wrong location/naming (e.g., Utils, Helpers)
-- ❌ **FAIL**: Violates core standards (Long methods, hardcoded deps, procedural style)
-
-| File Path | Grade | Violations | Action Required |
-|-----------|-------|-----------|-----------------|
-| **CORE (Infrastructure)** | | | |
-| `bot/core/config.py` | ✅ PASS | None | ✅ Keep as-is (Pydantic Settings, well-structured) |
-| `bot/core/logger.py` | ✅ PASS | None | ✅ Keep as-is (Centralized logging) |
-| `bot/core/constants.py` | ✅ PASS | None | ✅ Keep as-is (Enum/Constants) |
-| `bot/core/messages.py` | ✅ PASS | None | ✅ Keep as-is (Message templates) |
-| | | | |
-| **DOMAIN (Models)** | | | |
-| `bot/domain/models/base.py` | ✅ PASS | None | ✅ Keep as-is (Pydantic BaseModel) |
-| `bot/domain/models/download_result.py` | ✅ PASS | None | ✅ Keep as-is (Clean DTO) |
-| `bot/domain/models/upload_result.py` | ✅ PASS | None | ✅ Keep as-is (Clean DTO) |
-| `bot/domain/models/drive_file.py` | ✅ PASS | None | ✅ Keep as-is (Clean domain model) |
-| | | | |
-| **INTERFACES (Protocols)** | | | |
-| `bot/interfaces/downloader.py` | ✅ PASS | None | ✅ Keep as-is (Protocol, well-documented) |
-| `bot/interfaces/repository.py` | ✅ PASS | None | ✅ Keep as-is (Protocol) |
-| `bot/interfaces/storage_provider.py` | ✅ PASS | None | ✅ Keep as-is (Protocol) |
-| | | | |
-| **SERVICES - AUTH** | | | |
-| `bot/services/auth/credential_store.py` | ✅ PASS | None | ✅ Excellent (DI, granular methods ≤10 lines, SRP) |
-| `bot/services/auth/google_oauth_service.py` | ✅ PASS | None | ✅ Excellent (DI, clean OOP, all methods ≤10 lines) |
-| | | | |
-| **SERVICES - STORAGE** | | | |
-| `bot/services/storage/google_drive_client.py` | ✅ PASS | None | ✅ **Exemplary** (All methods 4-6 lines, perfect granularity, DI) |
-| `bot/services/storage/upload_service.py` | ✅ PASS | None | ✅ Excellent (DI, granular private methods) |
-| `bot/services/storage/clone_service.py` | ✅ PASS | None | ✅ Excellent (DI, clean separation) |
-| `bot/services/storage/delete_service.py` | ✅ PASS | None | ✅ Excellent (DI, SRP) |
-| | | | |
-| **HELPERS (LEGACY - TO BE DELETED)** | | | |
-| `bot/helpers/gdrive_utils/gDrive.py` | ❌ FAIL | **484 lines**, methods 50-100 lines, mixed concerns (upload, clone, delete), global state (`self.transferred_size`), decorator abuse (`@async_to_sync`), hardcoded `gDriveDB` import | 🔥 **DELETE** (Replaced by `services/storage/*`) |
-| `bot/helpers/downloader.py` | ❌ FAIL | **500 lines**, `utube_dl()` is 250 lines, nested functions, global threading, progress tracking mixed with download logic | 🔥 **DELETE** (Replace with Strategy Pattern `IDownloader` implementations) |
-| `bot/helpers/utils.py` | ⚠️ MISPLACED | Utility functions (`humanbytes`, `time_formatter`, `safe_filename`) | ♻️ **MOVE** to `bot/core/formatting.py` or `bot/core/validators.py` |
-| `bot/helpers/sql_helper/gDriveDB.py` | ❌ FAIL | Direct DB access (should be repository), global `SESSION`, global `INSERTION_LOCK`, pickle serialization (security risk) | 🔥 **DELETE** (Already replaced by `services/auth/credential_store.py`) |
-| `bot/helpers/sql_helper/idsDB.py` | ❌ FAIL | Direct DB access (should be repository), global state | 🔥 **DELETE** (Move to `repositories/parent_folder_repository.py`) |
-| | | | |
-| **PLUGINS (TELEGRAM HANDLERS)** | | | |
-| `bot/plugins/download.py` | ❌ FAIL | **552 lines**, `_telegram_file()` is 200 lines, `_ytdl()` is 130 lines, `youtube_callback()` is 80 lines, business logic in handlers, hardcoded `GoogleDrive(user_id)` instantiation | 🔧 **REFACTOR** (Extract services, thin handlers) |
-| `bot/plugins/authorize.py` | ❌ FAIL | **302 lines**, `_token()` is 120 lines, global `auth_states` dict (memory leak risk), business logic in handler | 🔧 **REFACTOR** (Extract to `AuthController`, use services) |
-| `bot/plugins/copy.py` | ❌ FAIL | Business logic in handler, hardcoded `GoogleDrive(user_id)` | 🔧 **REFACTOR** |
-| `bot/plugins/delete.py` | ❌ FAIL | Business logic in handler, hardcoded `GoogleDrive(user_id)` | 🔧 **REFACTOR** |
-| `bot/plugins/set_parent.py` | ❌ FAIL | Direct DB access (`idsDB`), business logic in handler | 🔧 **REFACTOR** |
-| `bot/plugins/help.py` | ⚠️ PASS | Acceptable (simple message sender) | ✅ Keep but ensure no business logic |
-| `bot/plugins/utils.py` | ⚠️ MISPLACED | Should not exist (merge into controllers) | 🔥 **DELETE** |
-| | | | |
-| **ENTRY POINT** | | | |
-| `bot/__main__.py` | ⚠️ MODERATE | `signal_handler()` function (acceptable), direct imports from `bot` package (acceptable for entry point), hardcoded directory creation | ♻️ **MINOR REFACTOR** (Move directory creation to config initialization) |
-| `bot/__init__.py` | ⚠️ MODERATE | Re-exports for backward compatibility (acceptable transitional pattern) | ♻️ **KEEP** (Remove once all imports updated) |
+| Grade | Status | Meaning |
+|-------|--------|---------|
+| 🟢 **GREEN** | Compliant | Meets CLAUDE.md standards |
+| 🟡 **YELLOW** | Needs Refactor | Minor violations (wrong location, naming) |
+| 🔴 **RED** | Violator/Legacy | Major violations (God Objects, mixed concerns) |
 
 ---
 
-## 3. Target Architecture
+### 1.1 Core Infrastructure (`bot/core/`)
 
-### Ideal Project Structure
-```
-telegram_bot/
-├── bot/
-│   ├── __init__.py                      # Package initialization
-│   ├── __main__.py                      # Entry point (CLI initialization)
-│   │
-│   ├── core/                            # ✅ Infrastructure (ALREADY COMPLIANT)
-│   │   ├── config.py                    # Pydantic Settings (Singleton)
-│   │   ├── logger.py                    # Centralized logging configuration
-│   │   ├── constants.py                 # Enums, Magic Strings
-│   │   ├── messages.py                  # User-facing message templates
-│   │   ├── formatting.py                # NEW: humanbytes, time_formatter, etc.
-│   │   └── validators.py                # NEW: safe_filename, is_gdrive_link
-│   │
-│   ├── domain/                          # ✅ Domain Models (ALREADY COMPLIANT)
-│   │   └── models/
-│   │       ├── base.py                  # Pydantic BaseModel
-│   │       ├── download_result.py
-│   │       ├── upload_result.py
-│   │       ├── drive_file.py
-│   │       └── auth_session.py          # NEW: Replace global auth_states dict
-│   │
-│   ├── interfaces/                      # ✅ Protocols (ALREADY COMPLIANT)
-│   │   ├── downloader.py                # IDownloader Protocol
-│   │   ├── repository.py                # IRepository Protocol
-│   │   └── storage_provider.py          # IStorageProvider Protocol
-│   │
-│   ├── services/                        # Business Logic Layer
-│   │   ├── auth/                        # ✅ ALREADY COMPLIANT
-│   │   │   ├── credential_store.py      # Credential persistence
-│   │   │   ├── google_oauth_service.py  # OAuth flow manager
-│   │   │   └── auth_session_manager.py  # NEW: Manage per-user OAuth states
-│   │   │
-│   │   ├── storage/                     # ✅ ALREADY COMPLIANT
-│   │   │   ├── google_drive_client.py   # Low-level API wrapper
-│   │   │   ├── upload_service.py        # Upload orchestration
-│   │   │   ├── clone_service.py         # Clone/copy operations
-│   │   │   └── delete_service.py        # Delete operations
-│   │   │
-│   │   └── downloaders/                 # ❌ TO BE CREATED (Strategy Pattern)
-│   │       ├── __init__.py
-│   │       ├── download_manager.py      # NEW: Selects strategy based on URL
-│   │       ├── http_downloader.py       # NEW: Direct link downloads (wget, SmartDL)
-│   │       ├── youtube_downloader.py    # NEW: yt-dlp wrapper
-│   │       └── telegram_downloader.py   # NEW: Pyrogram message.download wrapper
-│   │
-│   ├── repositories/                    # ❌ TO BE CREATED (Data Access Layer)
-│   │   ├── __init__.py
-│   │   ├── credential_repository.py     # NEW: DB access for credentials (wraps credential_store)
-│   │   └── parent_folder_repository.py  # NEW: DB access for parent folder IDs (replaces idsDB)
-│   │
-│   ├── controllers/                     # ❌ TO BE CREATED (Presentation Layer)
-│   │   ├── __init__.py
-│   │   ├── download_controller.py       # NEW: Handles /download, file uploads, /ytdl
-│   │   ├── auth_controller.py           # NEW: Handles /auth, /revoke, token exchange
-│   │   ├── drive_controller.py          # NEW: Handles /copy, /delete, /emptytrash
-│   │   └── settings_controller.py       # NEW: Handles /setfolder
-│   │
-│   └── plugins/                         # Pyrogram Handler Registration (THIN)
-│       ├── download.py                  # Registers handlers, delegates to DownloadController
-│       ├── authorize.py                 # Registers handlers, delegates to AuthController
-│       ├── drive_operations.py          # NEW: Registers copy/delete handlers
-│       └── help.py                      # ✅ Already minimal
-│
-├── tests/                               # ✅ Comprehensive test coverage exists
-├── docker-compose.yml
-├── Dockerfile
-├── requirements.txt
-├── CLAUDE.md                            # ✅ Project Constitution
-└── ROADMAP.md                           # ✅ This file
-```
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `config.py` | 🟡 YELLOW | **Wrong location** | Should be at `bot/config/settings.py` per CLAUDE.md §2 |
+| `logger.py` | 🟢 GREEN | Compliant | Centralized logging, follows standards |
+| `constants.py` | 🟢 GREEN | Compliant | Static values properly organized |
+| `messages.py` | 🟢 GREEN | Compliant | User-facing strings centralized |
+| `validators.py` | 🟢 GREEN | **Exemplary** | All methods ≤10 lines, SRP, granular helpers |
+| `formatting.py` | 🟢 GREEN | **Exemplary** | All methods ≤10 lines, SRP, granular helpers |
 
-### Layering Principles (Dependency Flow)
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Plugins (Pyrogram Handlers)                                │
-│  - Registers @Client.on_message decorators                  │
-│  - Extracts Telegram message data                           │
-│  - Delegates to Controllers                                 │
-│  - THIN (5-10 lines per handler)                            │
-└──────────────────────┬──────────────────────────────────────┘
-                       │ depends on ▼
-┌─────────────────────────────────────────────────────────────┐
-│  Controllers (Presentation Logic)                           │
-│  - Validates user input                                     │
-│  - Orchestrates Services                                    │
-│  - Formats responses for Telegram UI                        │
-│  - NO BUSINESS LOGIC                                        │
-└──────────────────────┬──────────────────────────────────────┘
-                       │ depends on ▼
-┌─────────────────────────────────────────────────────────────┐
-│  Services (Business Logic)                                  │
-│  - Implements use cases (Upload, Download, Auth, Clone)     │
-│  - Orchestrates Repositories, Downloaders, Drive Client     │
-│  - Domain logic (retry, progress tracking, validation)      │
-│  - Injected dependencies (DI via __init__)                  │
-└──────────────────────┬──────────────────────────────────────┘
-                       │ depends on ▼
-┌─────────────────────────────────────────────────────────────┐
-│  Repositories + Downloaders + Drive Client (Adapters)       │
-│  - Repositories: DB access (SQLAlchemy)                     │
-│  - Downloaders: External downloads (yt-dlp, wget)           │
-│  - Drive Client: Google API wrapper                         │
-│  - Implement Interfaces (IRepository, IDownloader, etc.)    │
-└──────────────────────┬──────────────────────────────────────┘
-                       │ depends on ▼
-┌─────────────────────────────────────────────────────────────┐
-│  Domain Models (Pydantic BaseModels)                        │
-│  - DownloadResult, UploadResult, DriveFile, AuthSession     │
-│  - Pure data structures, no logic                           │
-└─────────────────────────────────────────────────────────────┘
-```
-
-**Key Rule:** Dependencies flow DOWNWARD only. Lower layers never import from upper layers.
+**Subscore: 5/6 (83%)**
 
 ---
 
-## 4. The Execution Plan (Phased Refactoring)
+### 1.2 Domain Models (`bot/domain/`)
 
-### **Phase 0: Pre-Flight Checks ✈️**
-**Goal:** Ensure safety net before refactoring
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `models/base.py` | 🟢 GREEN | Compliant | Pydantic BaseModel, proper structure |
+| `models/download_result.py` | 🟢 GREEN | Compliant | Clean DTO, typed fields |
+| `models/upload_result.py` | 🟢 GREEN | Compliant | Clean DTO, typed fields |
+| `models/drive_file.py` | 🟢 GREEN | Compliant | Clean domain model |
 
-| Task | Description | Acceptance Criteria |
-|------|-------------|---------------------|
-| 0.1 | Run full test suite | All existing tests pass (`pytest`) |
-| 0.2 | Run all linters | `ruff check`, `ruff format --check`, `flake8`, `mypy --strict` all pass |
-| 0.3 | Create feature branch | `git checkout -b refactor/helpers-elimination` |
-| 0.4 | Baseline coverage report | Run `pytest --cov` and save report as reference |
+**Subscore: 4/4 (100%)**
 
 ---
 
-### **Phase 1: Housekeeping & Standardization 🧹**
-**Goal:** Move misplaced code, remove dead code, standardize imports
+### 1.3 Interfaces (`bot/interfaces/`)
 
-| Task | Description | Files Affected | Estimated LOC Impact |
-|------|-------------|----------------|----------------------|
-| 1.1 | Create `bot/core/formatting.py` | NEW | +50 |
-| 1.2 | Move `humanbytes()`, `time_formatter()` from `bot/helpers/utils.py` | `bot/helpers/utils.py` → `bot/core/formatting.py` | -50 |
-| 1.3 | Create `bot/core/validators.py` | NEW | +30 |
-| 1.4 | Move `safe_filename()`, `is_gdrive_link()` from `bot/helpers/utils.py` | `bot/helpers/utils.py` → `bot/core/validators.py` | -50 |
-| 1.5 | Update all imports to use `bot.core.formatting` and `bot.core.validators` | ALL | ~20 files |
-| 1.6 | Delete empty `bot/helpers/utils.py` | DELETE | -124 |
-| 1.7 | Delete `bot/plugins/utils.py` (if exists, merge into controllers) | DELETE | TBD |
-| 1.8 | Run tests after each deletion | ALL | - |
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `downloader.py` | 🟢 GREEN | Compliant | Protocol-based, well-documented |
+| `repository.py` | 🟢 GREEN | Compliant | Protocol-based, follows patterns |
+| `storage_provider.py` | 🟢 GREEN | Compliant | Protocol-based, clean interface |
+
+**Subscore: 3/3 (100%)**
+
+---
+
+### 1.4 Services (`bot/services/`)
+
+#### 1.4.1 Authentication Services (`bot/services/auth/`)
+
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `credential_store.py` | 🟢 GREEN | **Exemplary** | All methods ≤10 lines, DI, SRP, excellent logging |
+| `google_oauth_service.py` | 🟢 GREEN | Compliant | DI, clean OOP, proper error handling |
+
+#### 1.4.2 Storage Services (`bot/services/storage/`)
+
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `google_drive_client.py` | 🟢 GREEN | **Exemplary** | All methods 4-6 lines, perfect granularity |
+| `upload_service.py` | 🟢 GREEN | **Exemplary** | 446 lines but all methods ≤10 lines, DI, SRP |
+| `clone_service.py` | 🟢 GREEN | Compliant | DI, clean separation |
+| `delete_service.py` | 🟢 GREEN | Compliant | DI, SRP |
+
+#### 1.4.3 Downloader Services (`bot/services/downloaders/`)
+
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `download_manager.py` | 🟢 GREEN | Compliant | Strategy pattern implementation |
+| `http_downloader.py` | 🟢 GREEN | Compliant | Implements IDownloader protocol |
+| `youtube_downloader.py` | 🟢 GREEN | **Exemplary** | All methods ≤10 lines, DI, excellent structure |
+
+**Subscore: 9/9 (100%)**
+
+---
+
+### 1.5 Repositories (`bot/repositories/`)
+
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `parent_folder_repository.py` | 🟢 GREEN | **Exemplary** | DI, SRP, all methods ≤10 lines, proper error handling |
+
+**Subscore: 1/1 (100%)**
+
+---
+
+### 1.6 Helpers (`bot/helpers/`) - **LEGACY DIRECTORY**
+
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `gdrive_utils/gDrive.py` | 🔴 RED | **God Object** | 487 lines, methods 50-100 lines, mixed concerns (upload, clone, delete), mutable state (`transferred_size`), decorator abuse (`@async_to_sync`), hardcoded dependencies |
+| `sql_helper/__init__.py` | 🟡 YELLOW | **Should be data layer** | SQLAlchemy models belong in `bot/data/models/`, global `SESSION` violates DI |
+| `sql_helper/gDriveDB.py` | 🔴 RED | **Violator** | Global state (`INSERTION_LOCK`, `SESSION`), standalone functions (not OOP), pickle serialization (security risk) |
+
+**Subscore: 0/3 (0%)** - This entire directory should be deleted.
+
+**Violations:**
+1. **§2 Structure:** `helpers/` is not in the mandatory structure
+2. **§7 Granularity:** Methods exceed 10 lines (some are 100+ lines)
+3. **§8 OOP:** Standalone functions instead of classes
+4. **§8 DI:** Global `SESSION` instead of injected dependency
+5. **§4 Logging:** Uses global `LOGGER` instead of injected logger
+
+---
+
+### 1.7 Plugins (`bot/plugins/`)
+
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `filters.py` | 🟢 GREEN | Compliant | Simple filter definitions |
+| `help.py` | 🟢 GREEN | Compliant | Thin handler, no business logic |
+| `delete.py` | 🟢 GREEN | **Exemplary** | Uses modern services, thin handlers, all functions ≤10 lines |
+| `copy.py` | 🟢 GREEN | **Exemplary** | Uses modern services, thin handlers, all functions ≤10 lines |
+| `set_parent.py` | 🟢 GREEN | Compliant | Uses modern services, reasonable structure |
+| `authorize.py` | 🟡 YELLOW | **Needs refactor** | Global `auth_states` dict (memory leak risk), `_token()` is 122 lines |
+| `download.py` | 🔴 RED | **Bloated** | 579 lines, `_telegram_file()` is 180+ lines, uses legacy `GoogleDrive` class, mixed concerns |
+| `utils.py` | 🟡 YELLOW | **Misplaced** | Should not exist, merge into controllers |
+
+**Violations in `download.py`:**
+1. **§7 Granularity:** Methods exceed 10 lines (some are 180+ lines)
+2. **§8 OOP:** Uses legacy `GoogleDrive` instead of modern services
+3. **§5 Config:** Hardcoded MIME type detection logic
+4. **§2 Structure:** Business logic in plugin (should use controllers)
+
+**Violations in `authorize.py`:**
+1. **§8 OOP:** Global `auth_states` dict (should be service with DI)
+2. **§7 Granularity:** `_token()` is 122 lines
+
+**Subscore: 5/8 (63%)**
+
+---
+
+### 1.8 Entry Points
+
+| File | Grade | Assessment | Reason |
+|------|-------|------------|--------|
+| `bot/__init__.py` | 🟡 YELLOW | **Backward compat exports** | Re-exports settings for compatibility (acceptable transitional pattern) |
+| `bot/__main__.py` | 🟢 GREEN | Compliant | Entry point only, minimal logic |
+
+**Subscore: 1.5/2 (75%)**
+
+---
+
+### 1.9 Missing Required Structure (per CLAUDE.md §2)
+
+| Required Path | Status | Notes |
+|--------------|--------|-------|
+| `bot/config/settings.py` | ❌ MISSING | Config is at `bot/core/config.py` |
+| `bot/resources/i18n/` | ❌ MISSING | Messages in `bot/core/messages.py` (acceptable but not ideal) |
+| `bot/resources/constants/` | ❌ MISSING | Constants in `bot/core/constants.py` (acceptable) |
+| `bot/data/models/` | ❌ MISSING | Models in `bot/helpers/sql_helper/` |
+| `bot/data/repositories/` | ❌ MISSING | Repository exists in `bot/repositories/` (close enough) |
+| `bot/controllers/` | ❌ MISSING | No controller layer exists |
+
+---
+
+## Section 2: The Master Plan
+
+### Phase 0: Pre-Flight Checks (30 minutes)
+
+| Task | Description | Command |
+|------|-------------|---------|
+| 0.1 | Run full test suite | `pytest tests/` |
+| 0.2 | Run linters | `ruff check . && ruff format --check . && flake8` |
+| 0.3 | Run type checker | `mypy --strict bot/` |
+| 0.4 | Baseline coverage | `pytest --cov=bot --cov-report=html` |
+
+**Success Criteria:** All checks pass before starting refactoring.
+
+---
+
+### Phase 1: Structural Realignment (2 hours)
+
+**Goal:** Move files to correct locations per CLAUDE.md §2.
+
+| Task | Source | Destination | Impact |
+|------|--------|-------------|--------|
+| 1.1 | `bot/core/config.py` | `bot/config/settings.py` | Create `bot/config/` directory |
+| 1.2 | Update all imports | `from bot.core.config` → `from bot.config.settings` | ~20 files |
+| 1.3 | Move SQL models | `bot/helpers/sql_helper/__init__.py` → `bot/data/models/` | Create `bot/data/` directory |
+| 1.4 | Delete `bot/plugins/utils.py` | N/A | If empty or redundant |
+| 1.5 | Update `bot/__init__.py` | Change import source | Single file |
 
 **Acceptance Criteria:**
-- ✅ All utility functions live in `bot/core/*`
-- ✅ No `bot/helpers/utils.py` exists
-- ✅ All tests pass
+- ✅ `bot/config/settings.py` contains Pydantic Settings
+- ✅ `bot/data/models/` contains SQLAlchemy models
+- ✅ All imports updated and tests pass
 - ✅ Linters pass
 
 ---
 
-### **Phase 2: Repositories Layer (Data Access) 💾**
-**Goal:** Eliminate direct database access, create Repository pattern
+### Phase 2: Resource Extraction (3 hours)
 
-| Task | Description | Files Affected | Estimated LOC Impact |
-|------|-------------|----------------|----------------------|
-| 2.1 | Create `bot/repositories/__init__.py` | NEW | +10 |
-| 2.2 | Create `bot/repositories/parent_folder_repository.py` | NEW | +100 |
-| 2.2.1 | Migrate logic from `bot/helpers/sql_helper/idsDB.py` | `idsDB.py` → `parent_folder_repository.py` | -150 (delete) |
-| 2.2.2 | Use DI (inject session/engine), eliminate global `SESSION` | NEW | - |
-| 2.3 | Update `bot/services/auth/credential_store.py` to use Repository pattern (if not already) | `credential_store.py` | ~0 (already clean) |
-| 2.4 | Verify `bot/helpers/sql_helper/gDriveDB.py` is fully replaced by `credential_store.py` | VERIFY | - |
-| 2.5 | Delete `bot/helpers/sql_helper/idsDB.py` | DELETE | -150 |
-| 2.6 | Delete `bot/helpers/sql_helper/gDriveDB.py` (if unused) | DELETE | -219 |
-| 2.7 | Update all imports: `idsDB` → `parent_folder_repository` | `plugins/*`, `services/*` | ~10 files |
-| 2.8 | Run tests | ALL | - |
+**Goal:** Move hardcoded strings to i18n and constants to resources.
+
+| Task | Description | Files |
+|------|-------------|-------|
+| 2.1 | Create `bot/resources/i18n/` structure | New directory |
+| 2.2 | Create `bot/resources/i18n/base.py` | i18n lookup class |
+| 2.3 | Create `bot/resources/i18n/he.py` | Hebrew messages (current language in `messages.py`) |
+| 2.4 | Create `bot/resources/constants/gdrive.py` | Google Drive MIME types, URLs |
+| 2.5 | Create `bot/resources/constants/telegram.py` | Telegram-related constants |
+| 2.6 | Update imports across codebase | All files using Messages/constants |
 
 **Acceptance Criteria:**
-- ✅ No direct `SESSION.query()` calls outside repositories
-- ✅ `bot/helpers/sql_helper/` deleted entirely
+- ✅ Messages retrieved via `i18n.get("key")` pattern
+- ✅ Constants organized by domain
+- ✅ Language can be switched via config
+- ✅ Tests pass
+
+---
+
+### Phase 3: Logic Refactoring - Eliminate Legacy Helpers (6 hours)
+
+**Goal:** Delete `bot/helpers/` entirely by migrating to services.
+
+#### Phase 3.1: Eliminate `gDrive.py` (4 hours)
+
+| Task | Legacy Method | Modern Replacement | Status |
+|------|---------------|-------------------|--------|
+| 3.1.1 | `GoogleDrive.upload_file()` | `bot/services/storage/upload_service.py` | ✅ Already exists |
+| 3.1.2 | `GoogleDrive.clone()` | `bot/services/storage/clone_service.py` | ✅ Already exists |
+| 3.1.3 | `GoogleDrive.delete_file()` | `bot/services/storage/delete_service.py` | ✅ Already exists |
+| 3.1.4 | `GoogleDrive.emptyTrash()` | `bot/services/storage/google_drive_client.py::empty_trash()` | ✅ Already exists |
+| 3.1.5 | Update `plugins/download.py` | Use `UploadService` instead of `GoogleDrive` | 🔧 Refactor needed |
+| 3.1.6 | Delete `bot/helpers/gdrive_utils/` | Remove directory | After verification |
+
+#### Phase 3.2: Eliminate `gDriveDB.py` (2 hours)
+
+| Task | Legacy Function | Modern Replacement | Status |
+|------|----------------|-------------------|--------|
+| 3.2.1 | `save_credentials()` | `CredentialStore.save()` | ✅ Already exists |
+| 3.2.2 | `search()` | `CredentialStore.get()` | ✅ Already exists |
+| 3.2.3 | `clear_credentials()` | `CredentialStore.delete()` | ✅ Already exists |
+| 3.2.4 | Update `plugins/authorize.py` | Use `CredentialStore` instead of `gDriveDB` | 🔧 Refactor needed |
+| 3.2.5 | Delete `bot/helpers/sql_helper/gDriveDB.py` | Remove file | After verification |
+
+**Acceptance Criteria:**
+- ✅ Zero imports of `bot.helpers.gdrive_utils`
+- ✅ Zero imports of `bot.helpers.sql_helper.gDriveDB`
+- ✅ `bot/helpers/` directory deleted
 - ✅ All tests pass
 
 ---
 
-### **Phase 3: Downloaders Layer (Strategy Pattern) ⬇️**
-**Goal:** Replace `bot/helpers/downloader.py` with strategy pattern implementations
+### Phase 4: Controllers Layer (4 hours)
 
-| Task | Description | Files Affected | Estimated LOC Impact |
-|------|-------------|----------------|----------------------|
-| 3.1 | Create `bot/services/downloaders/__init__.py` | NEW | +10 |
-| 3.2 | Create `bot/services/downloaders/download_manager.py` | NEW | +80 |
-| 3.2.1 | Implement strategy selection (iterate `IDownloader` impls) | NEW | - |
-| 3.3 | Create `bot/services/downloaders/http_downloader.py` | NEW | +150 |
-| 3.3.1 | Migrate `download_file()` from `bot/helpers/downloader.py` | `downloader.py` → `http_downloader.py` | - |
-| 3.3.2 | Split into private methods (≤10 lines each): `_download_with_smartdl()`, `_download_with_wget()` | NEW | - |
-| 3.4 | Create `bot/services/downloaders/youtube_downloader.py` | NEW | +200 |
-| 3.4.1 | Migrate `utube_dl()`, `get_youtube_formats()` from `bot/helpers/downloader.py` | `downloader.py` → `youtube_downloader.py` | - |
-| 3.4.2 | Decompose into granular methods: `_extract_metadata()`, `_create_progress_tracker()`, `_download_media()`, `_find_downloaded_file()` | NEW | - |
-| 3.5 | Create `bot/services/downloaders/telegram_downloader.py` (if needed) | NEW | +50 |
-| 3.6 | Update `bot/services/storage/upload_service.py` to accept `IDownloader` via DI | `upload_service.py` | ~20 |
-| 3.7 | Delete `bot/helpers/downloader.py` | DELETE | -500 |
-| 3.8 | Update all imports: `downloader` → `downloaders.*` | `plugins/download.py` | - |
-| 3.9 | Run tests | ALL | - |
+**Goal:** Extract business logic from plugins to controllers.
+
+| Task | Description | New File |
+|------|-------------|----------|
+| 4.1 | Create `bot/controllers/__init__.py` | Package init |
+| 4.2 | Create `bot/controllers/download_controller.py` | Extract from `plugins/download.py` |
+| 4.3 | Create `bot/controllers/auth_controller.py` | Extract from `plugins/authorize.py` |
+| 4.4 | Create `bot/controllers/drive_controller.py` | Clone/delete logic (already thin) |
+| 4.5 | Refactor `plugins/download.py` to be thin | ≤10 lines per handler |
+| 4.6 | Refactor `plugins/authorize.py` to be thin | ≤10 lines per handler |
+| 4.7 | Replace global `auth_states` | Create `AuthSessionManager` service |
 
 **Acceptance Criteria:**
-- ✅ All download logic uses `IDownloader` implementations
-- ✅ Each downloader method ≤10 lines
-- ✅ `bot/helpers/downloader.py` deleted
-- ✅ All tests pass
-
----
-
-### **Phase 4: Eliminate Legacy `gDrive.py` 🔥**
-**Goal:** Delete 484-line monolithic class, ensure all functionality uses modern services
-
-| Task | Description | Files Affected | Estimated LOC Impact |
-|------|-------------|----------------|----------------------|
-| 4.1 | **Audit all usages** of `GoogleDrive` class (from `bot/helpers/gdrive_utils/gDrive.py`) | Search codebase | - |
-| 4.2 | **Verify replacements exist:** | | |
-| 4.2.1 | `upload_file()` → `bot/services/storage/upload_service.py` | VERIFY | - |
-| 4.2.2 | `clone()` → `bot/services/storage/clone_service.py` | VERIFY | - |
-| 4.2.3 | `delete_file()` → `bot/services/storage/delete_service.py` | VERIFY | - |
-| 4.2.4 | `emptyTrash()` → `bot/services/storage/google_drive_client.py::empty_trash()` | VERIFY | - |
-| 4.3 | Update `bot/plugins/download.py`: Replace `GoogleDrive(user_id)` with injected services | `plugins/download.py` | ~100 |
-| 4.4 | Update `bot/plugins/copy.py`: Replace `GoogleDrive(user_id)` with `CloneService` | `plugins/copy.py` | ~50 |
-| 4.5 | Update `bot/plugins/delete.py`: Replace `GoogleDrive(user_id)` with `DeleteService` | `plugins/delete.py` | ~50 |
-| 4.6 | Delete `bot/helpers/gdrive_utils/gDrive.py` | DELETE | -484 |
-| 4.7 | Delete `bot/helpers/gdrive_utils/` directory | DELETE | - |
-| 4.8 | Delete `bot/helpers/` directory (should be empty now) | DELETE | - |
-| 4.9 | Run tests | ALL | - |
-
-**Acceptance Criteria:**
-- ✅ Zero imports of `bot.helpers.gdrive_utils.gDrive`
-- ✅ `bot/helpers/` directory deleted entirely
-- ✅ All functionality works via `bot/services/*`
-- ✅ All tests pass
-
----
-
-### **Phase 5: Controllers Layer (Extract from Plugins) 🎮**
-**Goal:** Move business logic from plugins to controllers, make plugins THIN (5-10 lines)
-
-| Task | Description | Files Affected | Estimated LOC Impact |
-|------|-------------|----------------|----------------------|
-| 5.1 | Create `bot/controllers/__init__.py` | NEW | +10 |
-| 5.2 | Create `bot/controllers/download_controller.py` | NEW | +250 |
-| 5.2.1 | Extract from `bot/plugins/download.py`: `handle_direct_link()`, `handle_telegram_file()`, `handle_ytdl()`, `handle_ytdl_callback()` | `plugins/download.py` → `download_controller.py` | - |
-| 5.2.2 | Inject dependencies: `DownloadManager`, `UploadService`, `ParentFolderRepository` | NEW | - |
-| 5.2.3 | Each controller method ≤15 lines (presentation logic only) | NEW | - |
-| 5.3 | Create `bot/controllers/auth_controller.py` | NEW | +200 |
-| 5.3.1 | Extract from `bot/plugins/authorize.py`: `handle_auth()`, `handle_revoke()`, `handle_token_exchange()` | `plugins/authorize.py` → `auth_controller.py` | - |
-| 5.3.2 | Replace global `auth_states` dict with `AuthSessionManager` service | NEW | +80 |
-| 5.4 | Create `bot/controllers/drive_controller.py` | NEW | +150 |
-| 5.4.1 | Extract from `bot/plugins/copy.py`, `bot/plugins/delete.py`: `handle_copy()`, `handle_delete()`, `handle_empty_trash()` | `plugins/*` → `drive_controller.py` | - |
-| 5.5 | Create `bot/controllers/settings_controller.py` | NEW | +80 |
-| 5.5.1 | Extract from `bot/plugins/set_parent.py`: `handle_set_folder()` | `plugins/set_parent.py` → `settings_controller.py` | - |
-| 5.6 | **Refactor Plugins to be THIN:** | | |
-| 5.6.1 | `bot/plugins/download.py`: Keep only `@Client.on_message` decorator + call to controller | `plugins/download.py` | -500 → ~50 lines |
-| 5.6.2 | `bot/plugins/authorize.py`: Keep only `@Client.on_message` decorator + call to controller | `plugins/authorize.py` | -280 → ~30 lines |
-| 5.6.3 | `bot/plugins/copy.py`: Keep only `@Client.on_message` decorator + call to controller | `plugins/copy.py` | -50 → ~10 lines |
-| 5.6.4 | `bot/plugins/delete.py`: Keep only `@Client.on_message` decorator + call to controller | `plugins/delete.py` | -50 → ~10 lines |
-| 5.6.5 | `bot/plugins/set_parent.py`: Keep only `@Client.on_message` decorator + call to controller | `plugins/set_parent.py` | -50 → ~10 lines |
-| 5.7 | Run tests | ALL | - |
-
-**Acceptance Criteria:**
-- ✅ Every plugin handler is ≤10 lines (extract data, call controller, send response)
+- ✅ Every plugin handler is ≤10 lines
 - ✅ All business logic in controllers
+- ✅ No global state except `settings` and `LOGGER`
 - ✅ All tests pass
 
 ---
 
-### **Phase 6: Final Polish & Verification ✨**
-**Goal:** Ensure compliance, coverage, documentation
+### Phase 5: Persistence Layer Cleanup (2 hours)
 
-| Task | Description | Acceptance Criteria |
-|------|-------------|---------------------|
-| 6.1 | Run full lint suite | `ruff check`, `ruff format`, `flake8` all pass |
-| 6.2 | Run strict type check | `mypy --strict` passes with zero errors |
-| 6.3 | Run full test suite | `pytest` passes with 100% of existing tests |
-| 6.4 | Coverage report | Run `pytest --cov` and ensure ≥80% coverage on new code |
-| 6.5 | Verify all methods ≤10 lines | Manual code review or linter rule (complexity check) |
-| 6.6 | Verify zero global state | No global variables (except Singleton `settings`, `LOGGER`) |
-| 6.7 | Verify all DI via `__init__` | No imports inside methods (except type hints) |
-| 6.8 | Update `README.md` architecture diagram | Reflect new structure |
-| 6.9 | Archive this `ROADMAP.md` | Rename to `ROADMAP_COMPLETED_2025.md` |
+**Goal:** Move SQLAlchemy models to proper data layer.
 
----
+| Task | Description | Files |
+|------|-------------|-------|
+| 5.1 | Create `bot/data/__init__.py` | Package init |
+| 5.2 | Create `bot/data/models/__init__.py` | Models package |
+| 5.3 | Move `gDriveCreds` model | → `bot/data/models/credentials.py` |
+| 5.4 | Move `ParentID` model | → `bot/data/models/parent_folder.py` |
+| 5.5 | Create `bot/data/database.py` | Session factory with DI |
+| 5.6 | Update all imports | Use new model locations |
+| 5.7 | Delete `bot/helpers/sql_helper/` | After migration |
 
-## 5. Success Metrics
-
-### Before Refactoring
-- **Total Lines of Code:** ~8,000 (estimated)
-- **Average Method Length:** 25-50 lines
-- **Direct DB Access:** 3 files (`idsDB.py`, `gDriveDB.py`, `plugins/set_parent.py`)
-- **Global State:** 2 instances (`auth_states` dict, `SESSION`)
-- **Dependency Injection:** ~40% of services
-- **Test Coverage:** ~70% (based on existing tests)
-- **Linter Violations:** 0 (already enforced by pre-commit)
-
-### After Refactoring (Target)
-- **Total Lines of Code:** ~6,500 (20% reduction via deduplication + granularity)
-- **Average Method Length:** ≤10 lines (strict)
-- **Direct DB Access:** 0 files (all via repositories)
-- **Global State:** 0 instances (except Singleton config/logger)
-- **Dependency Injection:** 100% of services
-- **Test Coverage:** ≥80% (maintain or improve)
-- **Linter Violations:** 0 (maintained)
-- **New Violations:** 0 (CLAUDE.md compliance)
+**Acceptance Criteria:**
+- ✅ All SQLAlchemy models in `bot/data/models/`
+- ✅ Session creation isolated to single file
+- ✅ No global `SESSION` variable
+- ✅ All tests pass
 
 ---
 
-## 6. Risk Mitigation
+### Phase 6: Final Verification (2 hours)
+
+| Task | Check | Command |
+|------|-------|---------|
+| 6.1 | Linting | `ruff check . && ruff format --check . && flake8` |
+| 6.2 | Type checking | `mypy --strict bot/` |
+| 6.3 | Unit tests | `pytest tests/ -v` |
+| 6.4 | Coverage | `pytest --cov=bot --cov-report=term-missing` |
+| 6.5 | Method length audit | All methods ≤10 lines |
+| 6.6 | DI audit | All dependencies injected via `__init__` |
+| 6.7 | Global state audit | Only `settings` and `LOGGER` global |
+
+---
+
+## Section 3: Priority Matrix
+
+| Priority | Phase | Estimated Time | Risk Level | Business Value |
+|----------|-------|---------------|------------|----------------|
+| 🔴 CRITICAL | Phase 3 | 6 hours | HIGH | Eliminate technical debt |
+| 🟠 HIGH | Phase 4 | 4 hours | MEDIUM | Plugin maintainability |
+| 🟡 MEDIUM | Phase 1 | 2 hours | LOW | Structure compliance |
+| 🟢 LOW | Phase 2 | 3 hours | LOW | i18n preparation |
+| 🟢 LOW | Phase 5 | 2 hours | LOW | Data layer cleanup |
+
+**Recommended Execution Order:**
+1. Phase 0 (safety net)
+2. Phase 3 (eliminate legacy - highest impact)
+3. Phase 4 (controllers)
+4. Phase 1 (structural moves)
+5. Phase 5 (persistence layer)
+6. Phase 2 (resources)
+7. Phase 6 (verification)
+
+---
+
+## Section 4: Risk Assessment
 
 ### High-Risk Areas
-1. **Database Migration:** Moving from `idsDB.py`/`gDriveDB.py` to repositories
-   - **Mitigation:** Run tests after each file deletion, verify DB queries unchanged
 
-2. **OAuth State Management:** Replacing global `auth_states` dict
-   - **Mitigation:** Implement `AuthSessionManager` with same semantics, test auth flow end-to-end
+| Area | Risk | Mitigation |
+|------|------|------------|
+| `plugins/download.py` | 579 lines, multiple concerns | Incremental extraction to controller |
+| `gDrive.py` deprecation | Heavy usage throughout | Ensure all modern services tested first |
+| Database session management | Global `SESSION` | Create factory with DI, test thoroughly |
+| `auth_states` replacement | In-memory state | Implement `AuthSessionManager` with same semantics |
 
-3. **Download Logic:** Refactoring 500-line `downloader.py`
-   - **Mitigation:** Keep old file until all downloaders tested, use feature flags if needed
+### Rollback Strategy
 
-### Rollback Plan
-- Each phase is in a separate commit
-- If tests fail, revert last commit: `git revert HEAD`
-- If major issues, revert entire feature branch: `git reset --hard origin/main`
-
----
-
-## 7. Timeline & Ownership
-
-**Estimated Total Effort:** 16-20 hours (for experienced developer familiar with codebase)
-
-| Phase | Estimated Time | Priority | Blocking Dependencies |
-|-------|----------------|----------|----------------------|
-| Phase 0 | 30 min | CRITICAL | None |
-| Phase 1 | 2 hours | HIGH | Phase 0 |
-| Phase 2 | 3 hours | HIGH | Phase 1 |
-| Phase 3 | 4 hours | HIGH | Phase 1 |
-| Phase 4 | 3 hours | CRITICAL | Phase 2, 3 |
-| Phase 5 | 6 hours | MEDIUM | Phase 4 |
-| Phase 6 | 2 hours | HIGH | All phases |
-
-**Recommended Order:**
-1. Phase 0 (safety net)
-2. Phase 1 (housekeeping)
-3. Phase 2 + 3 in parallel (repositories + downloaders are independent)
-4. Phase 4 (delete legacy gDrive.py)
-5. Phase 5 (controllers)
-6. Phase 6 (polish)
+Each phase should be in a separate commit/PR:
+- If tests fail: `git revert HEAD`
+- If major issues: Rollback entire phase PR
+- Keep legacy code until modern equivalent is verified
 
 ---
 
-## 8. Appendix: Key Design Patterns Used
+## Section 5: Metrics
 
-### Strategy Pattern
-- **Where:** `bot/services/downloaders/*`
-- **Why:** Different download sources (HTTP, YouTube, Telegram) require different implementations but same interface
-- **Benefit:** Adding new download source (e.g., Dropbox) requires only creating new class, zero changes to existing code
+### Current State
+| Metric | Value | Target |
+|--------|-------|--------|
+| Total Python files | 48 | ~60 (granularity) |
+| Legacy files (helpers/) | 4 | 0 |
+| Services using DI | 90% | 100% |
+| Methods ≤10 lines | 85% | 100% |
+| Test coverage | ~70% | ≥80% |
+| Global state instances | 3 | 1 (settings only) |
 
-### Repository Pattern
-- **Where:** `bot/repositories/*`
-- **Why:** Separate data access from business logic, enable testability with mocked repositories
-- **Benefit:** Can swap PostgreSQL for MongoDB without touching services layer
-
-### Dependency Injection
-- **Where:** All `bot/services/*` and `bot/controllers/*`
-- **Why:** Testability, flexibility, adherence to Dependency Inversion Principle (SOLID)
-- **Benefit:** Unit tests can inject mocks, production injects real implementations
-
-### Protocol (Structural Typing)
-- **Where:** `bot/interfaces/*`
-- **Why:** Python's answer to interfaces, enables duck typing with type safety
-- **Benefit:** No need for explicit inheritance, just matching method signatures
-
----
-
-## 9. Conclusion
-
-This codebase is **70% of the way** to clean architecture excellence. The modern services, interfaces, and domain models are exemplary. The roadmap above eliminates the remaining 30% of legacy code that violates CLAUDE.md standards.
-
-**Post-Refactoring State:**
-- ✅ Every method ≤10 lines (Uncle Bob standard)
-- ✅ Zero global state
-- ✅ 100% Dependency Injection
-- ✅ SOLID principles throughout
-- ✅ Strategy Pattern for extensibility
-- ✅ Repository Pattern for data access
-- ✅ Thin presentation layer (plugins)
-
-**Business Value:**
-- 🚀 **Faster feature development** (new download source = 1 new class)
-- 🧪 **Higher testability** (100% mockable dependencies)
-- 📚 **Better onboarding** (clear layering, small methods)
-- 🐛 **Easier debugging** (single responsibility, clear call chains)
-- 🔒 **Production-ready** (no global state, no race conditions)
+### Target State (Post-Refactoring)
+| Metric | Value |
+|--------|-------|
+| Total Python files | ~60 |
+| Legacy files | 0 |
+| Services using DI | 100% |
+| Methods ≤10 lines | 100% |
+| Test coverage | ≥80% |
+| Global state instances | 1 |
 
 ---
 
-**Next Steps:**
-1. Review this roadmap with team
-2. Create GitHub project board with phases as milestones
-3. Begin Phase 0 immediately
-4. Track progress weekly
+## Section 6: Key Design Patterns
 
-**Generated by:** Claude Code (External Audit Mode)
-**Date:** 2025-12-16
+### Currently Used (✅ Compliant)
+- **Strategy Pattern**: `bot/services/downloaders/` - Different download sources with same interface
+- **Repository Pattern**: `bot/repositories/` - Data access abstraction
+- **Dependency Injection**: All services in `bot/services/`
+- **Protocol (Structural Typing)**: `bot/interfaces/` - Duck typing with type safety
+
+### To Implement (🔧 Phase 4)
+- **Controller Pattern**: Mediator between plugins and services
+- **Factory Pattern**: For creating user-specific service instances
+
+---
+
+## Conclusion
+
+This codebase is **78% compliant** with CLAUDE.md standards. The modern services, interfaces, and domain models are exemplary. The primary issues are:
+
+1. **Legacy `helpers/` directory** - Should be deleted (functionality exists in services)
+2. **Bloated `plugins/download.py`** - Needs controller extraction
+3. **Global state** - `auth_states` dict and `SESSION` should use DI
+4. **Minor structural issues** - Config location, resources organization
+
+**Estimated Total Effort:** 19 hours for full compliance
+
+**Post-Refactoring Benefits:**
+- 🚀 Faster feature development (clear layering)
+- 🧪 Higher testability (100% mockable dependencies)
+- 📚 Better onboarding (small, focused files)
+- 🐛 Easier debugging (single responsibility, clear call chains)
+- 🔒 Production-ready (no global state, no race conditions)
+
+---
+
+**Generated by:** Zero-Knowledge External Audit
+**Date:** 2025-12-17
 **Version:** 1.0
