@@ -7,16 +7,30 @@
 - **Future Proofing:** Design for extension (Open/Closed Principle). Adding a new feature (e.g., new download source) should require creating new files, not rewriting existing ones.
 
 ## 2. Project Structure (Mandatory)
-The codebase must evolve into this structure:
-- `bot/core/`: Infrastructure only.
-    - `config.py`: Pydantic settings (Singleton).
-    - `logger.py`: Centralized logging configuration.
-    - `exceptions.py`: Custom exception hierarchy.
-- `bot/services/`: Isolated business logic.
-    - `auth/`: Authentication logic (Google, etc.).
-    - `downloaders/`: Strategy pattern for downloads (YouTube, Direct, Telegram).
-    - `uploaders/`: Strategy pattern for uploads (Drive, etc.).
-- `bot/interfaces/`: Abstract Base Classes (Protocols) defining contracts between layers.
+The codebase must be organized as follows. Any file outside this structure is considered "Legacy" and must be refactored.
+
+- `bot/`
+    - `main.py` / `__init__.py`: Entry points ONLY.
+    - `config/`: Configuration Logic.
+        - `settings.py`: Pydantic Settings (Environment variables).
+    - `resources/`: Static Data (No Logic).
+        - `i18n/`: Localization files/classes (Messages).
+        - `constants/`: Static values (Regex, Timeouts, API endpoints).
+    - `core/`: Application Infrastructure.
+        - `logger.py`: Centralized logging setup.
+        - `exceptions.py`: Custom exception hierarchy.
+        - `utils/`: Generic, stateless utility functions (Validators, Formatters).
+    - `services/`: Business Logic (The "Brain").
+        - `auth/`: Authentication Logic.
+        - `storage/`: Google Drive Logic.
+        - `download/`: Download Strategies.
+    - `interfaces/`: Abstract Contracts (Protocols).
+    - `data/`: Data Access Layer.
+        - `repositories/`: Database interactions.
+        - `models/`: SQLAlchemy tables.
+    - `domain/`: Data Transfer Objects (Pydantic Models).
+    - `controllers/` (Optional): Mediation between Plugins and Services.
+    - `plugins/`: Telegram Event Handlers (Presentation Layer - THIN).
 
 ## 3. Mandatory Testing (Zero Tolerance)
 - **Coverage:** Every new class/function MUST have unit tests.
