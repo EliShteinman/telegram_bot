@@ -1,7 +1,7 @@
 # ROADMAP.md - Zero-Knowledge Architectural Audit
 
 **Audit Date:** 2025-12-17
-**Audit Type:** Fresh Zero-Assumption Assessment
+**Audit Type:** Fresh Zero-Assumption Assessment (All 12 Sections of CLAUDE.md)
 **Auditor:** External Lead Systems Architect
 **Reference:** `CLAUDE.md` (Project Constitution & Architectural Standards)
 
@@ -9,18 +9,24 @@
 
 ## Executive Summary
 
-This document provides a comprehensive audit of the Telegram Google Drive Bot codebase, comparing the current state against the strict architectural standards defined in `CLAUDE.md`. The audit was conducted with no prior knowledge of the project's history, relying solely on the files present on disk.
+This document provides a comprehensive audit of the Telegram Google Drive Bot codebase, comparing the current state against **ALL 12 sections** of the strict architectural standards defined in `CLAUDE.md`. The audit was conducted with no prior knowledge of the project's history, relying solely on the files present on disk.
 
-**Overall Compliance Grade: B+ (78%)**
+**Overall Compliance Grade: B- (72%)**
 
-The codebase demonstrates significant progress toward clean architecture:
-- ✅ Modern services layer with DI and granular methods
-- ✅ Pydantic-based domain models and configuration
-- ✅ Protocol-based interfaces for extensibility
-- ✅ Well-structured core utilities
-- ❌ Legacy helpers directory still exists
-- ❌ Some plugins have business logic (should be thin)
-- ⚠️ Configuration placed in `bot/core/config.py` instead of `bot/config/settings.py`
+### Strengths
+- ✅ Modern services layer with DI and granular methods (§7, §8)
+- ✅ Pydantic-based domain models and configuration (§5)
+- ✅ Protocol-based interfaces for extensibility (§8)
+- ✅ Well-structured core utilities (§2)
+- ✅ Good async/concurrency practices (§12)
+- ✅ Centralized logging (§4)
+
+### Critical Gaps
+- ❌ **No custom exception hierarchy** (§11) - `bot/core/exceptions.py` missing
+- ❌ **No i18n implementation** (§10) - No dynamic localization, no `LANGUAGE` config
+- ❌ Legacy helpers directory still exists (§2)
+- ❌ Some plugins have business logic (should be thin) (§7)
+- ⚠️ Configuration placed in `bot/core/config.py` instead of `bot/config/settings.py` (§2)
 
 ---
 
@@ -182,6 +188,122 @@ The codebase demonstrates significant progress toward clean architecture:
 | `bot/data/models/` | ❌ MISSING | Models in `bot/helpers/sql_helper/` |
 | `bot/data/repositories/` | ❌ MISSING | Repository exists in `bot/repositories/` (close enough) |
 | `bot/controllers/` | ❌ MISSING | No controller layer exists |
+| `bot/core/exceptions.py` | ❌ MISSING | No custom exception hierarchy exists |
+
+---
+
+### 1.10 Error Handling Audit (per CLAUDE.md §11)
+
+**Required by §11:**
+- Custom exception hierarchy in `bot/core/exceptions.py`
+- Domain-specific exceptions (e.g., `DriveUploadError`, `UserNotAuthorizedError`)
+- No bare `except:` or `except Exception: pass`
+- Exception chaining with `raise ... from e`
+
+| Issue | Location | Severity | Violation |
+|-------|----------|----------|-----------|
+| **No `exceptions.py`** | `bot/core/` | 🔴 RED | Custom exception hierarchy does not exist (§11) |
+| Bare `except Exception:` | `bot/plugins/filters.py:44` | 🔴 RED | Silent swallowing violates §11 |
+| Return `False`/`None` on failure | Multiple services | 🟡 YELLOW | Should raise specific exceptions (§11) |
+| Generic `ValueError` usage | Services | 🟡 YELLOW | Should use domain-specific exceptions |
+
+**Missing Exception Classes (per §11):**
+- `BotError` - Base exception for all bot errors
+- `DriveUploadError` - Google Drive upload failures
+- `DriveCloneError` - Google Drive clone failures
+- `DriveDeleteError` - Google Drive delete failures
+- `UserNotAuthorizedError` - OAuth authorization errors
+- `CredentialNotFoundError` - Missing user credentials
+- `DownloadError` - Download failures (HTTP, YouTube)
+- `ValidationError` - Input validation failures
+
+**Subscore: 1/4 (25%)** - Critical gap in error handling architecture.
+
+---
+
+### 1.11 Localization/i18n Audit (per CLAUDE.md §10)
+
+**Required by §10:**
+- Multi-language support from day one
+- Messages via dynamic lookup key: `i18n.get("auth.success")`
+- `LANGUAGE` setting in configuration
+- Default language: Hebrew (he), structure for English/Russian
+
+| Issue | Status | Violation |
+|-------|--------|-----------|
+| **No `bot/resources/i18n/` directory** | ❌ MISSING | i18n structure not implemented (§10) |
+| **No `i18n.get()` lookup pattern** | ❌ MISSING | Direct string access in `Messages` class |
+| **No `LANGUAGE` config setting** | ❌ MISSING | No language switching capability |
+| **Messages not organized by domain** | ❌ MISSING | All in single `Messages` class vs `auth/`, `download/`, `storage/` |
+| Hardcoded strings in plugins | 🔴 RED | Multiple plugins contain Hebrew strings directly |
+
+**Current State:**
+- `bot/core/messages.py` contains `Messages` class with hardcoded Hebrew strings
+- No language switching mechanism
+- No separation by domain (auth, download, storage)
+
+**Target State (per §10):**
+```
+bot/resources/i18n/
+├── base.py              # I18n class with get() method
+├── he/                  # Hebrew (default)
+│   ├── auth.py
+│   ├── download.py
+│   └── storage.py
+├── en/                  # English
+│   ├── auth.py
+│   ├── download.py
+│   └── storage.py
+└── ru/                  # Russian
+    ├── auth.py
+    ├── download.py
+    └── storage.py
+```
+
+**Subscore: 0/4 (0%)** - i18n architecture not implemented.
+
+---
+
+### 1.12 Testing Audit (per CLAUDE.md §3)
+
+**Required by §3:**
+- Every new class/function MUST have unit tests
+- Tests must mock external services (Network, Disk, DB)
+- No "live" API calls in tests
+
+| Test Coverage Area | Status | Notes |
+|-------------------|--------|-------|
+| `bot/services/auth/` | 🟢 GREEN | Tests exist: `test_credential_store.py`, `test_google_oauth_service.py` |
+| `bot/services/storage/` | 🟢 GREEN | Tests exist: `test_upload_service.py`, `test_clone_service.py`, `test_delete_service.py`, `test_google_drive_client.py` |
+| `bot/services/downloaders/` | 🟡 YELLOW | Limited test coverage |
+| `bot/repositories/` | 🟢 GREEN | Tests exist: `test_parent_folder_repository.py` |
+| `bot/domain/models/` | 🟢 GREEN | Tests exist: `test_drive_file.py`, `test_download_result.py`, `test_upload_result.py` |
+| `bot/core/` | 🟢 GREEN | Tests exist: `test_config.py`, `test_logger.py`, `test_validators.py`, `test_formatting.py` |
+| `bot/plugins/` | 🟡 YELLOW | Limited: only `test_filters.py` exists |
+| `bot/helpers/` (Legacy) | 🔴 RED | `test_gDriveDB.py` exists but tests legacy code |
+| `bot/interfaces/` | 🟢 GREEN | Protocol tests exist |
+
+**Subscore: 7/9 (78%)** - Good coverage on modern code, gaps in plugins and downloaders.
+
+---
+
+### 1.13 Async/Concurrency Audit (per CLAUDE.md §12)
+
+**Required by §12:**
+- No blocking I/O inside async functions
+- Banned: `requests`, `urllib`, `time.sleep`, `shutil` (for large files)
+- Required: `httpx`, `aiofiles`, `asyncio.sleep`
+- Heavy operations wrapped in `run_in_executor`
+
+| Issue | Status | Notes |
+|-------|--------|-------|
+| `requests` library | 🟢 GREEN | Not imported anywhere |
+| `time.sleep` | 🟢 GREEN | Not used (only `asyncio.sleep`) |
+| Blocking Google API calls | 🟡 YELLOW | Wrapped with `@async_to_sync` decorator in `gDrive.py` |
+| `shutil` usage | 🟢 GREEN | Not used for large files |
+| `run_in_executor` usage | 🟢 GREEN | Used correctly in `youtube_downloader.py` |
+
+**Subscore: 4/5 (80%)** - Minor issue with legacy `gDrive.py` wrapper.
 
 ---
 
@@ -220,23 +342,104 @@ The codebase demonstrates significant progress toward clean architecture:
 
 ---
 
-### Phase 2: Resource Extraction (3 hours)
+### Phase 2: Resource Extraction & i18n Implementation (4 hours)
 
-**Goal:** Move hardcoded strings to i18n and constants to resources.
+**Goal:** Implement proper i18n architecture per CLAUDE.md §10.
 
 | Task | Description | Files |
 |------|-------------|-------|
-| 2.1 | Create `bot/resources/i18n/` structure | New directory |
-| 2.2 | Create `bot/resources/i18n/base.py` | i18n lookup class |
-| 2.3 | Create `bot/resources/i18n/he.py` | Hebrew messages (current language in `messages.py`) |
-| 2.4 | Create `bot/resources/constants/gdrive.py` | Google Drive MIME types, URLs |
-| 2.5 | Create `bot/resources/constants/telegram.py` | Telegram-related constants |
-| 2.6 | Update imports across codebase | All files using Messages/constants |
+| 2.1 | Create `bot/resources/` directory structure | New directory tree |
+| 2.2 | Create `bot/resources/i18n/__init__.py` | Package init |
+| 2.3 | Create `bot/resources/i18n/base.py` | `I18n` class with `get(key)` method |
+| 2.4 | Add `LANGUAGE` setting to config | `bot/config/settings.py` |
+| 2.5 | Create `bot/resources/i18n/he/` | Hebrew translations by domain |
+| 2.5.1 | Create `he/auth.py` | Authorization messages |
+| 2.5.2 | Create `he/download.py` | Download messages |
+| 2.5.3 | Create `he/storage.py` | Google Drive messages |
+| 2.5.4 | Create `he/errors.py` | Error messages |
+| 2.6 | Create `bot/resources/i18n/en/` | English translations (stub) |
+| 2.7 | Create `bot/resources/constants/gdrive.py` | Google Drive MIME types, URLs |
+| 2.8 | Create `bot/resources/constants/telegram.py` | Telegram-related constants |
+| 2.9 | Migrate `bot/core/messages.py` | Use new i18n lookup pattern |
+| 2.10 | Update all imports across codebase | `Messages.X` → `i18n.get("x")` |
+
+**i18n Pattern Example:**
+```python
+# bot/resources/i18n/base.py
+class I18n:
+    def __init__(self, language: str = 'he'):
+        self._lang = language
+        self._messages = self._load_messages(language)
+    
+    def get(self, key: str, **kwargs) -> str:
+        """Get localized message by dot-notation key."""
+        # e.g., i18n.get("auth.success") or i18n.get("download.error", filename="test.mp4")
+        return self._messages.get(key, key).format(**kwargs)
+```
 
 **Acceptance Criteria:**
-- ✅ Messages retrieved via `i18n.get("key")` pattern
-- ✅ Constants organized by domain
-- ✅ Language can be switched via config
+- ✅ `bot/resources/i18n/` structure exists
+- ✅ Messages retrieved via `i18n.get("domain.key")` pattern
+- ✅ `LANGUAGE` setting in Pydantic config
+- ✅ Constants organized by domain in `bot/resources/constants/`
+- ✅ Language can be switched via environment variable
+- ✅ Tests pass
+
+---
+
+### Phase 2.5: Error Handling Architecture (2 hours)
+
+**Goal:** Implement custom exception hierarchy per CLAUDE.md §11.
+
+| Task | Description | Files |
+|------|-------------|-------|
+| 2.5.1 | Create `bot/core/exceptions.py` | Exception hierarchy file |
+| 2.5.2 | Create base `BotError` exception | Base class for all bot exceptions |
+| 2.5.3 | Create storage exceptions | `DriveUploadError`, `DriveCloneError`, `DriveDeleteError` |
+| 2.5.4 | Create auth exceptions | `UserNotAuthorizedError`, `CredentialNotFoundError`, `OAuthFlowError` |
+| 2.5.5 | Create download exceptions | `DownloadError`, `UnsupportedUrlError` |
+| 2.5.6 | Create validation exceptions | `ValidationError`, `InvalidGDriveLinkError` |
+| 2.5.7 | Update services to raise domain exceptions | Replace generic `ValueError` |
+| 2.5.8 | Update plugins to catch domain exceptions | Format user-friendly messages |
+| 2.5.9 | Fix bare `except Exception:` in filters.py | Use specific exception types |
+
+**Exception Hierarchy:**
+```python
+# bot/core/exceptions.py
+class BotError(Exception):
+    """Base exception for all bot errors."""
+    pass
+
+class StorageError(BotError):
+    """Base for Google Drive errors."""
+    pass
+
+class DriveUploadError(StorageError):
+    """Upload to Google Drive failed."""
+    pass
+
+class DriveCloneError(StorageError):
+    """Clone operation failed."""
+    pass
+
+class AuthError(BotError):
+    """Base for authentication errors."""
+    pass
+
+class UserNotAuthorizedError(AuthError):
+    """User has not authorized the bot."""
+    pass
+
+class DownloadError(BotError):
+    """Download operation failed."""
+    pass
+```
+
+**Acceptance Criteria:**
+- ✅ `bot/core/exceptions.py` exists with full hierarchy
+- ✅ No bare `except:` or `except Exception: pass`
+- ✅ Services raise domain-specific exceptions
+- ✅ Exception chaining with `raise ... from e`
 - ✅ Tests pass
 
 ---
@@ -336,20 +539,22 @@ The codebase demonstrates significant progress toward clean architecture:
 
 | Priority | Phase | Estimated Time | Risk Level | Business Value |
 |----------|-------|---------------|------------|----------------|
+| 🔴 CRITICAL | Phase 2.5 (Error Handling) | 2 hours | MEDIUM | Exception architecture |
 | 🔴 CRITICAL | Phase 3 | 6 hours | HIGH | Eliminate technical debt |
 | 🟠 HIGH | Phase 4 | 4 hours | MEDIUM | Plugin maintainability |
+| 🟠 HIGH | Phase 2 (i18n) | 4 hours | MEDIUM | Localization compliance |
 | 🟡 MEDIUM | Phase 1 | 2 hours | LOW | Structure compliance |
-| 🟢 LOW | Phase 2 | 3 hours | LOW | i18n preparation |
 | 🟢 LOW | Phase 5 | 2 hours | LOW | Data layer cleanup |
 
 **Recommended Execution Order:**
 1. Phase 0 (safety net)
-2. Phase 3 (eliminate legacy - highest impact)
-3. Phase 4 (controllers)
-4. Phase 1 (structural moves)
-5. Phase 5 (persistence layer)
-6. Phase 2 (resources)
-7. Phase 6 (verification)
+2. Phase 2.5 (error handling - foundational for other phases)
+3. Phase 3 (eliminate legacy - highest impact)
+4. Phase 4 (controllers)
+5. Phase 1 (structural moves)
+6. Phase 5 (persistence layer)
+7. Phase 2 (i18n - can be done incrementally)
+8. Phase 6 (verification)
 
 ---
 
@@ -384,6 +589,9 @@ Each phase should be in a separate commit/PR:
 | Methods ≤10 lines | 85% | 100% |
 | Test coverage | ~70% | ≥80% |
 | Global state instances | 3 | 1 (settings only) |
+| Custom exceptions file | ❌ Missing | `bot/core/exceptions.py` |
+| i18n implementation | ❌ Missing | `bot/resources/i18n/` |
+| Languages supported | 1 (hardcoded) | 3 (he, en, ru) |
 
 ### Target State (Post-Refactoring)
 | Metric | Value |
@@ -394,6 +602,9 @@ Each phase should be in a separate commit/PR:
 | Methods ≤10 lines | 100% |
 | Test coverage | ≥80% |
 | Global state instances | 1 |
+| Custom exceptions | Full hierarchy |
+| i18n implementation | Dynamic lookup |
+| Languages supported | 3+ |
 
 ---
 
@@ -405,22 +616,45 @@ Each phase should be in a separate commit/PR:
 - **Dependency Injection**: All services in `bot/services/`
 - **Protocol (Structural Typing)**: `bot/interfaces/` - Duck typing with type safety
 
-### To Implement (🔧 Phase 4)
+### To Implement (🔧 Phases 2, 2.5, 4)
 - **Controller Pattern**: Mediator between plugins and services
 - **Factory Pattern**: For creating user-specific service instances
+- **Exception Hierarchy Pattern**: Domain-specific exceptions with chaining
+- **i18n Pattern**: Dynamic message lookup with language switching
 
 ---
 
 ## Conclusion
 
-This codebase is **78% compliant** with CLAUDE.md standards. The modern services, interfaces, and domain models are exemplary. The primary issues are:
+This codebase is **72% compliant** with CLAUDE.md standards after comprehensive audit of ALL 12 sections.
 
-1. **Legacy `helpers/` directory** - Should be deleted (functionality exists in services)
-2. **Bloated `plugins/download.py`** - Needs controller extraction
-3. **Global state** - `auth_states` dict and `SESSION` should use DI
-4. **Minor structural issues** - Config location, resources organization
+### Compliance Summary by Section
 
-**Estimated Total Effort:** 19 hours for full compliance
+| CLAUDE.md Section | Compliance | Notes |
+|-------------------|------------|-------|
+| §1 Core Philosophy | 85% | Legacy helpers violate granularity |
+| §2 Project Structure | 70% | Missing directories, wrong locations |
+| §3 Mandatory Testing | 78% | Good coverage, gaps in plugins |
+| §4 Observability & Logging | 90% | Centralized logger, good practices |
+| §5 Coding Standards | 85% | Pydantic config, good typing |
+| §6 Git & Workflow | 95% | Atomic commits, good workflow |
+| §7 Uncle Bob Clean Code | 80% | Most methods ≤10 lines, some violations |
+| §8 Strict OOP | 85% | Good DI in services, legacy violations |
+| §9 Code Review Checklist | N/A | Checklist for process, not code |
+| §10 i18n | 0% | **NOT IMPLEMENTED** |
+| §11 Error Handling | 25% | **Missing exception hierarchy** |
+| §12 Async/Concurrency | 80% | Minor legacy wrapper issue |
+
+### Primary Issues Identified
+
+1. **No custom exception hierarchy (§11)** - `bot/core/exceptions.py` missing, bare `except Exception:` usage
+2. **No i18n implementation (§10)** - No `bot/resources/i18n/`, no dynamic lookup, no `LANGUAGE` setting
+3. **Legacy `helpers/` directory** - Should be deleted (functionality exists in services)
+4. **Bloated `plugins/download.py`** - Needs controller extraction
+5. **Global state** - `auth_states` dict and `SESSION` should use DI
+6. **Missing structural directories** - `bot/config/`, `bot/resources/`, `bot/controllers/`
+
+**Estimated Total Effort:** 22 hours for full compliance (updated to include i18n and error handling)
 
 **Post-Refactoring Benefits:**
 - 🚀 Faster feature development (clear layering)
