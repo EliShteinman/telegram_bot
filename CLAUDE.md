@@ -14,8 +14,8 @@ The codebase must be organized as follows. Any file outside this structure is co
     - `config/`: Configuration Logic.
         - `settings.py`: Pydantic Settings (Environment variables).
     - `resources/`: Static Data (No Logic).
-        - `i18n/`: Localization files/classes (Messages).
-        - `constants/`: Static values (Regex, Timeouts, API endpoints).
+        - `i18n/`: Localization files/classes (Messages), organized by domain (e.g., `auth/`, `download/`, `storage/`).
+        - `constants/`: Static values (Regex, Timeouts, API endpoints), organized by domain in separate modules.
     - `core/`: Application Infrastructure.
         - `logger.py`: Centralized logging setup.
         - `exceptions.py`: Custom exception hierarchy.
@@ -38,7 +38,7 @@ The codebase must be organized as follows. Any file outside this structure is co
 - **Pre-Commit:** Tests must pass locally before any commit.
 
 ## 4. Observability & Logging
-- **Centralized Logger:** Do not use `logging.basicConfig` in `__init__`. Use `bot.core.logger`.
+- **Centralized Logger:** Do not use `logging.basicConfig` in `__init__`. Use the logger from `bot/core/logger.py`.
 - **Standards:**
     - `DEBUG`: Internal state, flow, raw data.
     - `INFO`: Business milestones.
@@ -189,7 +189,7 @@ These rules enforce proper OOP design and eliminate procedural anti-patterns:
         # ❌ BAD: Hidden dependencies, untestable
         class UploadService:
             def upload(self, path: str):
-                from bot.core.config import settings  # Hidden dependency
+                from bot.config.settings import settings  # Hidden dependency
                 client = GoogleDriveClient()  # Hard to mock
                 LOGGER.info('Uploading...')  # Global logger
 
