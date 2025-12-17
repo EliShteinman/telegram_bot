@@ -214,6 +214,7 @@ class YoutubeDownloader:
             'retries': self._retries,
             'fragment_retries': 10,
             'continuedl': True,
+            'extractor_args': {'youtube': {'player_client': ['ios', 'android']}},
         }
 
     def _get_format_options(self, audio_only: bool, format_id: str) -> dict:
