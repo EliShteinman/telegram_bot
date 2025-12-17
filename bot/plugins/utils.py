@@ -1,4 +1,5 @@
 import asyncio
+import html
 import logging
 import os
 import shutil
@@ -47,10 +48,10 @@ async def _send_log(client, message):
         await asyncio.sleep(e.x)
     except RPCError as e:
         LOGGER.error(f'RPC Error: {e}')
-        await message.reply_text(f'❌ **שגיאת API:** ```{e}```', quote=True)
+        await message.reply_text(f'❌ **שגיאת API:** `{html.escape(str(e))}`', quote=True)
     except Exception as e:
         LOGGER.error(f'Unexpected error: {e}')
-        await message.reply_text(f'❌ **שגיאה לא צפויה:** ```{e}```', quote=True)
+        await message.reply_text(f'❌ **שגיאה לא צפויה:** `{html.escape(str(e))}`', quote=True)
 
 
 @Client.on_message(
@@ -79,4 +80,4 @@ async def _restart(client, message):
 
     except Exception as e:
         LOGGER.error(f'Restart error: {e}')
-        await restart_message.edit(f'❌ **שגיאה בהפעלה מחדש:** ```{e}```')
+        await restart_message.edit(f'❌ **שגיאה בהפעלה מחדש:** `{html.escape(str(e))}`')

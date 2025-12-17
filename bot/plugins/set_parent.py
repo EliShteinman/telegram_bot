@@ -1,3 +1,4 @@
+import html
 import logging
 
 from pyrogram import Client, filters
@@ -118,4 +119,4 @@ async def _check_if_folder(user_id: int, file_id: str) -> bool:
 async def _handle_set_parent_error(error: Exception, sent_message) -> None:
     """Handle errors during set parent operation."""
     LOGGER.error(f'SetParent error: {error}', exc_info=True)
-    await sent_message.edit(f'**שגיאה:** ```{str(error)}```')
+    await sent_message.edit(f'**שגיאה:** `{html.escape(str(error))}`')

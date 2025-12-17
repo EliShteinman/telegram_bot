@@ -1,4 +1,5 @@
 import asyncio
+import html
 import json
 import logging
 import os
@@ -152,7 +153,7 @@ class GoogleDrive:
                     self.copyFile(file.get('id'), parent_id)
                     new_id = parent_id
                 except Exception as err:
-                    LOGGER.error(f'שגיאה בהעתקת קובץ: {str(err)}')
+                    LOGGER.error(f'Error copying file: {str(err)}')
                     return err
 
         return new_id
@@ -183,7 +184,7 @@ class GoogleDrive:
         try:
             file_id = self.getIdFromUrl(link)
         except (IndexError, KeyError, ValueError) as e:
-            LOGGER.error(f'שגיאה בקישור Google Drive: {str(e)}')
+            LOGGER.error(f'Error with Google Drive link: {str(e)}')
             return Messages.INVALID_GDRIVE_URL
 
         try:
@@ -210,11 +211,11 @@ class GoogleDrive:
                 )
         except Exception as err:
             if isinstance(err, RetryError):
-                LOGGER.info(f'סה״כ ניסיונות: {err.last_attempt.attempt_number}')
+                LOGGER.info(f'Total attempts: {err.last_attempt.attempt_number}')
                 err = err.last_attempt.exception()
             err_msg = str(err).replace('>', '').replace('<', '')
-            LOGGER.error(f'שגיאה בשכפול: {err_msg}')
-            return f'**שגיאה:** ```{err_msg}```'
+            LOGGER.error(f'Cloning error: {err_msg}')
+            return f'**שגיאה:** `{html.escape(err_msg)}`'
 
     async def _get_file_metadata(self, file_id):
         """מקבל מטא-דאטה של קובץ באופן אסינכרוני"""
@@ -306,7 +307,7 @@ class GoogleDrive:
                         try:
                             await message.edit(progress_message)
                         except Exception as e:
-                            LOGGER.warning(f'שגיאה בעדכון הודעת התקדמות: {e}')
+                            LOGGER.warning(f'Error updating progress message: {e}')
 
         # אתחול מעקב התקדמות
         # אם סופק display_name, השתמש בו; אחרת השתמש בשם הקובץ המקומי
@@ -334,7 +335,7 @@ class GoogleDrive:
                 'parents': [self.__parent_id],
             }
 
-            LOGGER.info(f'מעלה: {file_path}')
+            LOGGER.info(f'Uploading: {file_path}')
 
             # יצירת בקשת העלאה
             request = self.__service.files().create(
@@ -388,11 +389,11 @@ class GoogleDrive:
                     return Messages.RATE_LIMIT_EXCEEDED_MESSAGE
                 else:
                     return f'**שגיאה:** {reason}'
-            return f'**שגיאה:** ```{str(err).replace(">", "").replace("<", "")}```'
+            return f'**שגיאה:** `{html.escape(str(err))}`'
 
         except Exception as e:
-            LOGGER.error(f'שגיאה בהעלאה: {str(e)}')
-            return f'**שגיאה:** ```{str(e)}```'
+            LOGGER.error(f'Upload error: {str(e)}')
+            return f'**שגיאה:** `{html.escape(str(e))}`'
 
     async def checkFolderLink(self, link: str):
         """בודק אם הקישור הוא לתיקייה תקפה"""
@@ -422,9 +423,9 @@ class GoogleDrive:
                     else:
                         return (
                             False,
-                            f'**שגיאה:** ```{str(err).replace(">", "").replace("<", "")}```',
+                            f'**שגיאה:** `{html.escape(str(err))}`',
                         )
-                return False, f'**שגיאה:** ```{str(err)}```'
+                return False, f'**שגיאה:** `{html.escape(str(err))}`'
 
         return await _check()
 
@@ -456,9 +457,9 @@ class GoogleDrive:
                     else:
                         return {
                             'success': False,
-                            'message': f'**שגיאה:** ```{str(err).replace(">", "").replace("<", "")}```',
+                            'message': f'**שגיאה:** `{html.escape(str(err))}`',
                         }
-                return {'success': False, 'message': f'**שגיאה:** ```{str(err)}```'}
+                return {'success': False, 'message': f'**שגיאה:** `{html.escape(str(err))}`'}
 
         result = await _delete()
         return result.get('message')
@@ -474,7 +475,7 @@ class GoogleDrive:
             except HttpError as err:
                 return {
                     'success': False,
-                    'message': f'**שגיאה:** ```{str(err).replace(">", "").replace("<", "")}```',
+                    'message': f'**שגיאה:** `{html.escape(str(err))}`',
                 }
 
         result = await _empty_trash()

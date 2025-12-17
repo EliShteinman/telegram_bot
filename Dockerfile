@@ -6,10 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# התקנת תלויות מערכת הפעלה נדרשות
+# התקנת תלויות מערכת הפעלה נדרשות (כולל nodejs עבור yt-dlp)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-    ffmpeg wget gcc build-essential libpq-dev && \
+    ffmpeg wget gcc build-essential libpq-dev nodejs && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 

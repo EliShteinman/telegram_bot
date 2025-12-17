@@ -187,11 +187,11 @@ def clear_credentials(chat_id: int) -> bool:
             if saved_cred:
                 SESSION.delete(saved_cred)
                 SESSION.commit()
-                LOGGER.info(f'נמחקו אישורי Google Drive למשתמש {chat_id}')
+                LOGGER.info(f'Deleted Google Drive credentials for user {chat_id}')
                 return True
-            return False  # אין מה למחוק
+            return False  # Nothing to delete
     except (ValueError, SQLAlchemyError) as e:
-        LOGGER.error(f'שגיאה במחיקת אישורי Google Drive: {e}')
+        LOGGER.error(f'Error deleting Google Drive credentials: {e}')
         SESSION.rollback()
         return False
     finally:

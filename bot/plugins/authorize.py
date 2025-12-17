@@ -3,6 +3,7 @@ OAuth2 authorization handler for Google Drive API
 Migrated from deprecated oauth2client to modern google-auth libraries
 """
 
+import html
 import logging
 
 from google.auth.transport.requests import Request
@@ -99,7 +100,7 @@ async def _auth(client, message):
                 extra={'user_id': user_id, 'error_type': type(e).__name__},
             )
             await message.reply_text(
-                f'**שגיאה בעדכון אישורים:** ```{e}```\n'
+                f'**שגיאה בעדכון אישורים:** `{html.escape(str(e))}`\n'
                 f'אנא נסה להרשות מחדש עם /{BotCommands.Authorize[0]}',
                 quote=True,
             )
@@ -130,7 +131,7 @@ async def _auth(client, message):
                 exc_info=True,
                 extra={'user_id': user_id, 'error_type': type(e).__name__},
             )
-            await message.reply_text(f'**שגיאה:** ```{e}```', quote=True)
+            await message.reply_text(f'**שגיאה:** `{html.escape(str(e))}`', quote=True)
 
 
 @Client.on_message(

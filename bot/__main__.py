@@ -13,9 +13,9 @@ from bot import API_HASH, APP_ID, BOT_TOKEN, DOWNLOAD_DIRECTORY
 LOGGER = logging.getLogger(__name__)
 
 
-# טיפול באותות סיום תהליך
+# Handle process termination signals
 def signal_handler(sig, frame):
-    LOGGER.info('בוט עצר (קיבל אות סיום)!')
+    LOGGER.info('Bot stopped (received termination signal)')
     sys.exit(0)
 
 
@@ -59,14 +59,14 @@ async def main():
             BotCommand('restart', 'הפעלה מחדש של הבוט'),
         ]
         await app.set_bot_commands(commands)
-        LOGGER.info('פקודות הבוט הוגדרו בהצלחה')
-        LOGGER.info('מתחיל את הבוט!')
+        LOGGER.info('Bot commands configured successfully')
+        LOGGER.info('Starting the bot')
 
         # החזקת הבוט פעיל עד לקבלת אות סיום
         await asyncio.get_running_loop().create_future()
         await app.stop()
     except Exception as e:
-        LOGGER.error(f'שגיאה במהלך הרצת הבוט: {e}')
+        LOGGER.error(f'Error during bot execution: {e}')
         sys.exit(1)
 
 

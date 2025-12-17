@@ -1,4 +1,5 @@
 import asyncio
+import html
 import logging
 import mimetypes  # הוספת ספריה לזיהוי סוגי קבצים
 import os
@@ -110,8 +111,8 @@ async def _download(client, message):
                     )
                     await sent_message.edit(msg)
 
-                    # מחיקת הקובץ לאחר העלאה מוצלחת
-                    LOGGER.info(f'מוחק: {file_path}')
+                    # Delete file after successful upload
+                    LOGGER.info(f'Deleting temporary file: {file_path}')
                     os.remove(file_path)
                 else:
                     error_msg = download_result.error_message or 'Unknown error'
@@ -120,8 +121,8 @@ async def _download(client, message):
                 await sent_message.edit(f'**⚠️ הגבלת קצב: המתן {e.x} שניות**')
                 await asyncio.sleep(e.x)
             except Exception as e:
-                LOGGER.error(f'שגיאה בהורדה: {e}')
-                await sent_message.edit(f'**❌ שגיאה לא צפויה:** ```{str(e)}```')
+                LOGGER.error(f'Download error: {e}')
+                await sent_message.edit(f'**❌ שגיאה לא צפויה:** `{html.escape(str(e))}`')
 
 
 @Client.on_message(
@@ -214,8 +215,8 @@ async def _telegram_file(client: Client, message) -> None:
             LOGGER.debug('Filename is None or empty')
 
         if not is_meaningful_name:
-            # יצירת שם דינמי מבוסס timestamp וסוג מדיה
-            timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+            # יצירת שם דינמי מבוסס timestamp וסוג מדיה (עם מיקרו-שניות למניעת התנגשויות)
+            timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S-%f')
 
             # קביעת סיומת קובץ לפי MIME type
             mime_type = getattr(file, 'mime_type', '')
@@ -277,7 +278,7 @@ async def _telegram_file(client: Client, message) -> None:
                             f'`[{progress_bar}]`'
                         )
                     except Exception as e:
-                        LOGGER.warning(f'שגיאה בעדכון התקדמות הורדה מטלגרם: {e}')
+                        LOGGER.warning(f'Error updating Telegram download progress: {e}')
 
         # הורדת הקובץ מטלגרם עם שם מקומי ייחודי
         LOGGER.info(
@@ -335,7 +336,7 @@ async def _telegram_file(client: Client, message) -> None:
                 'filename': original_filename if 'original_filename' in locals() else 'unknown',
             },
         )
-        await sent_message.edit(f'**❌ שגיאה:** ```{str(e)}```')
+        await sent_message.edit(f'**❌ שגיאה:** `{html.escape(str(e))}`')
 
 
 @Client.on_message(
@@ -475,7 +476,7 @@ async def _ytdl(client, message):
             )
 
         except Exception as e:
-            LOGGER.error(f'שגיאה בקבלת מידע על סרטון יוטיוב: {e}')
+            LOGGER.error(f'Error fetching YouTube video info: {e}')
             await sent_message.edit(f'**❌ שגיאה:** `{str(e)}`')
     else:
         await message.reply_text(Messages.PROVIDE_YTDL_LINK, quote=True)
@@ -539,7 +540,7 @@ async def youtube_callback(client, callback_query: CallbackQuery):
         else:
             link = callback_query.message.reply_to_message.text.split(' ')[1]
 
-        LOGGER.info(f'מוריד יוטיוב בפורמט {format_id} (אודיו בלבד: {audio_only})')
+        LOGGER.info(f'Downloading YouTube in format {format_id} (audio only: {audio_only})')
 
         # הורדת הסרטון עם הפורמט שנבחר
         youtube_downloader = YoutubeDownloader(download_dir=DOWNLOAD_DIRECTORY)
@@ -565,13 +566,13 @@ async def youtube_callback(client, callback_query: CallbackQuery):
             )
             await callback_query.message.edit(msg)
 
-            # מחק את הקובץ המקומי
+            # Delete local file
             os.remove(file_path)
-            LOGGER.info(f'מחיקת קובץ זמני: {file_path}')
+            LOGGER.info(f'Deleting temporary file: {file_path}')
         else:
             error_msg = download_result.error_message or 'Unknown error'
             await callback_query.message.edit(f'**❌ שגיאה בהורדה:** `{error_msg}`')
 
     except Exception as e:
-        LOGGER.error(f'שגיאה בהורדת יוטיוב: {e}')
+        LOGGER.error(f'YouTube download error: {e}')
         await callback_query.message.edit(f'**❌ שגיאה בהורדה:** `{str(e)}`')
