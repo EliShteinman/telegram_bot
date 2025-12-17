@@ -18,7 +18,7 @@ pydantic-settings
 
 # Download tools
 pySmartDL
-yt-dlp
+yt-dlp[default]
 wget
 
 # General utilities

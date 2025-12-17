@@ -6,10 +6,14 @@
 #
 annotated-types==0.7.0
     # via pydantic
+brotli==1.2.0
+    # via yt-dlp
 cachetools==6.2.3
     # via google-auth
 certifi==2025.11.12
-    # via requests
+    # via
+    #   requests
+    #   yt-dlp
 charset-normalizer==3.4.4
     # via requests
 google-api-core==2.28.1
@@ -37,6 +41,8 @@ httplib2==0.31.0
     #   google-auth-httplib2
 idna==3.11
     # via requests
+mutagen==1.47.0
+    # via yt-dlp
 oauthlib==3.3.1
     # via requests-oauthlib
 proto-plus==1.26.1
@@ -56,6 +62,8 @@ pyasn1==0.6.1
     #   rsa
 pyasn1-modules==0.4.2
     # via google-auth
+pycryptodomex==3.23.0
+    # via yt-dlp
 pydantic==2.12.5
     # via
     #   -r requirements.in
@@ -78,6 +86,7 @@ requests==2.32.5
     # via
     #   google-api-core
     #   requests-oauthlib
+    #   yt-dlp
 requests-oauthlib==2.0.0
     # via google-auth-oauthlib
 rsa==4.9.1
@@ -101,8 +110,14 @@ typing-inspection==0.4.2
 uritemplate==4.2.0
     # via google-api-python-client
 urllib3==2.6.2
-    # via requests
+    # via
+    #   requests
+    #   yt-dlp
+websockets==15.0.1
+    # via yt-dlp
 wget==3.2
     # via -r requirements.in
-yt-dlp==2025.12.8
+yt-dlp[default]==2025.12.8
     # via -r requirements.in
+yt-dlp-ejs==0.3.2
+    # via yt-dlp
