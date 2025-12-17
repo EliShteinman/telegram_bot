@@ -213,3 +213,15 @@ Before committing, verify:
 - [ ] Code passes all linters: `ruff check`, `ruff format --check`, `flake8`
 - [ ] Code passes type checking: `mypy --strict`
 - [ ] Tests mock all dependencies successfully
+
+## 10. Resource Management & Internationalization (i18n)
+- **Separation of Concerns:**
+    - Code logic must NEVER contain hardcoded user-facing strings ("Magic Strings").
+    - Configuration, Constants, and Messages must be managed in separate files/modules, organized by **Domain** (e.g., `auth`, `download`, `storage`), not dumped into global files.
+- **Localization (i18n):**
+    - The system must be designed for **Multi-Language Support** from day one.
+    - User messages must be retrieved via a dynamic lookup key (e.g., `i18n.get("auth.success")`), controlled by a `LANGUAGE` setting in the configuration.
+    - Default language: Hebrew (he), with structure allowing easy addition of English/Russian.
+- **Configuration Architecture:**
+    - Configuration must be strongly typed (Pydantic).
+    - If configuration grows complex, split it into sub-models (e.g., `AuthConfig`, `DatabaseConfig`) aggregated by a main `Settings` object.
