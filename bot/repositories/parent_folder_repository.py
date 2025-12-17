@@ -134,18 +134,14 @@ class ParentFolderRepository:
 
     def _fetch_parent_id(self, user_id: int) -> str:
         """Fetch parent ID from database."""
-        result = self._session.query(ParentID).filter(
-            ParentID.chat_id == user_id
-        ).one()
+        result = self._session.query(ParentID).filter(ParentID.chat_id == user_id).one()
         return result.parent_id
 
     def _find_existing(self, user_id: int) -> ParentID | None:
         """Find existing parent ID record."""
         return self._session.query(ParentID).get(user_id)
 
-    def _upsert_parent_id(
-        self, existing: ParentID | None, user_id: int, parent_id: str
-    ) -> None:
+    def _upsert_parent_id(self, existing: ParentID | None, user_id: int, parent_id: str) -> None:
         """Update existing record or create new one."""
         if existing:
             existing.parent_id = parent_id

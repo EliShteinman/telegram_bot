@@ -4,6 +4,7 @@ Base domain model for all business entities.
 This module provides the foundational model that all domain entities must inherit from.
 It enforces immutability and provides common configuration for all domain models.
 """
+
 from pydantic import BaseModel, ConfigDict
 
 

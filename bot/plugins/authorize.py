@@ -2,10 +2,10 @@
 OAuth2 authorization handler for Google Drive API
 Migrated from deprecated oauth2client to modern google-auth libraries
 """
+
 import logging
 
 from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 from pyrogram import Client, filters
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -198,9 +198,9 @@ async def _token(client, message):
             LOGGER.info(f'Starting token exchange for user {user_id}')
 
             if is_full_url:
-                LOGGER.debug(f'Detected full authorization URL with state parameter')
+                LOGGER.debug('Detected full authorization URL with state parameter')
             else:
-                LOGGER.debug(f'Detected auth code (URL fragment or raw code)')
+                LOGGER.debug('Detected auth code (URL fragment or raw code)')
 
             sent_message = await message.reply_text('🕵️**בודק את הקוד שהתקבל...**', quote=True)
 
@@ -214,15 +214,21 @@ async def _token(client, message):
 
                     if is_full_url:
                         # Pass full URL for automatic state validation
-                        LOGGER.debug(f'Using full URL for token exchange (includes state validation)')
+                        LOGGER.debug(
+                            'Using full URL for token exchange (includes state validation)'
+                        )
                         user_flow.fetch_token(authorization_response=message_text)
                         # Extract code for logging purposes only
                         if 'code=' in message_text:
-                            code = message_text.split('code=')[1].split('&')[0].split('#')[0].strip()
+                            code = (
+                                message_text.split('code=')[1].split('&')[0].split('#')[0].strip()
+                            )
                     else:
                         # Extract and use just the code
                         if 'code=' in message_text:
-                            code = message_text.split('code=')[1].split('&')[0].split('#')[0].strip()
+                            code = (
+                                message_text.split('code=')[1].split('&')[0].split('#')[0].strip()
+                            )
                             LOGGER.debug(f'Extracted code from URL fragment, length: {len(code)}')
                         else:
                             code = message_text.strip()
@@ -295,7 +301,6 @@ async def _token(client, message):
         # Only reply if it looks like they were trying to auth
         if 'code=' in message_text or len(message_text) > 50:
             await message.reply_text(
-                f'❌ **שגיאה בעיבוד קוד האימות.**\n'
-                f'אנא נסה שוב עם /{BotCommands.Authorize[0]}',
+                f'❌ **שגיאה בעיבוד קוד האימות.**\nאנא נסה שוב עם /{BotCommands.Authorize[0]}',
                 quote=True,
             )

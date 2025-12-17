@@ -4,6 +4,7 @@ IRepository protocol - Generic contract for data access.
 This protocol defines the interface for the Repository Pattern, which abstracts
 data access and provides a collection-like interface for domain entities.
 """
+
 from typing import Generic, Protocol, TypeVar
 
 # Type variable for the entity type that the repository manages

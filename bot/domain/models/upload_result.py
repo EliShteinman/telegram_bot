@@ -3,6 +3,7 @@ UploadResult domain model - Represents the outcome of a file upload operation.
 
 This model encapsulates all information about an upload attempt to cloud storage.
 """
+
 from pydantic import Field, field_validator, model_validator
 
 from bot.domain.models.base import BaseDomainModel

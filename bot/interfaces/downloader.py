@@ -4,7 +4,9 @@ IDownloader protocol - Contract for file download strategies.
 This protocol defines the interface that all download strategies (HTTP, YouTube,
 Telegram, etc.) must implement. It enables the Strategy Pattern for downloads.
 """
-from typing import Callable, Protocol
+
+from collections.abc import Callable
+from typing import Protocol
 
 from bot.domain.models import DownloadResult
 

@@ -5,13 +5,13 @@ This service implements the IStorageProvider protocol and provides business
 logic for uploading files with progress tracking, error handling, and
 result formatting.
 """
-import asyncio
+
 import logging
+from collections.abc import Callable
 from mimetypes import guess_type
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Optional
 
-from google.oauth2.credentials import Credentials
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
@@ -50,9 +50,7 @@ class UploadService:
     # Chunk size for resumable uploads (10 MB)
     CHUNK_SIZE = 10 * 1024 * 1024
 
-    def __init__(
-        self, client: GoogleDriveClient, parent_folder_id: str = 'root'
-    ) -> None:
+    def __init__(self, client: GoogleDriveClient, parent_folder_id: str = 'root') -> None:
         """
         Initialize the upload service.
 
@@ -133,9 +131,7 @@ class UploadService:
             f'Starting upload: local_path={local_path}, display_name={display_name}, parent_id={parent_id}'
         )
 
-    def _validate_upload_path(
-        self, local_path: str, display_name: str
-    ) -> UploadResult | None:
+    def _validate_upload_path(self, local_path: str, display_name: str) -> UploadResult | None:
         """Validate file path and display name. Returns error result if invalid."""
         file_path = Path(local_path)
 
@@ -167,9 +163,7 @@ class UploadService:
         detected_mime = guess_type(str(file_path))[0]
         return detected_mime if detected_mime else 'application/octet-stream'
 
-    def _log_upload_details(
-        self, file_size: int, mime_type: str, display_name: str
-    ) -> None:
+    def _log_upload_details(self, file_size: int, mime_type: str, display_name: str) -> None:
         """Log upload details before starting."""
         LOGGER.debug(
             f'Upload details: size={file_size} bytes, mime_type={mime_type}',
@@ -199,9 +193,7 @@ class UploadService:
             media, display_name, mime_type, parent_id, file_size, progress_callback
         )
 
-    def _log_upload_complete(
-        self, file_id: str, display_name: str, file_size: int
-    ) -> None:
+    def _log_upload_complete(self, file_id: str, display_name: str, file_size: int) -> None:
         """Log successful upload completion."""
         LOGGER.info(
             f'Upload completed successfully: {display_name} (ID: {file_id})',
@@ -216,13 +208,15 @@ class UploadService:
         LOGGER.error(
             f'HTTP error during upload of {display_name}: {error_msg}',
             exc_info=True,
-            extra={'error_code': error.resp.status, 'display_name': display_name, 'file_size': file_size},
+            extra={
+                'error_code': error.resp.status,
+                'display_name': display_name,
+                'file_size': file_size,
+            },
         )
         return UploadResult(success=False, error_message=error_msg)
 
-    def _handle_upload_generic_error(
-        self, error: Exception, display_name: str
-    ) -> UploadResult:
+    def _handle_upload_generic_error(self, error: Exception, display_name: str) -> UploadResult:
         """Handle generic exceptions during upload."""
         error_msg = f'Unexpected error: {str(error)}'
         LOGGER.error(
@@ -271,7 +265,7 @@ class UploadService:
 
     def _prepare_file_metadata(
         self, display_name: str, mime_type: str, parent_id: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Prepare metadata for file upload."""
         return {
             'name': display_name,
@@ -283,7 +277,7 @@ class UploadService:
     async def _perform_chunked_upload(
         self,
         media: MediaFileUpload,
-        file_metadata: Dict[str, Any],
+        file_metadata: dict[str, Any],
         file_size: int,
         progress_callback: ProgressCallback | None,
     ) -> str:
@@ -297,7 +291,7 @@ class UploadService:
         return await self._client.execute_async(_upload_chunks)
 
     def _create_upload_request_sync(
-        self, media: MediaFileUpload, file_metadata: Dict[str, Any]
+        self, media: MediaFileUpload, file_metadata: dict[str, Any]
     ) -> Any:
         """Create the upload request object synchronously."""
         return self._client._service.files().create(

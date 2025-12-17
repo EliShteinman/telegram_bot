@@ -24,11 +24,11 @@ class TestCustomFilters:
         # Pyrogram filters are callable objects
         assert callable(CustomFilters.auth_users)
 
-    @patch('bot.plugins.filters.gDriveDB')
-    def test_filter_integration_with_authorized_user(self, mock_gdrivedb):
+    @patch('bot.helpers.sql_helper.gDriveDB.search')
+    def test_filter_integration_with_authorized_user(self, mock_search):
         """Integration test: filter should work with authorized user."""
         # Arrange
-        mock_gdrivedb.search.return_value = {'credentials': 'fake'}
+        mock_search.return_value = {'credentials': 'fake'}
 
         # Act: Call the filter directly (filters.create returns a callable)
         message = MagicMock()

@@ -6,6 +6,7 @@ file names, and URLs to ensure data integrity and security.
 """
 
 import re
+from urllib import parse as urlparse
 
 
 def is_gdrive_link(url: str) -> bool:
@@ -92,3 +93,63 @@ def _ensure_valid_filename(filename: str) -> str:
         return 'unnamed_file'
 
     return filename
+
+
+def extract_id_from_gdrive_url(url: str) -> str:
+    """
+    Extract file or folder ID from a Google Drive URL.
+
+    Args:
+        url: Google Drive URL to parse
+
+    Returns:
+        The extracted file/folder ID
+
+    Raises:
+        ValueError: If URL is empty or None
+        IndexError: If no valid Google Drive ID found in URL
+
+    Examples:
+        >>> extract_id_from_gdrive_url('https://drive.google.com/file/d/ABC123/view')
+        'ABC123'
+        >>> extract_id_from_gdrive_url('https://drive.google.com/folders/XYZ789')
+        'XYZ789'
+    """
+    _validate_url_not_empty(url)
+
+    if _is_file_or_folder_url(url):
+        return _extract_from_path_url(url)
+
+    return _extract_from_query_param(url)
+
+
+def _validate_url_not_empty(url: str) -> None:
+    """Validate that URL is not empty."""
+    if not url:
+        raise ValueError('URL cannot be empty')
+
+
+def _is_file_or_folder_url(url: str) -> bool:
+    """Check if URL contains file or folder path segments."""
+    return 'folders' in url or 'file' in url
+
+
+def _extract_from_path_url(url: str) -> str:
+    """Extract ID from path-based Google Drive URL."""
+    pattern = r'https://drive\.google\.com/(drive)?/?u?/?\d?/?(mobile)?/?(file)?(folders)?/?d?/([-\w]+)[?+]?/?(w+)?'
+    match = re.search(pattern, url)
+
+    if match is None:
+        raise IndexError('No Google Drive ID found in URL')
+
+    return match.group(5)
+
+
+def _extract_from_query_param(url: str) -> str:
+    """Extract ID from query parameter in Google Drive URL."""
+    try:
+        parsed = urlparse.urlparse(url)
+        query_params = urlparse.parse_qs(parsed.query)
+        return query_params['id'][0]
+    except (KeyError, IndexError):
+        raise IndexError('No Google Drive ID found in URL')

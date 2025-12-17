@@ -5,8 +5,8 @@ This service provides a clean abstraction over credential storage,
 decoupling the business logic from the database implementation.
 It maintains backward compatibility with the existing database schema.
 """
+
 import logging
-from typing import Optional
 
 from google.oauth2.credentials import Credentials
 
@@ -91,7 +91,7 @@ class CredentialStore:
 
     # ========== GET CREDENTIALS ==========
 
-    async def get(self, user_id: int) -> Optional[Credentials]:
+    async def get(self, user_id: int) -> Credentials | None:
         """Retrieve credentials for a user."""
         self._validate_user_id(user_id)
         self._log_get_start(user_id)
@@ -107,11 +107,11 @@ class CredentialStore:
         """Log the start of get operation."""
         LOGGER.debug(f'Retrieving credentials for user {user_id}')
 
-    def _execute_get(self, user_id: int) -> Optional[Credentials]:
+    def _execute_get(self, user_id: int) -> Credentials | None:
         """Execute the get operation via database."""
         return gDriveDB.search(user_id)
 
-    def _log_get_result(self, user_id: int, credentials: Optional[Credentials]) -> None:
+    def _log_get_result(self, user_id: int, credentials: Credentials | None) -> None:
         """Log the result of get operation."""
         if credentials:
             LOGGER.debug(
@@ -124,7 +124,7 @@ class CredentialStore:
                 extra={'user_id': user_id},
             )
 
-    def _handle_get_error(self, error: Exception, user_id: int) -> Optional[Credentials]:
+    def _handle_get_error(self, error: Exception, user_id: int) -> Credentials | None:
         """Handle errors during get operation."""
         LOGGER.warning(
             f'Error retrieving credentials for user {user_id}: {error}',

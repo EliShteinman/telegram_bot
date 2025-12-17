@@ -5,6 +5,7 @@ This protocol defines the interface that all storage providers (Google Drive,
 Dropbox, S3, etc.) must implement. It enables the application to work with
 any storage backend without tight coupling to a specific implementation.
 """
+
 from typing import Protocol
 
 from bot.domain.models import DriveFile, UploadResult
@@ -116,9 +117,7 @@ class IStorageProvider(Protocol):
         """
         ...
 
-    async def clone_file(
-        self, file_id: str, destination_parent_id: str = 'root'
-    ) -> DriveFile:
+    async def clone_file(self, file_id: str, destination_parent_id: str = 'root') -> DriveFile:
         """
         Clone (copy) a file or folder to a new location.
 

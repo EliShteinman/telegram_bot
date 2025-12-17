@@ -4,6 +4,7 @@ DriveFile domain model - Represents a Google Drive file or folder.
 This model encapsulates all metadata about a file stored in Google Drive,
 ensuring type safety and validation across the application.
 """
+
 from datetime import datetime
 from typing import Literal
 
@@ -116,15 +117,13 @@ class DriveFile(BaseDomainModel):
         """
         if self.is_folder:
             return 'folder'
-        elif self.mime_type.startswith('image/') or self.mime_type.startswith(
-            'video/'
-        ) or self.mime_type.startswith('audio/'):
-            return 'media'
         elif (
-            'document' in self.mime_type
-            or 'pdf' in self.mime_type
-            or 'text' in self.mime_type
+            self.mime_type.startswith('image/')
+            or self.mime_type.startswith('video/')
+            or self.mime_type.startswith('audio/')
         ):
+            return 'media'
+        elif 'document' in self.mime_type or 'pdf' in self.mime_type or 'text' in self.mime_type:
             return 'document'
         else:
             return 'other'

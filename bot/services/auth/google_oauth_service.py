@@ -5,8 +5,8 @@ This service encapsulates all OAuth-related logic, replacing the scattered
 implementation previously found in plugins. It provides a clean, testable
 interface for authentication operations.
 """
+
 import logging
-from typing import Dict, Tuple
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -38,7 +38,7 @@ class GoogleOAuthService:
 
     def __init__(self) -> None:
         """Initialize the OAuth service with empty flow storage."""
-        self._active_flows: Dict[int, Flow] = {}
+        self._active_flows: dict[int, Flow] = {}
         LOGGER.debug('GoogleOAuthService initialized')
 
     # ========== AUTHORIZATION URL ==========
@@ -56,7 +56,7 @@ class GoogleOAuthService:
         """Log the start of auth URL generation."""
         LOGGER.debug(f'Creating OAuth flow for user {user_id}')
 
-    def _generate_authorization_url(self, flow: Flow) -> Tuple[str, str]:
+    def _generate_authorization_url(self, flow: Flow) -> tuple[str, str]:
         """Generate authorization URL with offline access configuration."""
         auth_url_tuple = flow.authorization_url(
             access_type='offline',
@@ -79,9 +79,7 @@ class GoogleOAuthService:
 
     # ========== CODE EXCHANGE ==========
 
-    async def exchange_code(
-        self, user_id: int, authorization_response: str
-    ) -> Credentials:
+    async def exchange_code(self, user_id: int, authorization_response: str) -> Credentials:
         """Exchange an authorization code for credentials."""
         self._log_exchange_start(user_id)
 
@@ -115,8 +113,7 @@ class GoogleOAuthService:
             extra={'user_id': user_id},
         )
         raise ValueError(
-            f'No active OAuth flow for user {user_id}. '
-            'Please restart authentication process.'
+            f'No active OAuth flow for user {user_id}. Please restart authentication process.'
         )
 
     def _fetch_token_from_flow(self, flow: Flow, authorization_response: str) -> Credentials:
@@ -178,8 +175,7 @@ class GoogleOAuthService:
         if not credentials.refresh_token:
             LOGGER.error('Attempted to refresh credentials without refresh token')
             raise ValueError(
-                'Cannot refresh credentials: no refresh token available. '
-                'User must re-authenticate.'
+                'Cannot refresh credentials: no refresh token available. User must re-authenticate.'
             )
 
     def _execute_credential_refresh(self, credentials: Credentials) -> Credentials:
@@ -225,7 +221,7 @@ class GoogleOAuthService:
         LOGGER.debug(f'OAuth2 flow created: scopes={OAUTH_SCOPE}')
         return flow
 
-    def _build_client_config(self) -> Dict[str, Dict[str, str]]:
+    def _build_client_config(self) -> dict[str, dict[str, str]]:
         """Build client configuration from settings."""
         return {
             'web': {
@@ -237,7 +233,7 @@ class GoogleOAuthService:
             }
         }
 
-    def _build_flow_from_config(self, client_config: Dict[str, Dict[str, str]]) -> Flow:
+    def _build_flow_from_config(self, client_config: dict[str, dict[str, str]]) -> Flow:
         """Build Flow instance from client configuration."""
         return Flow.from_client_config(
             client_config=client_config,

@@ -5,9 +5,11 @@ This service provides a thin abstraction over the googleapiclient library,
 handling common operations like file creation, updates, and metadata retrieval.
 It manages API authentication and provides async wrappers for blocking calls.
 """
+
 import asyncio
 import logging
-from typing import Any, Callable, Dict, List, Optional, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -80,14 +82,16 @@ class GoogleDriveClient:
         description: str | None = None,
         media_body: Any = None,
         supports_all_drives: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Create a new file or folder in Google Drive."""
         self._validate_create_params(name, mime_type)
         self._log_create_start(name, mime_type, parent_id)
 
         try:
             file_metadata = self._build_file_metadata(name, mime_type, parent_id, description)
-            request_kwargs = self._prepare_create_request(file_metadata, media_body, supports_all_drives)
+            request_kwargs = self._prepare_create_request(
+                file_metadata, media_body, supports_all_drives
+            )
             result = await self._execute_create_request(request_kwargs)
             self._log_create_success(result, name, mime_type)
             return result
@@ -111,9 +115,9 @@ class GoogleDriveClient:
 
     def _build_file_metadata(
         self, name: str, mime_type: str, parent_id: str, description: str | None
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build file metadata dict for API request."""
-        metadata: Dict[str, Any] = {
+        metadata: dict[str, Any] = {
             'name': name,
             'mimeType': mime_type,
             'parents': [parent_id],
@@ -123,10 +127,10 @@ class GoogleDriveClient:
         return metadata
 
     def _prepare_create_request(
-        self, file_metadata: Dict[str, Any], media_body: Any, supports_all_drives: bool
-    ) -> Dict[str, Any]:
+        self, file_metadata: dict[str, Any], media_body: Any, supports_all_drives: bool
+    ) -> dict[str, Any]:
         """Prepare create request kwargs."""
-        request_kwargs: Dict[str, Any] = {
+        request_kwargs: dict[str, Any] = {
             'body': file_metadata,
             'fields': 'id, name, mimeType, size, createdTime, modifiedTime',
             'supportsAllDrives': supports_all_drives,
@@ -135,14 +139,14 @@ class GoogleDriveClient:
             request_kwargs['media_body'] = media_body
         return request_kwargs
 
-    async def _execute_create_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    async def _execute_create_request(self, request_kwargs: dict[str, Any]) -> dict[str, Any]:
         """Execute the create file API request."""
         result = await self.execute_async(
             lambda: self._service.files().create(**request_kwargs).execute()
         )
         return result  # type: ignore[no-any-return]
 
-    def _log_create_success(self, result: Dict[str, Any], name: str, mime_type: str) -> None:
+    def _log_create_success(self, result: dict[str, Any], name: str, mime_type: str) -> None:
         """Log successful file creation."""
         LOGGER.info(
             f'File created successfully: {name} (ID: {result.get("id")})',
@@ -158,14 +162,16 @@ class GoogleDriveClient:
         description: str | None = None,
         media_body: Any = None,
         supports_all_drives: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Update an existing file's metadata or content."""
         self._validate_file_id(file_id, 'update')
         self._log_update_start(file_id, name)
 
         try:
             file_metadata = self._build_update_metadata(name, description)
-            request_kwargs = self._prepare_update_request(file_id, file_metadata, media_body, supports_all_drives)
+            request_kwargs = self._prepare_update_request(
+                file_id, file_metadata, media_body, supports_all_drives
+            )
             result = await self._execute_update_request(request_kwargs)
             self._log_update_success(result, file_id)
             return result
@@ -185,9 +191,9 @@ class GoogleDriveClient:
         """Log the start of file update."""
         LOGGER.debug(f'Updating file: file_id={file_id}, new_name={name}')
 
-    def _build_update_metadata(self, name: str | None, description: str | None) -> Dict[str, Any]:
+    def _build_update_metadata(self, name: str | None, description: str | None) -> dict[str, Any]:
         """Build update metadata dict."""
-        metadata: Dict[str, Any] = {}
+        metadata: dict[str, Any] = {}
         if name:
             metadata['name'] = name
         if description:
@@ -195,10 +201,10 @@ class GoogleDriveClient:
         return metadata
 
     def _prepare_update_request(
-        self, file_id: str, metadata: Dict[str, Any], media_body: Any, supports_all_drives: bool
-    ) -> Dict[str, Any]:
+        self, file_id: str, metadata: dict[str, Any], media_body: Any, supports_all_drives: bool
+    ) -> dict[str, Any]:
         """Prepare update request kwargs."""
-        request_kwargs: Dict[str, Any] = {
+        request_kwargs: dict[str, Any] = {
             'fileId': file_id,
             'body': metadata,
             'fields': 'id, name, mimeType, modifiedTime',
@@ -208,14 +214,14 @@ class GoogleDriveClient:
             request_kwargs['media_body'] = media_body
         return request_kwargs
 
-    async def _execute_update_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    async def _execute_update_request(self, request_kwargs: dict[str, Any]) -> dict[str, Any]:
         """Execute the update file API request."""
         result = await self.execute_async(
             lambda: self._service.files().update(**request_kwargs).execute()
         )
         return result  # type: ignore[no-any-return]
 
-    def _log_update_success(self, result: Dict[str, Any], file_id: str) -> None:
+    def _log_update_success(self, result: dict[str, Any], file_id: str) -> None:
         """Log successful file update."""
         LOGGER.info(
             f'File updated successfully: {file_id}',
@@ -229,13 +235,15 @@ class GoogleDriveClient:
         file_id: str,
         fields: str = 'id, name, mimeType, size, createdTime, modifiedTime',
         supports_all_drives: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Get metadata for a specific file."""
         self._validate_file_id(file_id, 'get metadata')
         self._log_get_metadata_start(file_id, fields)
 
         try:
-            request_kwargs = self._prepare_get_metadata_request(file_id, fields, supports_all_drives)
+            request_kwargs = self._prepare_get_metadata_request(
+                file_id, fields, supports_all_drives
+            )
             result = await self._execute_get_metadata_request(request_kwargs)
             self._log_get_metadata_success(result, file_id)
             return result
@@ -252,7 +260,7 @@ class GoogleDriveClient:
 
     def _prepare_get_metadata_request(
         self, file_id: str, fields: str, supports_all_drives: bool
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Prepare get metadata request kwargs."""
         return {
             'fileId': file_id,
@@ -260,14 +268,14 @@ class GoogleDriveClient:
             'supportsAllDrives': supports_all_drives,
         }
 
-    async def _execute_get_metadata_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    async def _execute_get_metadata_request(self, request_kwargs: dict[str, Any]) -> dict[str, Any]:
         """Execute the get metadata API request."""
         result = await self.execute_async(
             lambda: self._service.files().get(**request_kwargs).execute()
         )
         return result  # type: ignore[no-any-return]
 
-    def _log_get_metadata_success(self, result: Dict[str, Any], file_id: str) -> None:
+    def _log_get_metadata_success(self, result: dict[str, Any], file_id: str) -> None:
         """Log successful metadata retrieval."""
         LOGGER.info(
             f'Retrieved metadata for file {file_id}: {result.get("name")}',
@@ -283,7 +291,7 @@ class GoogleDriveClient:
         query: str | None = None,
         fields: str = 'files(id, name, mimeType, size)',
         supports_all_drives: bool = True,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """List files in a folder with automatic pagination."""
         self._validate_folder_id(folder_id)
         full_query = self._build_list_query(folder_id, query)
@@ -319,10 +327,10 @@ class GoogleDriveClient:
 
     async def _fetch_paginated_files(
         self, query: str, page_size: int, fields: str, supports_all_drives: bool
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Fetch all files using pagination."""
-        all_files: List[Dict[str, Any]] = []
-        page_token: Optional[str] = None
+        all_files: list[dict[str, Any]] = []
+        page_token: str | None = None
 
         while True:
             request_kwargs = self._prepare_list_request(
@@ -344,10 +352,10 @@ class GoogleDriveClient:
         page_size: int,
         fields: str,
         supports_all_drives: bool,
-        page_token: Optional[str],
-    ) -> Dict[str, Any]:
+        page_token: str | None,
+    ) -> dict[str, Any]:
         """Prepare list files request kwargs."""
-        request_kwargs: Dict[str, Any] = {
+        request_kwargs: dict[str, Any] = {
             'q': query,
             'spaces': 'drive',
             'fields': f'nextPageToken, {fields}',
@@ -359,7 +367,7 @@ class GoogleDriveClient:
             request_kwargs['pageToken'] = page_token
         return request_kwargs
 
-    async def _execute_list_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    async def _execute_list_request(self, request_kwargs: dict[str, Any]) -> dict[str, Any]:
         """Execute the list files API request."""
         return await self.execute_async(
             lambda: self._service.files().list(**request_kwargs).execute()
@@ -380,7 +388,7 @@ class GoogleDriveClient:
         dest_parent_id: str,
         new_name: str | None = None,
         supports_all_drives: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Copy a file to a new location."""
         self._validate_copy_params(file_id, dest_parent_id)
         self._log_copy_start(file_id, dest_parent_id, new_name)
@@ -411,16 +419,16 @@ class GoogleDriveClient:
             f'Copying file: file_id={file_id}, dest_parent={dest_parent_id}, new_name={new_name}'
         )
 
-    def _build_copy_metadata(self, dest_parent_id: str, new_name: str | None) -> Dict[str, Any]:
+    def _build_copy_metadata(self, dest_parent_id: str, new_name: str | None) -> dict[str, Any]:
         """Build copy metadata dict."""
-        metadata: Dict[str, Any] = {'parents': [dest_parent_id]}
+        metadata: dict[str, Any] = {'parents': [dest_parent_id]}
         if new_name:
             metadata['name'] = new_name
         return metadata
 
     def _prepare_copy_request(
-        self, file_id: str, metadata: Dict[str, Any], supports_all_drives: bool
-    ) -> Dict[str, Any]:
+        self, file_id: str, metadata: dict[str, Any], supports_all_drives: bool
+    ) -> dict[str, Any]:
         """Prepare copy file request kwargs."""
         return {
             'fileId': file_id,
@@ -429,14 +437,14 @@ class GoogleDriveClient:
             'supportsAllDrives': supports_all_drives,
         }
 
-    async def _execute_copy_request(self, request_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    async def _execute_copy_request(self, request_kwargs: dict[str, Any]) -> dict[str, Any]:
         """Execute the copy file API request."""
         result = await self.execute_async(
             lambda: self._service.files().copy(**request_kwargs).execute()
         )
         return result  # type: ignore[no-any-return]
 
-    def _log_copy_success(self, source_id: str, result: Dict[str, Any]) -> None:
+    def _log_copy_success(self, source_id: str, result: dict[str, Any]) -> None:
         """Log successful file copy."""
         LOGGER.info(
             f'File copied successfully: {source_id} -> {result.get("id")}',
@@ -467,9 +475,9 @@ class GoogleDriveClient:
     async def _execute_delete_request(self, file_id: str, supports_all_drives: bool) -> None:
         """Execute the delete file API request."""
         await self.execute_async(
-            lambda: self._service.files().delete(
-                fileId=file_id, supportsAllDrives=supports_all_drives
-            ).execute()
+            lambda: self._service.files()
+            .delete(fileId=file_id, supportsAllDrives=supports_all_drives)
+            .execute()
         )
 
     def _log_delete_success(self, file_id: str) -> None:

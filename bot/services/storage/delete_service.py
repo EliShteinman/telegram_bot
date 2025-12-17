@@ -4,11 +4,16 @@ Delete Service - High-level orchestration for file deletion and trash management
 This service provides business logic for deleting files and managing trash,
 with proper error handling and user-friendly result formatting.
 """
+
 import logging
+from typing import TYPE_CHECKING, Any, Optional
 
 from googleapiclient.errors import HttpError
 
 from bot.services.storage.google_drive_client import GoogleDriveClient
+
+if TYPE_CHECKING:
+    from bot.services.auth.credential_store import CredentialStore
 
 LOGGER = logging.getLogger(__name__)
 
@@ -120,9 +125,7 @@ class DeleteService:
             deleted = await self._client.delete_file(file_id)
 
             if deleted:
-                LOGGER.info(
-                    f'File deleted successfully: {file_id}', extra={'file_id': file_id}
-                )
+                LOGGER.info(f'File deleted successfully: {file_id}', extra={'file_id': file_id})
             else:
                 LOGGER.warning(
                     f'File not found for deletion: {file_id}',
@@ -201,3 +204,47 @@ class DeleteService:
                 extra={'error_type': type(e).__name__},
             )
             raise
+
+    @classmethod
+    async def create_for_user(
+        cls, user_id: int, credential_store: 'CredentialStore'
+    ) -> Optional['DeleteService']:
+        """
+        Factory method to create a DeleteService for a specific user.
+
+        Args:
+            user_id: Telegram user ID
+            credential_store: CredentialStore instance
+
+        Returns:
+            DeleteService instance, or None if user has no credentials
+        """
+        LOGGER.debug(f'Creating DeleteService for user {user_id}')
+        credentials = await credential_store.get(user_id)
+
+        if credentials is None:
+            return cls._handle_no_credentials(user_id)
+
+        return cls._create_service_instance(credentials, user_id)
+
+    @staticmethod
+    def _handle_no_credentials(user_id: int) -> None:
+        """Handle case when user has no credentials."""
+        LOGGER.warning(
+            f'Cannot create DeleteService for user {user_id}: no credentials found',
+            extra={'user_id': user_id},
+        )
+        return None
+
+    @classmethod
+    def _create_service_instance(cls, credentials: Any, user_id: int) -> 'DeleteService':
+        """Create and return a DeleteService instance."""
+        client = GoogleDriveClient(credentials=credentials)
+        service = cls(client=client)
+
+        LOGGER.info(
+            f'DeleteService created for user {user_id}',
+            extra={'user_id': user_id},
+        )
+
+        return service

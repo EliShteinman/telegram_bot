@@ -11,6 +11,7 @@ between different layers of the application. These interfaces enable:
 
 All interfaces use typing.Protocol to enable structural subtyping.
 """
+
 from bot.interfaces.downloader import IDownloader
 from bot.interfaces.repository import IRepository
 from bot.interfaces.storage_provider import IStorageProvider

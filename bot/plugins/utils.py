@@ -24,7 +24,7 @@ async def _send_log(client, message):
 
     # בדיקה אם קובץ היומן קיים
     if not os.path.exists(log_file):
-        await message.reply_text('❌ **קובץ היומן לא נמצא!**\n__נתיב: {}__'.format(log_file), quote=True)
+        await message.reply_text(f'❌ **קובץ היומן לא נמצא!**\n__נתיב: {log_file}__', quote=True)
         return
 
     try:

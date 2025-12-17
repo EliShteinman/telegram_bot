@@ -7,6 +7,7 @@ All domain models inherit from BaseDomainModel to ensure consistent behavior:
 - JSON serialization support
 - Type safety
 """
+
 from bot.domain.models.base import BaseDomainModel
 from bot.domain.models.download_result import DownloadResult
 from bot.domain.models.drive_file import DriveFile

@@ -4,6 +4,7 @@ User-facing message strings for the Telegram bot.
 This module contains all user-facing messages, organized in a single Messages class.
 All strings are in Hebrew as per the bot's target audience.
 """
+
 from bot.core.constants import BotCommands
 
 

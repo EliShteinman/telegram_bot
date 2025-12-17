@@ -4,6 +4,7 @@ Bot initialization and configuration.
 This module initializes the bot by loading settings from Pydantic configuration
 and setting up logging. All configuration is now centralized in bot.core.config.
 """
+
 from bot.core.config import settings
 from bot.core.logger import LOGGER
 

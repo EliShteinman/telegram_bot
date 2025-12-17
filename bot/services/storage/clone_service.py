@@ -4,13 +4,17 @@ Clone Service - High-level orchestration for cloning files and folders.
 This service handles the complex logic of recursively cloning entire folder
 structures with all their contents.
 """
+
 import logging
-from typing import Any, Dict, List
+from typing import TYPE_CHECKING, Any, Optional
 
 from googleapiclient.errors import HttpError
 
 from bot.domain.models import DriveFile
 from bot.services.storage.google_drive_client import GoogleDriveClient
+
+if TYPE_CHECKING:
+    from bot.services.auth.credential_store import CredentialStore
 
 LOGGER = logging.getLogger(__name__)
 
@@ -109,9 +113,7 @@ class CloneService:
         if not dest_parent_id:
             raise ValueError('dest_parent_id cannot be empty')
 
-    def _log_clone_start(
-        self, file_id: str, dest_parent_id: str, new_name: str | None
-    ) -> None:
+    def _log_clone_start(self, file_id: str, dest_parent_id: str, new_name: str | None) -> None:
         """Log the start of a file clone operation."""
         LOGGER.info(
             f'Cloning file {file_id} to parent {dest_parent_id}',
@@ -120,13 +122,13 @@ class CloneService:
 
     async def _execute_file_copy(
         self, file_id: str, dest_parent_id: str, new_name: str | None
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Execute the file copy operation via client."""
         return await self._client.copy_file(
             file_id=file_id, dest_parent_id=dest_parent_id, new_name=new_name
         )
 
-    def _convert_to_domain_model(self, result: Dict[str, Any]) -> DriveFile:
+    def _convert_to_domain_model(self, result: dict[str, Any]) -> DriveFile:
         """Convert API result to DriveFile domain model."""
         return DriveFile(
             id=result['id'],
@@ -228,28 +230,22 @@ class CloneService:
             extra={'folder_id': folder_id, 'dest_parent_id': dest_parent_id, 'new_name': new_name},
         )
 
-    async def _fetch_source_metadata(self, folder_id: str) -> Dict[str, Any]:
+    async def _fetch_source_metadata(self, folder_id: str) -> dict[str, Any]:
         """Fetch metadata for the source folder."""
-        return await self._client.get_file_metadata(
-            file_id=folder_id, fields='id, name, mimeType'
-        )
+        return await self._client.get_file_metadata(file_id=folder_id, fields='id, name, mimeType')
 
-    def _verify_is_folder(self, metadata: Dict[str, Any], folder_id: str) -> None:
+    def _verify_is_folder(self, metadata: dict[str, Any], folder_id: str) -> None:
         """Verify that the item is actually a folder."""
         if metadata.get('mimeType') != FOLDER_MIME_TYPE:
             raise ValueError(
                 f'File {folder_id} is not a folder (mimeType: {metadata.get("mimeType")})'
             )
 
-    def _determine_folder_name(
-        self, metadata: Dict[str, Any], new_name: str | None
-    ) -> str:
+    def _determine_folder_name(self, metadata: dict[str, Any], new_name: str | None) -> str:
         """Determine the name for the destination folder."""
         return new_name if new_name else metadata.get('name', 'Unnamed Folder')
 
-    async def _create_destination_folder(
-        self, folder_name: str, dest_parent_id: str
-    ) -> str:
+    async def _create_destination_folder(self, folder_name: str, dest_parent_id: str) -> str:
         """Create the destination folder and return its ID."""
         new_folder_metadata = await self._client.create_file(
             name=folder_name, mime_type=FOLDER_MIME_TYPE, parent_id=dest_parent_id
@@ -257,23 +253,25 @@ class CloneService:
         folder_id: str = new_folder_metadata['id']
         return folder_id
 
-    def _log_folder_created(
-        self, source_id: str, new_id: str, folder_name: str
-    ) -> None:
+    def _log_folder_created(self, source_id: str, new_id: str, folder_name: str) -> None:
         """Log successful folder creation."""
         LOGGER.debug(
             f'Created destination folder: {folder_name} (ID: {new_id})',
-            extra={'source_folder_id': source_id, 'new_folder_id': new_id, 'folder_name': folder_name},
+            extra={
+                'source_folder_id': source_id,
+                'new_folder_id': new_id,
+                'folder_name': folder_name,
+            },
         )
 
-    async def _fetch_folder_children(self, folder_id: str) -> List[Dict[str, Any]]:
+    async def _fetch_folder_children(self, folder_id: str) -> list[dict[str, Any]]:
         """Fetch all children of the source folder."""
         return await self._client.list_files(
             folder_id=folder_id, fields='files(id, name, mimeType, size)'
         )
 
     def _warn_if_empty(
-        self, folder_id: str, folder_name: str, children: List[Dict[str, Any]]
+        self, folder_id: str, folder_name: str, children: list[dict[str, Any]]
     ) -> None:
         """Log a warning if the folder is empty."""
         if not children:
@@ -283,15 +281,13 @@ class CloneService:
             )
 
     async def _clone_all_children(
-        self, children: List[Dict[str, Any]], dest_folder_id: str
+        self, children: list[dict[str, Any]], dest_folder_id: str
     ) -> None:
         """Clone all children (files and subfolders) to destination."""
         for child in children:
             await self._clone_single_child(child, dest_folder_id)
 
-    async def _clone_single_child(
-        self, child: Dict[str, Any], dest_folder_id: str
-    ) -> None:
+    async def _clone_single_child(self, child: dict[str, Any], dest_folder_id: str) -> None:
         """Clone a single child item (file or folder)."""
         child_id = child['id']
         child_name = child.get('name', 'Unnamed')
@@ -328,9 +324,7 @@ class CloneService:
         )
         await self.clone_folder(folder_id=child_id, dest_parent_id=dest_folder_id)
 
-    async def _clone_child_file(
-        self, child_id: str, child_name: str, dest_folder_id: str
-    ) -> None:
+    async def _clone_child_file(self, child_id: str, child_name: str, dest_folder_id: str) -> None:
         """Clone a child file."""
         LOGGER.debug(
             f'Cloning file: {child_name}',
@@ -362,3 +356,47 @@ class CloneService:
                 'item_count': item_count,
             },
         )
+
+    @classmethod
+    async def create_for_user(
+        cls, user_id: int, credential_store: 'CredentialStore'
+    ) -> Optional['CloneService']:
+        """
+        Factory method to create a CloneService for a specific user.
+
+        Args:
+            user_id: Telegram user ID
+            credential_store: CredentialStore instance
+
+        Returns:
+            CloneService instance, or None if user has no credentials
+        """
+        LOGGER.debug(f'Creating CloneService for user {user_id}')
+        credentials = await credential_store.get(user_id)
+
+        if credentials is None:
+            return cls._handle_no_credentials(user_id)
+
+        return cls._create_service_instance(credentials, user_id)
+
+    @staticmethod
+    def _handle_no_credentials(user_id: int) -> None:
+        """Handle case when user has no credentials."""
+        LOGGER.warning(
+            f'Cannot create CloneService for user {user_id}: no credentials found',
+            extra={'user_id': user_id},
+        )
+        return None
+
+    @classmethod
+    def _create_service_instance(cls, credentials: Any, user_id: int) -> 'CloneService':
+        """Create and return a CloneService instance."""
+        client = GoogleDriveClient(credentials=credentials)
+        service = cls(client=client)
+
+        LOGGER.info(
+            f'CloneService created for user {user_id}',
+            extra={'user_id': user_id},
+        )
+
+        return service
