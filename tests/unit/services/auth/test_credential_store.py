@@ -5,7 +5,7 @@ These tests verify credential persistence operations with comprehensive
 mocking of the database layer.
 """
 
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 from google.oauth2.credentials import Credentials
@@ -83,7 +83,7 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_save_exception_handling(self, mock_repository, store, mock_credentials):
         """Test that save handles exceptions gracefully."""
-        mock_repository.side_effect = Exception('Database error')
+        mock_repository.save.side_effect = Exception('Database error')
 
         success = await store.save(user_id=123, credentials=mock_credentials)
 
@@ -93,18 +93,18 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_get_existing_credentials(self, mock_repository, store, mock_credentials):
         """Test retrieving existing credentials."""
-        mock_repository.return_value = mock_credentials
+        mock_repository.get.return_value = mock_credentials
 
         creds = await store.get(user_id=123)
 
         assert creds == mock_credentials
-        mock_repository.assert_called_once_with(123)
+        mock_repository.get.assert_called_once_with(123)
 
     # Patch removed - using mock_repository.get
     @pytest.mark.asyncio
     async def test_get_nonexistent_credentials(self, mock_repository, store):
         """Test retrieving credentials for unauthenticated user."""
-        mock_repository.return_value = None
+        mock_repository.get.return_value = None
 
         creds = await store.get(user_id=999)
 
@@ -123,7 +123,7 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_get_exception_handling(self, mock_repository, store):
         """Test that get handles exceptions gracefully."""
-        mock_repository.side_effect = Exception('Database error')
+        mock_repository.get.side_effect = Exception('Database error')
 
         creds = await store.get(user_id=123)
 
@@ -133,18 +133,18 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_delete_existing_credentials(self, mock_repository, store):
         """Test deleting existing credentials."""
-        mock_repository.return_value = True
+        mock_repository.delete.return_value = True
 
         deleted = await store.delete(user_id=123)
 
         assert deleted is True
-        mock_repository.assert_called_once_with(123)
+        mock_repository.delete.assert_called_once_with(123)
 
     # Patch removed - using mock_repository.delete
     @pytest.mark.asyncio
     async def test_delete_nonexistent_credentials(self, mock_repository, store):
         """Test deleting credentials that don't exist."""
-        mock_repository.return_value = False
+        mock_repository.delete.return_value = False
 
         deleted = await store.delete(user_id=999)
 
@@ -163,7 +163,7 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_delete_exception_handling(self, mock_repository, store):
         """Test that delete handles exceptions gracefully."""
-        mock_repository.side_effect = Exception('Database error')
+        mock_repository.delete.side_effect = Exception('Database error')
 
         deleted = await store.delete(user_id=123)
 
@@ -173,7 +173,7 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_exists_true(self, mock_repository, store, mock_credentials):
         """Test exists when credentials exist."""
-        mock_repository.return_value = mock_credentials
+        mock_repository.get.return_value = mock_credentials
 
         exists = await store.exists(user_id=123)
 
@@ -183,7 +183,7 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_exists_false(self, mock_repository, store):
         """Test exists when credentials don't exist."""
-        mock_repository.return_value = None
+        mock_repository.get.return_value = None
 
         exists = await store.exists(user_id=999)
 
@@ -201,13 +201,13 @@ class TestCredentialStore:
         """Test successful refresh and save."""
         mock_credentials.expired = True
         mock_credentials.refresh = Mock()
-        mock_repository.return_value = True
+        mock_repository.save.return_value = True
 
         success = await store.refresh_and_save(user_id=123, credentials=mock_credentials)
 
         assert success is True
         mock_credentials.refresh.assert_called_once()
-        mock_repository.assert_called_once_with(123, mock_credentials)
+        mock_repository.save.assert_called_once_with(123, mock_credentials)
 
     # Patch removed - using mock_repository.save
     @pytest.mark.asyncio
@@ -224,7 +224,7 @@ class TestCredentialStore:
     async def test_refresh_and_save_save_failure(self, mock_repository, store, mock_credentials):
         """Test refresh_and_save when save fails."""
         mock_credentials.refresh = Mock()
-        mock_repository.return_value = False
+        mock_repository.save.return_value = False
 
         success = await store.refresh_and_save(user_id=123, credentials=mock_credentials)
 

@@ -22,11 +22,11 @@ class TestCustomFilters:
         # Pyrogram filters are callable objects
         assert callable(CustomFilters.auth_users)
 
-    @patch('bot.helpers.sql_helper.gDriveDB.search')
-    def test_filter_integration_with_authorized_user(self, mock_search):
+    @patch('bot.plugins.filters._credential_repository.exists')
+    def test_filter_integration_with_authorized_user(self, mock_exists):
         """Integration test: filter should work with authorized user."""
         # Arrange
-        mock_search.return_value = {'credentials': 'fake'}
+        mock_exists.return_value = True
 
         # Act: Call the filter directly (filters.create returns a callable)
         message = MagicMock()
@@ -35,7 +35,7 @@ class TestCustomFilters:
         # The filter created by filters.create is directly callable
         # We need to test through the actual filter mechanism
         # For now, just verify the filter exists and is from Pyrogram
-        assert hasattr(CustomFilters.auth_users, '__call__')
+        assert callable(CustomFilters.auth_users)
 
     def test_customfilters_class_exists(self):
         """CustomFilters class should be defined."""
