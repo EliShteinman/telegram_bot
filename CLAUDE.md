@@ -239,3 +239,17 @@ Before committing, verify:
 - **Configuration Architecture:**
     - Configuration must be strongly typed (Pydantic).
     - If configuration grows complex, split it into sub-models (e.g., `AuthConfig`, `DatabaseConfig`) aggregated by a main `Settings` object.
+
+## 11. Error Handling Strategy
+- **Fail Fast, Fail Loud:** Do NOT return `False` or `None` to indicate failure in business logic. Raise a specific Exception.
+- **Custom Hierarchy:** Create domain-specific exceptions in `bot/core/exceptions.py` (e.g., `DriveUploadError`, `UserNotAuthorizedError`) inheriting from a base `BotError`.
+- **No Silent Swallowing:** Never use bare `except:` or `except Exception: pass`.
+    - ❌ BAD: `except Exception: LOGGER.error("Fail")` (Swallows context)
+    - ✅ GOOD: `except SpecificError as e: raise DomainError from e` (Preserves chain)
+- **Catch at the Top:** Only the **Controller/Plugin** layer should catch exceptions to format a user-friendly message. Services should let them bubble up.
+
+## 12. Async & Concurrency Hygiene
+- **No Blocking I/O:** Since this is an async bot (Pyrogram), you MUST NOT use blocking libraries inside async functions.
+    - ❌ BANNED: `requests`, `urllib` (unless wrapped), `time.sleep`, `shutil` (for large files).
+    - ✅ REQUIRED: `httpx`, `aiofiles`, `asyncio.sleep`.
+- **Heavy Operations:** If a blocking operation is unavoidable (e.g., heavy CPU task or legacy blocking I/O), it MUST be wrapped in `asyncio.get_running_loop().run_in_executor`.
