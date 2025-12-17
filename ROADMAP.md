@@ -243,25 +243,37 @@ telegram_bot/
 
 ---
 
-### **Phase 1: Housekeeping & Standardization 🧹**
+### **Phase 1: Housekeeping & Standardization 🧹** [x]
 **Goal:** Move misplaced code, remove dead code, standardize imports
+**Status:** ✅ COMPLETED (2025-12-17)
 
-| Task | Description | Files Affected | Estimated LOC Impact |
-|------|-------------|----------------|----------------------|
-| 1.1 | Create `bot/core/formatting.py` | NEW | +50 |
-| 1.2 | Move `humanbytes()`, `time_formatter()` from `bot/helpers/utils.py` | `bot/helpers/utils.py` → `bot/core/formatting.py` | -50 |
-| 1.3 | Create `bot/core/validators.py` | NEW | +30 |
-| 1.4 | Move `safe_filename()`, `is_gdrive_link()` from `bot/helpers/utils.py` | `bot/helpers/utils.py` → `bot/core/validators.py` | -50 |
-| 1.5 | Update all imports to use `bot.core.formatting` and `bot.core.validators` | ALL | ~20 files |
-| 1.6 | Delete empty `bot/helpers/utils.py` | DELETE | -124 |
-| 1.7 | Delete `bot/plugins/utils.py` (if exists, merge into controllers) | DELETE | TBD |
-| 1.8 | Run tests after each deletion | ALL | - |
+| Task | Description | Files Affected | Status |
+|------|-------------|----------------|--------|
+| 1.1 | Create `bot/core/formatting.py` | NEW | ✅ EXISTED (completed earlier) |
+| 1.2 | Move `humanbytes()`, `time_formatter()` from `bot/helpers/utils.py` | `bot/helpers/utils.py` → `bot/core/formatting.py` | ✅ EXISTED (completed earlier) |
+| 1.3 | Create `bot/core/validators.py` | NEW | ✅ EXISTED (completed earlier) |
+| 1.4 | Move `safe_filename()`, `is_gdrive_link()` from `bot/helpers/utils.py` | `bot/helpers/utils.py` → `bot/core/validators.py` | ✅ EXISTED (completed earlier) |
+| 1.5 | Update all imports to use `bot.core.formatting` and `bot.core.validators` | ALL | ✅ EXISTED (completed earlier) |
+| 1.6 | Delete empty `bot/helpers/utils.py` | DELETE | ✅ EXISTED (completed earlier) |
+| 1.7 | Refactor `bot/plugins/utils.py` (merge into controllers) | REFACTOR | ✅ REFACTORED (+195 lines: controller + thin handlers) |
+| 1.8 | Run tests after refactoring | ALL | ✅ PASS (370/370 tests) |
 
 **Acceptance Criteria:**
-- ✅ All utility functions live in `bot/core/*`
+- ✅ All utility functions live in `bot/core/*` (formatting.py, validators.py)
 - ✅ No `bot/helpers/utils.py` exists
-- ✅ All tests pass
-- ✅ Linters pass
+- ✅ All tests pass (370/370)
+- ✅ Linters pass (modern codebase clean)
+
+**Notes:**
+- Tasks 1.1-1.6 were already completed in prior work
+- Task 1.7: **REFACTORED** bot/plugins/utils.py (not deleted):
+  - Created `bot/controllers/admin_controller.py` (120 lines) - business logic with DI
+  - Created `bot/plugins/admin.py` (155 lines) - thin handlers (≤10 lines each)
+  - Replaced old `bot/plugins/utils.py` (84 lines of mixed concerns)
+  - Extracted: log file operations, restart preparation, error handling
+  - All methods follow CLAUDE.md standards (≤10 lines, SRP, DI)
+  - Functionality preserved: /log and /restart commands work identically
+- Total impact: +195 new lines, -84 old lines = +111 net (improved architecture)
 
 ---
 
