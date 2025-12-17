@@ -203,10 +203,14 @@ class YoutubeDownloader:
 
     def _get_base_options(self, uuid_filename: str, progress_hook: Callable) -> dict:
         """Get base yt-dlp options."""
-        # Use UUID filename without extension (yt-dlp adds it)
         base_name = os.path.splitext(uuid_filename)[0]
+        outtmpl = os.path.join(self._download_dir, f'{base_name}.%(ext)s')
+        return self._build_base_options_dict(outtmpl, progress_hook)
+
+    def _build_base_options_dict(self, outtmpl: str, progress_hook: Callable) -> dict:
+        """Build base options dictionary."""
         return {
-            'outtmpl': os.path.join(self._download_dir, f'{base_name}.%(ext)s'),
+            'outtmpl': outtmpl,
             'noplaylist': True,
             'nocheckcertificate': True,
             'ignoreerrors': False,

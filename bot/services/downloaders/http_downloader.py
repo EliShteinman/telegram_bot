@@ -228,15 +228,18 @@ class HttpDownloader:
         try:
             destination = os.path.dirname(file_path)
             downloaded_path = await self._execute_wget(url, destination)
-
-            # Rename to UUID-based name
-            os.rename(downloaded_path, file_path)
-
+            await self._rename_file(downloaded_path, file_path)
             return self._create_success_result(file_path, display_name, url)
         except HTTPError as e:
             return self._create_error_result(f'HTTP error: {e}')
         except Exception as e:
             return self._create_error_result(f'Download failed: {e}')
+
+    async def _rename_file(self, source: str, destination: str) -> None:
+        """Rename file asynchronously to avoid blocking I/O."""
+        loop = asyncio.get_event_loop()
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            await loop.run_in_executor(pool, os.rename, source, destination)
 
     async def _execute_wget(self, url: str, destination: str) -> str:
         """Execute wget download in thread pool."""

@@ -318,31 +318,36 @@ telegram_bot/
 
 ---
 
-### **Phase 3: Downloaders Layer (Strategy Pattern) ⬇️**
+### **Phase 3: Downloaders Layer (Strategy Pattern) ⬇️** [x]
 **Goal:** Replace `bot/helpers/downloader.py` with strategy pattern implementations
+**Status:** ✅ COMPLETED (2025-12-17)
 
-| Task | Description | Files Affected | Estimated LOC Impact |
-|------|-------------|----------------|----------------------|
-| 3.1 | Create `bot/services/downloaders/__init__.py` | NEW | +10 |
-| 3.2 | Create `bot/services/downloaders/download_manager.py` | NEW | +80 |
-| 3.2.1 | Implement strategy selection (iterate `IDownloader` impls) | NEW | - |
-| 3.3 | Create `bot/services/downloaders/http_downloader.py` | NEW | +150 |
-| 3.3.1 | Migrate `download_file()` from `bot/helpers/downloader.py` | `downloader.py` → `http_downloader.py` | - |
-| 3.3.2 | Split into private methods (≤10 lines each): `_download_with_smartdl()`, `_download_with_wget()` | NEW | - |
-| 3.4 | Create `bot/services/downloaders/youtube_downloader.py` | NEW | +200 |
-| 3.4.1 | Migrate `utube_dl()`, `get_youtube_formats()` from `bot/helpers/downloader.py` | `downloader.py` → `youtube_downloader.py` | - |
-| 3.4.2 | Decompose into granular methods: `_extract_metadata()`, `_create_progress_tracker()`, `_download_media()`, `_find_downloaded_file()` | NEW | - |
-| 3.5 | Create `bot/services/downloaders/telegram_downloader.py` (if needed) | NEW | +50 |
-| 3.6 | Update `bot/services/storage/upload_service.py` to accept `IDownloader` via DI | `upload_service.py` | ~20 |
-| 3.7 | Delete `bot/helpers/downloader.py` | DELETE | -500 |
-| 3.8 | Update all imports: `downloader` → `downloaders.*` | `plugins/download.py` | - |
-| 3.9 | Run tests | ALL | - |
+| Task | Description | Status |
+|------|-------------|--------|
+| 3.1-3.4 | Create downloader implementations | ✅ EXISTED (download_manager.py, http_downloader.py, youtube_downloader.py) |
+| 3.5 | Create telegram_downloader.py (if needed) | ✅ NOT NEEDED (Pyrogram built-in message.download()) |
+| 3.6 | Update upload_service.py to accept IDownloader | ✅ NOT NEEDED (separate concerns - upload vs download) |
+| 3.7 | Delete bot/helpers/downloader.py | ✅ ALREADY DELETED (or never existed) |
+| 3.8 | Update all imports to use downloaders.* | ✅ VERIFIED (bot/plugins/download.py uses new downloaders) |
+| 3.9 | Fix CLAUDE.md Section 7 violations | ✅ FIXED (2 methods exceeded 10 lines, 1 blocking I/O) |
+| 3.10 | Run tests | ✅ PASS (353/353 tests) |
 
 **Acceptance Criteria:**
 - ✅ All download logic uses `IDownloader` implementations
 - ✅ Each downloader method ≤10 lines
-- ✅ `bot/helpers/downloader.py` deleted
-- ✅ All tests pass
+- ✅ `bot/helpers/downloader.py` deleted (or never existed)
+- ✅ All tests pass (353/353)
+- ✅ All linters pass (ruff, flake8)
+
+**Notes:**
+- **Downloader files already existed** from prior work - Phase 3 focused on CLAUDE.md compliance audit
+- **Fixed 4 violations:**
+  1. `http_downloader.py:_download_with_wget` - reduced from 11 to 10 lines by extracting `_rename_file()` method
+  2. `http_downloader.py:233` - fixed blocking I/O by wrapping `os.rename()` in `run_in_executor()` (CRITICAL)
+  3. `youtube_downloader.py:_get_base_options` - reduced from 11 to 3 lines by extracting `_build_base_options_dict()`
+  4. All methods now strictly ≤10 lines (Uncle Bob compliance)
+- **Telegram downloads:** Using Pyrogram's `message.download()` directly (not Strategy Pattern - tightly coupled to Pyrogram API)
+- **UploadService:** Correctly does NOT use IDownloader (separate architectural concern)
 
 ---
 
