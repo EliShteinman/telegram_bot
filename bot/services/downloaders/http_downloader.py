@@ -9,6 +9,7 @@ import asyncio
 import concurrent.futures
 import logging
 import os
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from urllib.error import HTTPError
@@ -79,9 +80,10 @@ class HttpDownloader:
         self._validate_inputs(url, destination)
         self._ensure_destination_exists(destination)
 
-        file_path = self._build_file_path(url, destination)
+        display_name = self._extract_filename(url)
+        local_file_path = self._build_uuid_file_path(url, destination)
 
-        return await self._attempt_download(url, file_path, progress_callback)
+        return await self._attempt_download(url, local_file_path, display_name, progress_callback)
 
     # ========== VALIDATION ==========
 
@@ -108,16 +110,24 @@ class HttpDownloader:
 
     # ========== FILE PATH CONSTRUCTION ==========
 
-    def _build_file_path(self, url: str, destination: str) -> str:
-        """Build full file path from URL and destination."""
-        filename = self._extract_filename(url)
-        return os.path.join(destination, filename)
+    def _build_uuid_file_path(self, url: str, destination: str) -> str:
+        """Build UUID-based file path."""
+        extension = self._extract_extension(url)
+        uuid_filename = f'{uuid.uuid4().hex}.{extension}'
+        return os.path.join(destination, uuid_filename)
 
     def _extract_filename(self, url: str) -> str:
-        """Extract safe filename from URL."""
+        """Extract safe filename from URL for display purposes."""
         base_url = url.split('?')[0]
         raw_filename = os.path.basename(base_url) or 'downloaded_file'
         return safe_filename(raw_filename)
+
+    def _extract_extension(self, url: str) -> str:
+        """Extract file extension from URL."""
+        base_url = url.split('?')[0]
+        filename = os.path.basename(base_url)
+        _, ext = os.path.splitext(filename)
+        return ext.lstrip('.') or 'bin'
 
     # ========== DOWNLOAD ORCHESTRATION ==========
 
@@ -125,14 +135,17 @@ class HttpDownloader:
         self,
         url: str,
         file_path: str,
+        display_name: str,
         progress_callback: Callable[[int, int], None] | None,
     ) -> DownloadResult:
         """Attempt download with SmartDL, fall back to wget."""
         try:
-            return await self._download_with_smartdl(url, file_path, progress_callback)
+            return await self._download_with_smartdl(
+                url, file_path, display_name, progress_callback
+            )
         except (HTTPError, Exception) as e:
             self._logger.warning(f'SmartDL failed: {e}, falling back to wget')
-            return await self._download_with_wget(url, os.path.dirname(file_path))
+            return await self._download_with_wget(url, file_path, display_name)
 
     # ========== SMARTDL DOWNLOAD ==========
 
@@ -140,6 +153,7 @@ class HttpDownloader:
         self,
         url: str,
         file_path: str,
+        display_name: str,
         progress_callback: Callable[[int, int], None] | None,
     ) -> DownloadResult:
         """Download using SmartDL library."""
@@ -150,7 +164,7 @@ class HttpDownloader:
 
         await self._execute_smartdl(downloader)
 
-        return self._create_success_result(downloader.get_dest(), url)
+        return self._create_success_result(downloader.get_dest(), display_name, url)
 
     def _create_smartdl(self, url: str, file_path: str) -> SmartDL:
         """Create SmartDL instance."""
@@ -205,14 +219,20 @@ class HttpDownloader:
     async def _download_with_wget(
         self,
         url: str,
-        destination: str,
+        file_path: str,
+        display_name: str,
     ) -> DownloadResult:
         """Download using wget as fallback."""
         self._logger.info(f'Downloading with wget: {url}')
 
         try:
-            file_path = await self._execute_wget(url, destination)
-            return self._create_success_result(file_path, url)
+            destination = os.path.dirname(file_path)
+            downloaded_path = await self._execute_wget(url, destination)
+
+            # Rename to UUID-based name
+            os.rename(downloaded_path, file_path)
+
+            return self._create_success_result(file_path, display_name, url)
         except HTTPError as e:
             return self._create_error_result(f'HTTP error: {e}')
         except Exception as e:
@@ -228,13 +248,14 @@ class HttpDownloader:
 
     # ========== RESULT CREATION ==========
 
-    def _create_success_result(self, file_path: str, url: str) -> DownloadResult:
+    def _create_success_result(self, file_path: str, display_name: str, url: str) -> DownloadResult:
         """Create successful DownloadResult."""
         return DownloadResult(
             success=True,
             file_path=Path(file_path),
             file_size=os.path.getsize(file_path),
             download_source=url,
+            display_name=display_name,
         )
 
     def _create_error_result(self, error_message: str) -> DownloadResult:

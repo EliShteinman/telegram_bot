@@ -7,11 +7,11 @@ format selection, audio extraction, and progress tracking.
 
 import asyncio
 import concurrent.futures
-import glob
 import logging
 import os
 import threading
 import time
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -89,14 +89,25 @@ class YoutubeDownloader:
         self._ensure_destination_exists(destination)
         self._initialize_progress_tracker()
 
+        uuid_filename = self._generate_uuid_filename(audio_only)
+
         try:
-            return await self._execute_download(url, audio_only, format_id, progress_callback)
+            return await self._execute_download(
+                url, uuid_filename, audio_only, format_id, progress_callback
+            )
         except DownloadError as e:
             return self._create_error_result(f'Download error: {e}')
         except Exception as e:
             return self._create_error_result(f'Unexpected error: {e}')
         finally:
             self._cleanup_progress_tracker()
+
+    # ========== UUID GENERATION ==========
+
+    def _generate_uuid_filename(self, audio_only: bool) -> str:
+        """Generate UUID-based filename."""
+        extension = 'mp3' if audio_only else 'mp4'
+        return f'{uuid.uuid4().hex}.{extension}'
 
     # ========== VALIDATION ==========
 
@@ -180,19 +191,22 @@ class YoutubeDownloader:
 
     def _build_ytdl_options(
         self,
+        uuid_filename: str,
         audio_only: bool,
         format_id: str,
         progress_hook: Callable,
     ) -> dict:
         """Build yt-dlp options dict."""
-        base_opts = self._get_base_options(progress_hook)
+        base_opts = self._get_base_options(uuid_filename, progress_hook)
         format_opts = self._get_format_options(audio_only, format_id)
         return {**base_opts, **format_opts}
 
-    def _get_base_options(self, progress_hook: Callable) -> dict:
+    def _get_base_options(self, uuid_filename: str, progress_hook: Callable) -> dict:
         """Get base yt-dlp options."""
+        # Use UUID filename without extension (yt-dlp adds it)
+        base_name = os.path.splitext(uuid_filename)[0]
         return {
-            'outtmpl': os.path.join(self._download_dir, '%(title).150s.%(ext)s'),
+            'outtmpl': os.path.join(self._download_dir, f'{base_name}.%(ext)s'),
             'noplaylist': True,
             'nocheckcertificate': True,
             'ignoreerrors': False,
@@ -235,6 +249,7 @@ class YoutubeDownloader:
     async def _execute_download(
         self,
         url: str,
+        uuid_filename: str,
         audio_only: bool,
         format_id: str,
         progress_callback: Callable[[int, int], None] | None,
@@ -243,11 +258,16 @@ class YoutubeDownloader:
         self._logger.info(f'Downloading from YouTube: {url}')
 
         progress_hook = self._create_progress_hook(progress_callback)
-        ytdl_opts = self._build_ytdl_options(audio_only, format_id, progress_hook)
+        ytdl_opts = self._build_ytdl_options(uuid_filename, audio_only, format_id, progress_hook)
 
         metadata = await self._download_with_ytdlp(url, ytdl_opts)
 
-        return await self._find_downloaded_file(metadata, audio_only, url)
+        display_name = self._extract_display_name(metadata)
+        file_path = os.path.join(self._download_dir, uuid_filename)
+
+        if os.path.exists(file_path):
+            return self._create_success_result(file_path, display_name, url)
+        return self._create_error_result('Downloaded file not found')
 
     async def _download_with_ytdlp(self, url: str, opts: dict) -> dict:
         """Execute yt-dlp download in thread pool."""
@@ -257,85 +277,33 @@ class YoutubeDownloader:
             )
         return metadata  # type: ignore[no-any-return]
 
-    # ========== FILE DISCOVERY ==========
+    # ========== DISPLAY NAME EXTRACTION ==========
 
-    async def _find_downloaded_file(
-        self,
-        metadata: dict,
-        audio_only: bool,
-        url: str,
-    ) -> DownloadResult:
-        """Find downloaded file from metadata."""
-        self._logger.info('Download complete, searching for file')
-
+    def _extract_display_name(self, metadata: dict) -> str:
+        """Extract display name from metadata."""
         if not metadata:
-            return self._create_error_result('No metadata returned from yt-dlp')
+            return 'video.mp4'
 
-        file_path = self._search_for_file(metadata, audio_only)
-
-        if file_path:
-            return self._create_success_result(file_path, url)
-        return self._create_error_result('Downloaded file not found')
-
-    def _search_for_file(self, metadata: dict, audio_only: bool) -> str | None:
-        """Search for downloaded file using metadata."""
+        # Handle playlists
         if 'entries' in metadata and metadata['entries']:
-            return self._find_playlist_file(metadata['entries'], audio_only)
-        return self._find_single_file(metadata, audio_only)
+            first_entry = metadata['entries'][0]
+            if first_entry:
+                return safe_filename(first_entry.get('title', 'video'))
 
-    def _find_playlist_file(
-        self,
-        entries: list[dict],
-        audio_only: bool,
-    ) -> str | None:
-        """Find file from playlist entries."""
-        for entry in entries:
-            if entry:
-                file_path = self._find_single_file(entry, audio_only)
-                if file_path:
-                    return file_path
-        return self._find_newest_file()
-
-    def _find_single_file(self, metadata: dict, audio_only: bool) -> str | None:
-        """Find file from single video metadata."""
-        title = safe_filename(metadata.get('title', 'video'))
-        extension = 'mp3' if audio_only else 'mp4'
-        expected_path = os.path.join(self._download_dir, f'{title}.{extension}')
-
-        file_path = self._find_matching_file(expected_path)
-        if not file_path:
-            file_path = self._find_newest_file()
-
-        return file_path
-
-    def _find_matching_file(self, expected_path: str) -> str | None:
-        """Find file matching expected path pattern."""
-        pattern = f'{os.path.splitext(expected_path)[0]}.*'
-        matching_files = glob.glob(pattern)
-
-        if matching_files:
-            self._logger.info(f'Found file: {matching_files[0]}')
-            return matching_files[0]
-        return None
-
-    def _find_newest_file(self) -> str | None:
-        """Find newest file in download directory."""
-        all_files = glob.glob(os.path.join(self._download_dir, '*'))
-        if all_files:
-            newest = max(all_files, key=os.path.getctime)
-            self._logger.info(f'Found newest file: {newest}')
-            return newest
-        return None
+        # Handle single video
+        title = metadata.get('title', 'video')
+        return safe_filename(title)
 
     # ========== RESULT CREATION ==========
 
-    def _create_success_result(self, file_path: str, url: str) -> DownloadResult:
+    def _create_success_result(self, file_path: str, display_name: str, url: str) -> DownloadResult:
         """Create successful DownloadResult."""
         return DownloadResult(
             success=True,
             file_path=Path(file_path),
             file_size=os.path.getsize(file_path),
             download_source=url,
+            display_name=display_name,
         )
 
     def _create_error_result(self, error_message: str) -> DownloadResult:

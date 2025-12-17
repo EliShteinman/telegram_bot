@@ -77,11 +77,10 @@ async def _download(client, message):
 
                 if download_result.success:
                     file_path = str(download_result.file_path)
+                    display_name = download_result.display_name or os.path.basename(file_path)
                     file_size = os.path.getsize(file_path)
                     await sent_message.edit(
-                        Messages.DOWNLOADED_SUCCESSFULLY.format(
-                            os.path.basename(file_path), humanbytes(file_size)
-                        )
+                        Messages.DOWNLOADED_SUCCESSFULLY.format(display_name, humanbytes(file_size))
                     )
 
                     # זיהוי סוג הקובץ על פי הסיומת
@@ -100,11 +99,14 @@ async def _download(client, message):
                         else:
                             mime_type = 'application/octet-stream'  # ברירת מחדל בינארית
 
-                    # העלאה ל-Google Drive עם עדכוני התקדמות
+                    # העלאה ל-Google Drive עם עדכוני התקדמות (using display_name)
                     gdrive = GoogleDrive(user_id)
                     # העבר את סוג הקובץ המזוהה
                     msg = await gdrive.upload_file(
-                        file_path, mimeType=mime_type, message=sent_message
+                        file_path,
+                        display_name=display_name,
+                        mimeType=mime_type,
+                        message=sent_message,
                     )
                     await sent_message.edit(msg)
 
@@ -550,12 +552,16 @@ async def youtube_callback(client, callback_query: CallbackQuery):
 
         if download_result.success:
             file_path = str(download_result.file_path)
+            display_name = download_result.display_name or os.path.basename(file_path)
 
-            # העלה לגוגל דרייב
+            # העלה לגוגל דרייב (using display_name)
             gdrive = GoogleDrive(user_id)
             mime_type = 'audio/mpeg' if audio_only else 'video/mp4'
             msg = await gdrive.upload_file(
-                file_path, mimeType=mime_type, message=callback_query.message
+                file_path,
+                display_name=display_name,
+                mimeType=mime_type,
+                message=callback_query.message,
             )
             await callback_query.message.edit(msg)
 

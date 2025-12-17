@@ -3,6 +3,7 @@ DownloadResult domain model - Represents the outcome of a file download operatio
 
 This model encapsulates all information about a download attempt, whether successful or failed.
 """
+
 from pathlib import Path
 
 from pydantic import Field, field_validator, model_validator
@@ -25,6 +26,7 @@ class DownloadResult(BaseDomainModel):
         file_size: Size of the downloaded file in bytes (optional)
         mime_type: MIME type of the downloaded file (optional)
         download_source: Source URL or identifier where the file was downloaded from (optional)
+        display_name: Original display name for the file (optional, for upload/presentation)
 
     Business Rules:
         - If success=True, file_path must be provided
@@ -83,6 +85,12 @@ class DownloadResult(BaseDomainModel):
         default=None,
         description='Source URL or identifier where the file was downloaded from',
         examples=['https://example.com/file.pdf', 'youtube:dQw4w9WgXcQ'],
+    )
+
+    display_name: str | None = Field(
+        default=None,
+        description='Original display name for the file (for upload/presentation)',
+        examples=['My Video.mp4', 'Document.pdf', 'קציצות עוף.mp4'],
     )
 
     @model_validator(mode='after')
