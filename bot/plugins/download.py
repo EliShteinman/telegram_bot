@@ -15,9 +15,10 @@ from bot.core.constants import BotCommands
 from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
 from bot.core.validators import safe_filename
-from bot.helpers.downloader import download_file, get_youtube_formats, utube_dl
 from bot.helpers.gdrive_utils import GoogleDrive
 from bot.plugins.filters import CustomFilters
+from bot.services.downloaders import DownloadManager, HttpDownloader, YoutubeDownloader
+from bot.services.downloaders.youtube_downloader import get_youtube_formats
 
 LOGGER = logging.getLogger(__name__)
 
@@ -64,9 +65,18 @@ async def _download(client, message):
                 LOGGER.info(f'Download:{user_id}: {link}')
                 await sent_message.edit(Messages.DOWNLOADING.format(link))
 
-                # העברת אובייקט ההודעה לאפשר עדכוני התקדמות בזמן אמת
-                result, file_path = await download_file(link, dl_path, sent_message)
-                if result:
+                # Create download manager with available downloaders
+                download_manager = DownloadManager(
+                    [
+                        HttpDownloader(),
+                    ]
+                )
+
+                # Execute download
+                download_result = await download_manager.download(link, dl_path)
+
+                if download_result.success:
+                    file_path = str(download_result.file_path)
                     file_size = os.path.getsize(file_path)
                     await sent_message.edit(
                         Messages.DOWNLOADED_SUCCESSFULLY.format(
@@ -102,7 +112,8 @@ async def _download(client, message):
                     LOGGER.info(f'מוחק: {file_path}')
                     os.remove(file_path)
                 else:
-                    await sent_message.edit(Messages.DOWNLOAD_ERROR.format(file_path, link))
+                    error_msg = download_result.error_message or 'Unknown error'
+                    await sent_message.edit(Messages.DOWNLOAD_ERROR.format(error_msg, link))
             except FloodWait as e:
                 await sent_message.edit(f'**⚠️ הגבלת קצב: המתן {e.x} שניות**')
                 await asyncio.sleep(e.x)
@@ -164,7 +175,7 @@ async def _telegram_file(client: Client, message) -> None:
         # עדכון לגבי הקובץ שמתקבל
         try:
             file_size = file.file_size
-        except:
+        except AttributeError:
             file_size = 0
 
         # שמירת שם התצוגה המקורי - NEVER use defaults here
@@ -268,8 +279,7 @@ async def _telegram_file(client: Client, message) -> None:
 
         # הורדת הקובץ מטלגרם עם שם מקומי ייחודי
         LOGGER.info(
-            f'Starting download for user {user_id}: {original_filename} '
-            f'({humanbytes(file_size)})'
+            f'Starting download for user {user_id}: {original_filename} ({humanbytes(file_size)})'
         )
         file_path = await message.download(
             file_name=os.path.join(DOWNLOAD_DIRECTORY, unique_local_filename),
@@ -318,7 +328,10 @@ async def _telegram_file(client: Client, message) -> None:
         LOGGER.error(
             f'Unexpected error in _telegram_file for user {user_id}: {e}',
             exc_info=True,
-            extra={'user_id': user_id, 'filename': original_filename if 'original_filename' in locals() else 'unknown'},
+            extra={
+                'user_id': user_id,
+                'filename': original_filename if 'original_filename' in locals() else 'unknown',
+            },
         )
         await sent_message.edit(f'**❌ שגיאה:** ```{str(e)}```')
 
@@ -481,8 +494,6 @@ async def youtube_callback(client, callback_query: CallbackQuery):
         user_id = int(data[1])
         format_id = data[2] if len(data) > 2 else 'best'
 
-    message_id = int(data[-1])
-
     # בדיקה שהמשתמש הוא מי שהתחיל את ההורדה
     if callback_query.from_user.id != user_id:
         await callback_query.answer('⛔ זה לא הסרטון שלך', show_alert=True)
@@ -529,10 +540,16 @@ async def youtube_callback(client, callback_query: CallbackQuery):
         LOGGER.info(f'מוריד יוטיוב בפורמט {format_id} (אודיו בלבד: {audio_only})')
 
         # הורדת הסרטון עם הפורמט שנבחר
-        result, file_path = await utube_dl(link, audio_only, callback_query.message, format_id)
+        youtube_downloader = YoutubeDownloader(download_dir=DOWNLOAD_DIRECTORY)
+        download_result = await youtube_downloader.download(
+            url=link,
+            destination=DOWNLOAD_DIRECTORY,
+            audio_only=audio_only,
+            format_id=format_id,
+        )
 
-        if result:
-            file_size = os.path.getsize(file_path)
+        if download_result.success:
+            file_path = str(download_result.file_path)
 
             # העלה לגוגל דרייב
             gdrive = GoogleDrive(user_id)
@@ -546,7 +563,8 @@ async def youtube_callback(client, callback_query: CallbackQuery):
             os.remove(file_path)
             LOGGER.info(f'מחיקת קובץ זמני: {file_path}')
         else:
-            await callback_query.message.edit(f'**❌ שגיאה בהורדה:** `{file_path}`')
+            error_msg = download_result.error_message or 'Unknown error'
+            await callback_query.message.edit(f'**❌ שגיאה בהורדה:** `{error_msg}`')
 
     except Exception as e:
         LOGGER.error(f'שגיאה בהורדת יוטיוב: {e}')
