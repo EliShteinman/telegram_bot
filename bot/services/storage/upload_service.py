@@ -10,13 +10,18 @@ import logging
 from collections.abc import Callable
 from mimetypes import guess_type
 from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
+from bot.core.exceptions import DriveUploadError, ValidationError
+from bot.core.messages import Messages
 from bot.domain.models import UploadResult
 from bot.services.storage.google_drive_client import GoogleDriveClient
+
+if TYPE_CHECKING:
+    from bot.services.auth.credential_store import CredentialStore
 
 LOGGER = logging.getLogger(__name__)
 
@@ -47,9 +52,6 @@ class UploadService:
         - ERROR: Upload failures with full details
     """
 
-    # Chunk size for resumable uploads (10 MB)
-    CHUNK_SIZE = 10 * 1024 * 1024
-
     def __init__(self, client: GoogleDriveClient, parent_folder_id: str = 'root') -> None:
         """
         Initialize the upload service.
@@ -59,18 +61,21 @@ class UploadService:
             parent_folder_id: Default parent folder ID for uploads
 
         Raises:
-            ValueError: If client is None
+            ValidationError: If client is None
         """
+        from bot.core.config import settings
+
         self._validate_client(client)
         self._client = client
         self._parent_folder_id = parent_folder_id
+        self._chunk_size = settings.GDRIVE_UPLOAD_CHUNK_SIZE
         self._log_service_initialized()
 
     def _validate_client(self, client: GoogleDriveClient) -> None:
         """Validate that client is not None."""
         if client is None:
             LOGGER.error('Attempted to initialize UploadService with None client')
-            raise ValueError('client cannot be None')
+            raise ValidationError('client cannot be None')
 
     def _log_service_initialized(self) -> None:
         """Log service initialization."""
@@ -136,17 +141,17 @@ class UploadService:
         file_path = Path(local_path)
 
         if not file_path.exists():
-            error_msg = f'File not found: {local_path}'
+            error_msg = Messages.UPLOAD_FILE_NOT_FOUND.format(local_path)
             LOGGER.warning(error_msg, extra={'local_path': local_path})
             return UploadResult(success=False, error_message=error_msg)
 
         if not file_path.is_file():
-            error_msg = f'Path is not a file: {local_path}'
+            error_msg = Messages.UPLOAD_NOT_A_FILE.format(local_path)
             LOGGER.warning(error_msg, extra={'local_path': local_path})
             return UploadResult(success=False, error_message=error_msg)
 
         if not display_name:
-            error_msg = 'display_name cannot be empty'
+            error_msg = Messages.UPLOAD_EMPTY_DISPLAY_NAME
             LOGGER.warning(error_msg)
             return UploadResult(success=False, error_message=error_msg)
 
@@ -175,7 +180,7 @@ class UploadService:
         return MediaFileUpload(
             str(file_path),
             mimetype=mime_type,
-            chunksize=self.CHUNK_SIZE,
+            chunksize=self._chunk_size,
             resumable=True,
         )
 
@@ -267,11 +272,13 @@ class UploadService:
         self, display_name: str, mime_type: str, parent_id: str
     ) -> dict[str, Any]:
         """Prepare metadata for file upload."""
+        from bot.core.config import settings
+
         return {
             'name': display_name,
             'mimeType': mime_type,
             'parents': [parent_id],
-            'description': 'Uploaded via Telegram Bot',
+            'description': settings.GDRIVE_UPLOAD_DESCRIPTION,
         }
 
     async def _perform_chunked_upload(
@@ -374,7 +381,7 @@ class UploadService:
         """Extract file ID from response dictionary."""
         file_id = response.get('id')
         if not file_id:
-            raise ValueError('Upload completed but no file ID returned')
+            raise DriveUploadError(Messages.UPLOAD_NO_FILE_ID)
         return str(file_id)
 
     def _build_upload_result(self, file_id: str) -> UploadResult:
@@ -394,17 +401,17 @@ class UploadService:
         status_code = error.resp.status
 
         if status_code == 403:
-            return 'Permission denied. Check folder access and API quota.'
+            return Messages.UPLOAD_PERMISSION_DENIED
         elif status_code == 404:
-            return 'Parent folder not found. Please check the folder ID.'
+            return Messages.UPLOAD_FOLDER_NOT_FOUND
         elif status_code == 429:
-            return 'Rate limit exceeded. Please try again later.'
+            return Messages.UPLOAD_RATE_LIMIT
         elif status_code == 500:
-            return 'Google Drive server error. Please try again later.'
+            return Messages.UPLOAD_SERVER_ERROR
         elif status_code == 503:
-            return 'Google Drive service unavailable. Please try again later.'
+            return Messages.UPLOAD_SERVICE_UNAVAILABLE
         else:
-            return f'Upload failed: HTTP {status_code}'
+            return Messages.UPLOAD_HTTP_ERROR.format(status_code)
 
     @classmethod
     async def create_for_user(

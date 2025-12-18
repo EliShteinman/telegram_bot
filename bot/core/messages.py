@@ -84,3 +84,31 @@ class Messages:
     EMPTY_TRASH = '🗑️🚮**האשפה רוקנה בהצלחה!**'
 
     PROVIDE_YTDL_LINK = '❗**ספק קישור חוקי הנתמך על ידי yt-dlp**'
+
+    # ========== SERVICE ERROR MESSAGES (Internal) ==========
+    # These are for service-level errors that may be shown to users
+
+    # Download errors
+    DOWNLOAD_NO_DOWNLOADER_SUPPORT = '❗ **לא נמצא מוריד תומך לכתובת URL זו:**\n`{}`'
+    DOWNLOAD_FAILED_ERROR = '❗ **ההורדה נכשלה:**\n`{}`'
+    DOWNLOAD_INVALID_URL = '❗ **כתובת URL לא חוקית:**\n`{}`'
+    DOWNLOAD_EMPTY_DESTINATION = '❗ **נתיב היעד לא יכול להיות ריק**'
+
+    # Upload/Storage errors
+    UPLOAD_FILE_NOT_FOUND = '❗ **הקובץ לא נמצא:**\n`{}`'
+    UPLOAD_NOT_A_FILE = '❗ **הנתיב אינו קובץ:**\n`{}`'
+    UPLOAD_EMPTY_DISPLAY_NAME = '❗ **שם התצוגה לא יכול להיות ריק**'
+    UPLOAD_PERMISSION_DENIED = '⛔ **הגישה נדחתה. בדוק הרשאות תיקייה ומכסת API.**'
+    UPLOAD_FOLDER_NOT_FOUND = '❗ **תיקיית היעד לא נמצאה. אנא בדוק את מזהה התיקייה.**'
+    UPLOAD_RATE_LIMIT = '⏳ **חריגה ממגבלת קצב. אנא נסה שוב מאוחר יותר.**'
+    UPLOAD_SERVER_ERROR = '❗ **שגיאת שרת Google Drive. אנא נסה שוב מאוחר יותר.**'
+    UPLOAD_SERVICE_UNAVAILABLE = '❗ **שירות Google Drive אינו זמין. אנא נסה שוב מאוחר יותר.**'
+    UPLOAD_HTTP_ERROR = '❗ **ההעלאה נכשלה: HTTP `{}`**'
+    UPLOAD_NO_FILE_ID = '❗ **ההעלאה הושלמה אך לא התקבל מזהה קובץ**'
+
+    # Delete errors
+    DELETE_INSUFFICIENT_PERMISSIONS = '⛔ **אין הרשאות מספיקות למחוק את הקובץ:**\n`{}`'
+
+    # Auth errors
+    OAUTH_FLOW_MISSING = '🔑 **לא נמצא תהליך אימות פעיל עבור המשתמש {}.**\n__אנא התחל מחדש את תהליך האימות.__'
+    OAUTH_REFRESH_TOKEN_MISSING = '🔑 **לא ניתן לרענן אישורים: אין אסימון רענון זמין.**\n__המשתמש חייב להתחבר מחדש.__'

@@ -4,7 +4,8 @@ Unit tests for GoogleDriveClient.
 These tests verify the low-level Google Drive API wrapper with comprehensive
 mocking of googleapiclient components.
 """
-from unittest.mock import AsyncMock, Mock, patch
+
+from unittest.mock import Mock, patch
 
 import pytest
 from google.oauth2.credentials import Credentials
@@ -69,6 +70,7 @@ class TestGoogleDriveClient:
     @pytest.mark.asyncio
     async def test_execute_async(self, client):
         """Test async execution wrapper."""
+
         # Create a sync function to execute
         def sync_func():
             return 'result'
@@ -88,9 +90,7 @@ class TestGoogleDriveClient:
 
         # Execute
         result = await client.create_file(
-            name='test.txt',
-            mime_type='text/plain',
-            parent_id='parent123'
+            name='test.txt', mime_type='text/plain', parent_id='parent123'
         )
 
         # Verify
@@ -108,10 +108,7 @@ class TestGoogleDriveClient:
         client._service = mock_service
 
         result = await client.create_file(
-            name='upload.pdf',
-            mime_type='application/pdf',
-            parent_id='root',
-            media_body=mock_media
+            name='upload.pdf', mime_type='application/pdf', parent_id='root', media_body=mock_media
         )
 
         assert result['id'] == 'file123'
@@ -189,12 +186,14 @@ class TestGoogleDriveClient:
     async def test_get_file_metadata_success(self, client, mock_service):
         """Test successful metadata retrieval."""
         mock_get = Mock()
-        mock_get.execute = Mock(return_value={
-            'id': 'file123',
-            'name': 'test.txt',
-            'mimeType': 'text/plain',
-            'size': '1024'
-        })
+        mock_get.execute = Mock(
+            return_value={
+                'id': 'file123',
+                'name': 'test.txt',
+                'mimeType': 'text/plain',
+                'size': '1024',
+            }
+        )
         mock_service.files().get = Mock(return_value=mock_get)
         client._service = mock_service
 
@@ -231,13 +230,15 @@ class TestGoogleDriveClient:
     async def test_list_files_success(self, client, mock_service):
         """Test successful file listing."""
         mock_list = Mock()
-        mock_list.execute = Mock(return_value={
-            'files': [
-                {'id': 'file1', 'name': 'test1.txt'},
-                {'id': 'file2', 'name': 'test2.txt'}
-            ],
-            'nextPageToken': None
-        })
+        mock_list.execute = Mock(
+            return_value={
+                'files': [
+                    {'id': 'file1', 'name': 'test1.txt'},
+                    {'id': 'file2', 'name': 'test2.txt'},
+                ],
+                'nextPageToken': None,
+            }
+        )
         mock_service.files().list = Mock(return_value=mock_list)
         client._service = mock_service
 
@@ -253,17 +254,18 @@ class TestGoogleDriveClient:
         """Test file listing with pagination."""
         # First page
         mock_list_page1 = Mock()
-        mock_list_page1.execute = Mock(return_value={
-            'files': [{'id': 'file1', 'name': 'test1.txt'}],
-            'nextPageToken': 'token123'
-        })
+        mock_list_page1.execute = Mock(
+            return_value={
+                'files': [{'id': 'file1', 'name': 'test1.txt'}],
+                'nextPageToken': 'token123',
+            }
+        )
 
         # Second page
         mock_list_page2 = Mock()
-        mock_list_page2.execute = Mock(return_value={
-            'files': [{'id': 'file2', 'name': 'test2.txt'}],
-            'nextPageToken': None
-        })
+        mock_list_page2.execute = Mock(
+            return_value={'files': [{'id': 'file2', 'name': 'test2.txt'}], 'nextPageToken': None}
+        )
 
         mock_service.files().list = Mock(side_effect=[mock_list_page1, mock_list_page2])
         client._service = mock_service
@@ -287,17 +289,13 @@ class TestGoogleDriveClient:
     async def test_list_files_with_query(self, client, mock_service):
         """Test file listing with custom query."""
         mock_list = Mock()
-        mock_list.execute = Mock(return_value={
-            'files': [{'id': 'file1', 'name': 'test.pdf'}],
-            'nextPageToken': None
-        })
+        mock_list.execute = Mock(
+            return_value={'files': [{'id': 'file1', 'name': 'test.pdf'}], 'nextPageToken': None}
+        )
         mock_service.files().list = Mock(return_value=mock_list)
         client._service = mock_service
 
-        result = await client.list_files(
-            folder_id='folder123',
-            query="mimeType='application/pdf'"
-        )
+        result = await client.list_files(folder_id='folder123', query="mimeType='application/pdf'")
 
         assert len(result) == 1
         assert result[0]['id'] == 'file1'
@@ -326,9 +324,7 @@ class TestGoogleDriveClient:
         client._service = mock_service
 
         result = await client.create_file(
-            name='test.txt',
-            mime_type='text/plain',
-            description='Test file description'
+            name='test.txt', mime_type='text/plain', description='Test file description'
         )
 
         assert result['id'] == 'file123'
@@ -342,10 +338,7 @@ class TestGoogleDriveClient:
         mock_service.files().update = Mock(return_value=mock_update)
         client._service = mock_service
 
-        result = await client.update_file(
-            file_id='file123',
-            media_body=mock_media
-        )
+        result = await client.update_file(file_id='file123', media_body=mock_media)
 
         assert result['id'] == 'file123'
 
@@ -357,10 +350,7 @@ class TestGoogleDriveClient:
         mock_service.files().copy = Mock(return_value=mock_copy)
         client._service = mock_service
 
-        result = await client.copy_file(
-            file_id='file123',
-            dest_parent_id='folder456'
-        )
+        result = await client.copy_file(file_id='file123', dest_parent_id='folder456')
 
         assert result['id'] == 'copied123'
         assert result['name'] == 'Copy of file.txt'
@@ -375,9 +365,7 @@ class TestGoogleDriveClient:
         client._service = mock_service
 
         result = await client.copy_file(
-            file_id='file123',
-            dest_parent_id='folder456',
-            new_name='Custom Name.txt'
+            file_id='file123', dest_parent_id='folder456', new_name='Custom Name.txt'
         )
 
         assert result['name'] == 'Custom Name.txt'

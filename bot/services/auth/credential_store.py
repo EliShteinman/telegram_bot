@@ -10,7 +10,8 @@ import logging
 
 from google.oauth2.credentials import Credentials
 
-from bot.helpers.sql_helper import gDriveDB
+from bot.core.exceptions import ValidationError
+from bot.repositories.credential_repository import CredentialRepository
 
 LOGGER = logging.getLogger(__name__)
 
@@ -19,18 +20,23 @@ class CredentialStore:
     """
     Service for persisting and retrieving OAuth credentials.
 
-    This service abstracts credential storage, currently using the existing
-    gDriveDB helper for backward compatibility. In Phase 3 (Repository Pattern),
-    this will be refactored to use a proper repository.
+    This service abstracts credential storage, using the CredentialRepository
+    for database access with proper dependency injection and separation of concerns.
 
     Thread Safety:
-        This service delegates to gDriveDB which uses threading locks.
+        This service delegates to CredentialRepository which uses threading locks.
         It is thread-safe for concurrent access.
     """
 
-    def __init__(self) -> None:
-        """Initialize the credential store."""
-        LOGGER.debug('CredentialStore initialized')
+    def __init__(self, repository: CredentialRepository) -> None:
+        """
+        Initialize the credential store.
+
+        Args:
+            repository: CredentialRepository instance for database access
+        """
+        self._repository = repository
+        LOGGER.debug('CredentialStore initialized with injected repository')
 
     # ========== SAVE CREDENTIALS ==========
 
@@ -51,21 +57,21 @@ class CredentialStore:
         self._validate_user_id(user_id)
         if credentials is None:
             LOGGER.error(f'Attempted to save None credentials for user {user_id}')
-            raise ValueError('credentials cannot be None')
+            raise ValidationError('credentials cannot be None')
 
     def _validate_user_id(self, user_id: int) -> None:
         """Validate that user_id is positive."""
         if user_id <= 0:
             LOGGER.error(f'Invalid user_id: {user_id}')
-            raise ValueError(f'user_id must be positive, got: {user_id}')
+            raise ValidationError(f'user_id must be positive, got: {user_id}')
 
     def _log_save_start(self, user_id: int) -> None:
         """Log the start of save operation."""
         LOGGER.debug(f'Saving credentials for user {user_id}')
 
     def _execute_save(self, user_id: int, credentials: Credentials) -> bool:
-        """Execute the save operation via database."""
-        return gDriveDB.save_credentials(user_id, credentials)
+        """Execute the save operation via repository."""
+        return self._repository.save(user_id, credentials)
 
     def _log_save_result(self, user_id: int, success: bool) -> None:
         """Log the result of save operation."""
@@ -108,8 +114,8 @@ class CredentialStore:
         LOGGER.debug(f'Retrieving credentials for user {user_id}')
 
     def _execute_get(self, user_id: int) -> Credentials | None:
-        """Execute the get operation via database."""
-        return gDriveDB.search(user_id)
+        """Execute the get operation via repository."""
+        return self._repository.get(user_id)
 
     def _log_get_result(self, user_id: int, credentials: Credentials | None) -> None:
         """Log the result of get operation."""
@@ -152,8 +158,8 @@ class CredentialStore:
         LOGGER.debug(f'Deleting credentials for user {user_id}')
 
     def _execute_delete(self, user_id: int) -> bool:
-        """Execute the delete operation via database."""
-        return gDriveDB.clear_credentials(user_id)
+        """Execute the delete operation via repository."""
+        return self._repository.delete(user_id)
 
     def _log_delete_result(self, user_id: int, success: bool) -> None:
         """Log the result of delete operation."""

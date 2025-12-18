@@ -7,8 +7,7 @@ and configures log levels for both console and file outputs.
 
 import logging
 from logging.handlers import RotatingFileHandler
-from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -42,6 +41,8 @@ def mock_settings(monkeypatch, tmp_path):
     mock_settings_obj = MagicMock()
     mock_settings_obj.LOG_LEVEL = 'INFO'
     mock_settings_obj.LOG_FILE = test_log_file
+    mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024  # 10 MB
+    mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
 
     # Patch the settings singleton
     monkeypatch.setattr(config, 'settings', mock_settings_obj)
@@ -67,6 +68,8 @@ class TestDirectoryCreation:
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'INFO'
         mock_settings_obj.LOG_FILE = log_file
+        mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
+        mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
         # Call setup_logging
@@ -89,6 +92,8 @@ class TestDirectoryCreation:
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'INFO'
         mock_settings_obj.LOG_FILE = log_file
+        mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
+        mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
         # Should not raise an error
@@ -113,8 +118,11 @@ class TestHandlersConfiguration:
         setup_logging()
 
         root_logger = logging.getLogger()
-        stream_handlers = [h for h in root_logger.handlers if isinstance(h, logging.StreamHandler)
-                          and not isinstance(h, RotatingFileHandler)]
+        stream_handlers = [
+            h
+            for h in root_logger.handlers
+            if isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler)
+        ]
         assert len(stream_handlers) == 1
 
     def test_has_rotating_file_handler(self, clean_logging, mock_settings):
@@ -164,13 +172,18 @@ class TestLogLevels:
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'INFO'
         mock_settings_obj.LOG_FILE = tmp_path / 'test.log'
+        mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
+        mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
         setup_logging()
 
         root_logger = logging.getLogger()
-        stream_handlers = [h for h in root_logger.handlers if isinstance(h, logging.StreamHandler)
-                          and not isinstance(h, RotatingFileHandler)]
+        stream_handlers = [
+            h
+            for h in root_logger.handlers
+            if isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler)
+        ]
         assert stream_handlers[0].level == logging.INFO
 
     def test_console_handler_respects_different_levels(self, clean_logging, monkeypatch, tmp_path):
@@ -181,13 +194,18 @@ class TestLogLevels:
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'WARNING'
         mock_settings_obj.LOG_FILE = tmp_path / 'test.log'
+        mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
+        mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
         setup_logging()
 
         root_logger = logging.getLogger()
-        stream_handlers = [h for h in root_logger.handlers if isinstance(h, logging.StreamHandler)
-                          and not isinstance(h, RotatingFileHandler)]
+        stream_handlers = [
+            h
+            for h in root_logger.handlers
+            if isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler)
+        ]
         assert stream_handlers[0].level == logging.WARNING
 
     def test_file_handler_always_debug(self, clean_logging, mock_settings):

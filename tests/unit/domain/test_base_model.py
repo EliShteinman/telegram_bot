@@ -4,6 +4,7 @@ Unit tests for BaseDomainModel.
 These tests verify that the base domain model enforces immutability,
 validation, and other core business rules.
 """
+
 import pytest
 from pydantic import Field, ValidationError
 
@@ -63,9 +64,7 @@ class TestBaseDomainModel:
         with pytest.raises(ValidationError) as exc_info:
             SampleModel(id=1, name='Test', unknown_field='value')  # type: ignore
 
-        assert 'extra' in str(exc_info.value).lower() or 'unexpected' in str(
-            exc_info.value
-        ).lower()
+        assert 'extra' in str(exc_info.value).lower() or 'unexpected' in str(exc_info.value).lower()
 
     def test_model_serialization(self):
         """Test that models can be serialized to dict/JSON."""

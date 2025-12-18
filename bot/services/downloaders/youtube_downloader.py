@@ -19,6 +19,8 @@ from typing import Any
 import yt_dlp
 from yt_dlp.utils import DownloadError
 
+from bot.core.exceptions import InvalidURLError, ValidationError
+from bot.core.messages import Messages
 from bot.core.validators import safe_filename
 from bot.domain.models import DownloadResult
 
@@ -53,7 +55,7 @@ class YoutubeDownloader:
     def __init__(
         self,
         download_dir: str,
-        retries: int = 3,
+        retries: int | None = None,
         logger: logging.Logger = LOGGER,
     ) -> None:
         """
@@ -61,11 +63,13 @@ class YoutubeDownloader:
 
         Args:
             download_dir: Directory for downloads
-            retries: Number of retry attempts (default: 3)
+            retries: Number of retry attempts (defaults to settings.YOUTUBE_DOWNLOAD_RETRIES)
             logger: Logger instance for logging
         """
+        from bot.core.config import settings
+
         self._download_dir = download_dir
-        self._retries = retries
+        self._retries = retries if retries is not None else settings.YOUTUBE_DOWNLOAD_RETRIES
         self._logger = logger
         self._progress_tracker: dict[str, Any] = {}
         self._stop_event = threading.Event()
@@ -96,9 +100,11 @@ class YoutubeDownloader:
                 url, uuid_filename, audio_only, format_id, progress_callback
             )
         except DownloadError as e:
-            return self._create_error_result(f'Download error: {e}')
+            error_msg = Messages.DOWNLOAD_FAILED_ERROR.format(str(e))
+            return self._create_error_result(error_msg)
         except Exception as e:
-            return self._create_error_result(f'Unexpected error: {e}')
+            error_msg = Messages.DOWNLOAD_FAILED_ERROR.format(str(e))
+            return self._create_error_result(error_msg)
         finally:
             self._cleanup_progress_tracker()
 
@@ -114,9 +120,9 @@ class YoutubeDownloader:
     def _validate_inputs(self, url: str, destination: str) -> None:
         """Validate download inputs."""
         if not self._is_valid_url(url):
-            raise ValueError(f'Invalid URL: {url}')
+            raise InvalidURLError(Messages.DOWNLOAD_INVALID_URL.format(url))
         if not destination:
-            raise ValueError('Destination path cannot be empty')
+            raise ValidationError(Messages.DOWNLOAD_EMPTY_DESTINATION)
 
     def _is_valid_url(self, url: str) -> bool:
         """Check if URL is valid."""
@@ -203,22 +209,24 @@ class YoutubeDownloader:
 
     def _get_base_options(self, uuid_filename: str, progress_hook: Callable) -> dict:
         """Get base yt-dlp options."""
-        # Use UUID filename without extension (yt-dlp adds it)
         base_name = os.path.splitext(uuid_filename)[0]
+        outtmpl = os.path.join(self._download_dir, f'{base_name}.%(ext)s')
+        return self._build_base_options_dict(outtmpl, progress_hook)
+
+    def _build_base_options_dict(self, outtmpl: str, progress_hook: Callable) -> dict:
+        """Build base options dictionary."""
+        from bot.core.config import settings
+
         return {
-            'outtmpl': os.path.join(self._download_dir, f'{base_name}.%(ext)s'),
+            'outtmpl': outtmpl,
             'noplaylist': True,
             'nocheckcertificate': True,
             'ignoreerrors': False,
             'progress_hooks': [progress_hook],
             'retries': self._retries,
-            'fragment_retries': 10,
+            'fragment_retries': settings.YOUTUBE_FRAGMENT_RETRIES,
             'continuedl': True,
-            'js_runtimes': {
-                'node': {
-                    'executable': '/usr/bin/node'
-                }
-            },
+            'js_runtimes': {'node': {'executable': settings.NODE_EXECUTABLE_PATH}},
         }
 
     def _get_format_options(self, audio_only: bool, format_id: str) -> dict:
@@ -229,13 +237,15 @@ class YoutubeDownloader:
 
     def _get_audio_options(self, format_id: str) -> dict:
         """Get audio download options."""
+        from bot.core.config import settings
+
         return {
             'format': format_id if format_id != 'best' else 'bestaudio[ext=m4a]/bestaudio',
             'postprocessors': [
                 {
                     'key': 'FFmpegExtractAudio',
                     'preferredcodec': 'mp3',
-                    'preferredquality': '192',
+                    'preferredquality': settings.YOUTUBE_AUDIO_QUALITY,
                 }
             ],
         }
@@ -272,7 +282,8 @@ class YoutubeDownloader:
 
         if os.path.exists(file_path):
             return self._create_success_result(file_path, display_name, url)
-        return self._create_error_result('Downloaded file not found')
+        error_msg = Messages.DOWNLOAD_FAILED_ERROR.format('Downloaded file not found')
+        return self._create_error_result(error_msg)
 
     async def _download_with_ytdlp(self, url: str, opts: dict) -> dict:
         """Execute yt-dlp download in thread pool."""

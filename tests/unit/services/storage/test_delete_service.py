@@ -4,11 +4,13 @@ Unit tests for DeleteService.
 These tests verify delete and trash management operations with comprehensive
 mocking of GoogleDriveClient.
 """
+
 from unittest.mock import AsyncMock, Mock
 
 import pytest
 from googleapiclient.errors import HttpError
 
+from bot.core.exceptions import DrivePermissionError, ValidationError
 from bot.services.storage import DeleteService, GoogleDriveClient
 
 
@@ -36,7 +38,7 @@ class TestDeleteService:
 
     def test_initialization_none_client(self):
         """Test that initialization fails with None client."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             DeleteService(client=None)  # type: ignore
 
         assert 'client cannot be None' in str(exc_info.value)
@@ -64,7 +66,7 @@ class TestDeleteService:
     @pytest.mark.asyncio
     async def test_delete_file_empty_id(self, service):
         """Test that delete_file rejects empty file_id."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             await service.delete_file(file_id='')
 
         assert 'file_id cannot be empty' in str(exc_info.value)
@@ -77,10 +79,11 @@ class TestDeleteService:
         http_error = HttpError(mock_response, b'Permission denied')
         mock_client.delete_file.side_effect = http_error
 
-        with pytest.raises(PermissionError) as exc_info:
+        with pytest.raises(DrivePermissionError) as exc_info:
             await service.delete_file(file_id='abc123')
 
-        assert 'Insufficient permissions' in str(exc_info.value)
+        # Error message is in Hebrew from Messages class
+        assert 'abc123' in str(exc_info.value)
 
     @pytest.mark.asyncio
     async def test_delete_file_http_error_500(self, service, mock_client):

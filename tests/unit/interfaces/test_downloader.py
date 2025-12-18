@@ -4,6 +4,7 @@ Unit tests for IDownloader protocol.
 These tests verify that the protocol is correctly defined and that
 implementations can be type-checked against it.
 """
+
 from pathlib import Path
 
 import pytest
