@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from googleapiclient.errors import HttpError
 
+from bot.core.exceptions import ValidationError
 from bot.domain.models import DriveFile
 from bot.services.storage.google_drive_client import GoogleDriveClient
 
@@ -65,7 +66,7 @@ class CloneService:
         """Validate that client is not None."""
         if client is None:
             LOGGER.error('Attempted to initialize CloneService with None client')
-            raise ValueError('client cannot be None')
+            raise ValidationError('client cannot be None')
 
     async def clone_file(
         self,
@@ -109,9 +110,9 @@ class CloneService:
     def _validate_clone_params(self, file_id: str, dest_parent_id: str) -> None:
         """Validate file clone parameters."""
         if not file_id:
-            raise ValueError('file_id cannot be empty')
+            raise ValidationError('file_id cannot be empty')
         if not dest_parent_id:
-            raise ValueError('dest_parent_id cannot be empty')
+            raise ValidationError('dest_parent_id cannot be empty')
 
     def _log_clone_start(self, file_id: str, dest_parent_id: str, new_name: str | None) -> None:
         """Log the start of a file clone operation."""
@@ -217,9 +218,9 @@ class CloneService:
     def _validate_folder_params(self, folder_id: str, dest_parent_id: str) -> None:
         """Validate folder clone parameters."""
         if not folder_id:
-            raise ValueError('folder_id cannot be empty')
+            raise ValidationError('folder_id cannot be empty')
         if not dest_parent_id:
-            raise ValueError('dest_parent_id cannot be empty')
+            raise ValidationError('dest_parent_id cannot be empty')
 
     def _log_folder_clone_start(
         self, folder_id: str, dest_parent_id: str, new_name: str | None
@@ -237,7 +238,7 @@ class CloneService:
     def _verify_is_folder(self, metadata: dict[str, Any], folder_id: str) -> None:
         """Verify that the item is actually a folder."""
         if metadata.get('mimeType') != FOLDER_MIME_TYPE:
-            raise ValueError(
+            raise ValidationError(
                 f'File {folder_id} is not a folder (mimeType: {metadata.get("mimeType")})'
             )
 

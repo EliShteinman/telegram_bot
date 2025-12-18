@@ -1,215 +1,122 @@
 # CLAUDE.md - Project Constitution & Architectural Standards
 
 ## 1. Core Philosophy: "Clean & Granular"
-- **Zero Coupling:** Components must be decoupled. A change in the "Downloader" must never break the "Uploader".
+- **Zero Coupling:** Components must be decoupled. A change in one module must never break another.
 - **Granularity:** Do not fear file count. We prefer 70 small, focused files over 5 "God Objects".
-    - Rule of Thumb: If a class/file does two things, split it.
-- **Future Proofing:** Design for extension (Open/Closed Principle). Adding a new feature (e.g., new download source) should require creating new files, not rewriting existing ones.
+- **Future Proofing:** Design for extension (Open/Closed Principle). New features require new files, not rewriting existing ones.
 
 ## 2. Project Structure (Mandatory)
-The codebase must evolve into this structure:
-- `bot/core/`: Infrastructure only.
-    - `config.py`: Pydantic settings (Singleton).
-    - `logger.py`: Centralized logging configuration.
-    - `exceptions.py`: Custom exception hierarchy.
-- `bot/services/`: Isolated business logic.
-    - `auth/`: Authentication logic (Google, etc.).
-    - `downloaders/`: Strategy pattern for downloads (YouTube, Direct, Telegram).
-    - `uploaders/`: Strategy pattern for uploads (Drive, etc.).
-- `bot/interfaces/`: Abstract Base Classes (Protocols) defining contracts between layers.
+The codebase must be organized as follows. Any file outside this structure is considered "Legacy" and must be refactored.
+
+- `bot/`
+    - `main.py` / `__init__.py`: Entry points ONLY.
+    - `config/`: Configuration Logic.
+    - `resources/`: Static Data (No Logic).
+        - `i18n/`: Localization files/classes (Messages).
+        - `constants/`: Static values (Regex, Timeouts).
+    - `core/`: Application Infrastructure.
+        - `logger.py`: Centralized logging setup.
+        - `exceptions.py`: Custom exception hierarchy.
+        - `utils/`: Generic, stateless utility functions.
+    - `services/`: Business Logic (The "Brain").
+        - `auth/`, `storage/`, `download/`.
+    - `interfaces/`: Abstract Contracts (Protocols).
+    - `data/`: Data Access Layer (Repositories, Models).
+    - `domain/`: Data Transfer Objects (Pydantic Models).
+    - `plugins/`: Telegram Event Handlers (Presentation Layer - THIN).
 
 ## 3. Mandatory Testing (Zero Tolerance)
 - **Coverage:** Every new class/function MUST have unit tests.
-- **Isolation:** Tests must mock external services (Network, Disk, DB). No "live" API calls in tests.
+- **Isolation:** Tests must mock external services. No "live" API calls.
+- **Granularity:** Small functions allow precise testing. Complex setup in tests indicates poor code structure.
 - **Pre-Commit:** Tests must pass locally before any commit.
 
 ## 4. Observability & Logging
-- **Centralized Logger:** Do not use `logging.basicConfig` in `__init__`. Use `bot.core.logger`.
+- **Centralized Logger:** Logging configuration is centralized in `bot/core/logger.py`.
 - **Standards:**
-    - `DEBUG`: Internal state, flow, raw data.
+    - `DEBUG`: Internal state, flow.
     - `INFO`: Business milestones.
     - `ERROR`: Full stack traces (`exc_info=True`).
 
 ## 5. Coding Standards
 - **Typing:** Strict `mypy` compliance.
-- **Linting:** Code MUST pass `ruff check`, `ruff format`, AND `flake8` before commit.
-    - All tools configured to enforce consistent style (line-length=100, imports, complexity).
-    - No warnings or errors allowed in production code.
+- **Linting:** Code MUST pass `ruff check` and `ruff format`.
+    - No warnings allowed.
+    - Ruff configured to replace flake8/isort behaviors.
 - **Config:** ALL configuration via `pydantic-settings`. No hardcoded strings.
-- **Modern Stack:** SQLAlchemy 2.0+, Google-Auth, Pathlib.
-- **File Handling:** Strict separation of Local Storage (UUID) vs. Remote Display Name.
 - **Data Modeling:**
-    - ❌ NO raw dictionaries or unstructured tuples passed between layers.
-    - ✅ ALL domain entities, DTOs, and config objects MUST inherit from Pydantic `BaseModel`.
-    - ✅ Let Pydantic handle validation, parsing, and serialization.
+    - ❌ NO raw dictionaries passed between layers.
+    - ✅ ALL entities/DTOs must inherit from Pydantic `BaseModel`.
+    - **Rich Models:** Models should encapsulate their own computed logic (e.g., `full_name` property). Do not create "Anemic Models" where Services handle logic that belongs to the data.
 
 ## 6. Git & Workflow
 - **Atomic Commits:** Small, logical changes.
 - **Review:** Verify architecture alignment before implementation.
 
-## 7. "Uncle Bob" Clean Code Standards (Granularity)
-These rules enforce maximum code clarity, testability, and maintainability:
+## 7. "Uncle Bob" Clean Code Standards
+These rules enforce maximum code clarity. Violations indicate a need for refactoring.
 
-- **Functions/Methods:**
-    - **Size:** Ideally 4-5 lines. Maximum 10 lines for complex logic.
-    - **Decomposition:** Logic MUST be decomposed into granular private helper methods (`_helper_method`).
-    - **Do One Thing:** Violations of Single Responsibility Principle (SRP) are forbidden.
-        - If a method handles business logic + error handling + logging, split it.
-        - If a method does validation + transformation + persistence, split it.
-    - **Abstraction Levels:** One level of abstraction per method.
-        - High-level flow methods should NOT contain low-level implementation details.
-        - Example: `process_file()` should call `_validate()`, `_transform()`, `_save()` - not contain raw string parsing or JSON dumps.
-
+- **No Comments:** Code must be self-documenting. If you feel the need to write a comment, rename the method/variable instead.
+- **Orchestration vs. Implementation:**
+    - High-level methods should contain NO logic (no loops, no complex ifs). They only call other methods.
+    - **Linear Flow:** Logic should look like a chain of function calls.
+- **Cyclomatic Complexity:**
+    - **No Nested Ifs:** Use "Guard Clauses" (Return Early) to handle edge cases at the start.
+    - **No `else` keyword:** If you use an `if` that returns, you don't need an `else`.
+- **Single Responsibility Principle (SRP):**
+    - If a method does more than one thing (e.g., parses AND saves), split it.
+    - If a Class has too many imports, it is doing too much.
 - **Naming:**
-    - Methods reveal intent: `_build_request_body()` not `_prepare_data()`
-    - Avoid generic names: `_process()`, `_handle()`, `_do_work()`
-    - Prefer explicit names: `_validate_file_path()`, `_format_error_message()`
+    - Boolean variables/methods must start with `is_`, `has_`, `should_`.
+    - Function names must be verbs describing exactly what they do.
 
-- **Example Refactoring:**
-    ```python
-    # ❌ BAD: Procedural, violates SRP, mixed abstraction levels
-    async def upload_file(self, path: str, name: str) -> UploadResult:
-        if not os.path.exists(path):
-            LOGGER.error(f'File not found: {path}')
-            return UploadResult(success=False, error_message='File not found')
-
-        size = os.path.getsize(path)
-        mime = guess_type(path)[0] or 'application/octet-stream'
-
-        media = MediaFileUpload(path, mimetype=mime, resumable=True)
-        body = {'name': name, 'mimeType': mime, 'parents': [self._parent_id]}
-
-        try:
-            request = self._client._service.files().create(body=body, media_body=media)
-            response = None
-            while response is None:
-                status, response = request.next_chunk()
-            return UploadResult(success=True, file_id=response.get('id'))
-        except Exception as e:
-            LOGGER.error(f'Upload failed: {e}')
-            return UploadResult(success=False, error_message=str(e))
-
-    # ✅ GOOD: OOP, SRP, clear abstraction levels
-    async def upload_file(self, path: str, name: str) -> UploadResult:
-        if not self._validate_file_path(path):
-            return self._create_error_result('File not found')
-
-        file_metadata = self._prepare_file_metadata(path, name)
-        media = self._create_media_upload(path, file_metadata.mime_type)
-
-        return await self._execute_upload(media, file_metadata)
-
-    def _validate_file_path(self, path: str) -> bool:
-        if not os.path.exists(path):
-            LOGGER.error(f'File not found: {path}')
-            return False
-        return True
-
-    def _prepare_file_metadata(self, path: str, name: str) -> FileMetadata:
-        return FileMetadata(
-            name=name,
-            mime_type=self._detect_mime_type(path),
-            size=os.path.getsize(path),
-        )
-
-    def _detect_mime_type(self, path: str) -> str:
-        detected = guess_type(path)[0]
-        return detected or 'application/octet-stream'
-
-    def _create_media_upload(self, path: str, mime_type: str) -> MediaFileUpload:
-        return MediaFileUpload(path, mimetype=mime_type, resumable=True)
-
-    async def _execute_upload(self, media: MediaFileUpload, metadata: FileMetadata) -> UploadResult:
-        try:
-            file_id = await self._perform_chunked_upload(media, metadata)
-            return UploadResult(success=True, file_id=file_id)
-        except Exception as e:
-            return self._handle_upload_error(e)
-    ```
-
-## 8. Strict Object-Oriented Programming (OOP)
-These rules enforce proper OOP design and eliminate procedural anti-patterns:
-
+## 8. Strict Object-Oriented Programming (OOP) & DI
 - **Structure:**
-    - ❌ NO standalone script functions (except `main` entry points).
-    - ❌ NO "Static Class" Anti-Pattern (classes full of `@staticmethod` with no instance state).
-        - If all methods are static, you're writing procedural code in a class wrapper.
-        - Services MUST be instantiated objects with lifecycle and state.
-    - ✅ Everything must be encapsulated in Classes with clear responsibilities.
+    - ❌ NO standalone script functions (except `main`).
+    - ❌ NO "Static Class" Anti-Pattern.
+    - ✅ Everything encapsulated in Classes.
 
-- **State Management:**
-    - **Use `self` to maintain instance state.**
-        - Do not pass the same arguments endlessly between private methods.
-        - If a value is used across multiple methods, store it in `__init__` or as instance variable.
-    - **Example:**
-        ```python
-        # ❌ BAD: Passing same arguments repeatedly
-        class UploadService:
-            async def upload(self, path: str, name: str, parent_id: str):
-                metadata = self._prepare_metadata(path, name, parent_id)
-                media = self._create_media(path, metadata, parent_id)
-                return self._execute(media, metadata, parent_id)
-
-        # ✅ GOOD: Store context in instance
-        class UploadService:
-            def __init__(self, parent_id: str):
-                self._parent_id = parent_id
-
-            async def upload(self, path: str, name: str):
-                metadata = self._prepare_metadata(path, name)
-                media = self._create_media(path, metadata)
-                return self._execute(media, metadata)
-        ```
+- **State Management (Critical):**
+    - **Services are Stateless (Singleton-ready):**
+        - `self` contains **Configuration ONLY** (DB Factories, API Keys).
+        - `self` MUST NOT contain **Request Data** (User ID, File Path).
+    - **Database Hygiene:** NEVER inject an open DB Session into a Singleton Service. Inject a `SessionFactory` or use a **Unit of Work** pattern to ensure sessions are short-lived and isolated per request.
+    - **Data Flow:** Request-specific data must be passed as arguments to methods (DTOs).
 
 - **Dependency Injection (DI):**
-    - **All dependencies MUST be injected via `__init__`.**
-        - Loggers, Config objects, Database clients, API clients - inject them all.
-        - Do not import global variables inside methods.
-        - Do not instantiate dependencies inside methods (breaks testability).
-    - **Depend on Abstractions (Interfaces), not Concretions.**
-        - Use Protocol types for dependencies when possible.
-        - Example: `def __init__(self, client: IStorageProvider)` not `client: GoogleDriveClient`
-
-    - **Example:**
-        ```python
-        # ❌ BAD: Hidden dependencies, untestable
-        class UploadService:
-            def upload(self, path: str):
-                from bot.core.config import settings  # Hidden dependency
-                client = GoogleDriveClient()  # Hard to mock
-                LOGGER.info('Uploading...')  # Global logger
-
-        # ✅ GOOD: Explicit dependencies, testable
-        class UploadService:
-            def __init__(
-                self,
-                client: GoogleDriveClient,
-                parent_folder_id: str,
-                logger: logging.Logger = LOGGER,
-            ):
-                self._client = client
-                self._parent_folder_id = parent_folder_id
-                self._logger = logger
-
-            def upload(self, path: str):
-                self._logger.info('Uploading...')
-                # Use self._client, self._parent_folder_id
-        ```
+    - **Business Services:** Dependencies that perform logic or I/O (e.g., Database, API Clients) MUST be injected via `__init__`.
+    - **Interfaces:** Use `typing.Protocol` (Duck Typing) for dependencies instead of `abc.ABC`. This ensures absolute decoupling.
+    - **Infrastructure Exemption:** "Cross-Cutting Concerns" (Static Infrastructure) MAY be imported globally to keep code clean. This includes:
+        - ✅ Logger (`bot.core.logger`)
+        - ✅ Configuration (`bot.config.settings`)
+        - ✅ Constants / Regex
+        - ✅ Localization (`i18n`)
 
 - **Encapsulation:**
-    - Mark internal methods as private with `_` prefix.
-    - Public methods define the interface; private methods implement details.
-    - Do not expose internal state directly (use properties with validation if needed).
+    - Mark internal methods as private with `_`.
+    - Public methods define the API; Private methods implement the steps.
 
 ## 9. Code Review Checklist
 Before committing, verify:
-- [ ] Every method is ≤10 lines (ideally 4-5)
-- [ ] No method violates SRP (does more than one thing)
-- [ ] All dependencies are injected via `__init__`
-- [ ] No standalone functions outside classes (except `main`)
-- [ ] No `@staticmethod` anti-pattern (if all methods are static, refactor)
-- [ ] All logging uses injected logger (not global)
-- [ ] All config uses injected config (not imports inside methods)
-- [ ] Code passes all linters: `ruff check`, `ruff format --check`, `flake8`
-- [ ] Code passes type checking: `mypy --strict`
-- [ ] Tests mock all dependencies successfully
+- [ ] No comments explaining "what" or "how" (Code explains itself).
+- [ ] No nested `if` statements (Guard Clauses used).
+- [ ] Methods are tiny and do exactly one thing.
+- [ ] Service classes do not hold request-state or open DB sessions in `self`.
+- [ ] Dependencies use Protocols; Infrastructure is imported.
+- [ ] Code passes `ruff` and `mypy` strictly.
+- [ ] Tests exist for every new function.
+
+## 10. Resource Management & i18n
+- **Separation of Concerns:** No "Magic Strings" in logic.
+- **Localization:** All user messages via `i18n` keys.
+- **Configuration:** Strongly typed Pydantic models.
+
+## 11. Error Handling Strategy
+- **Fail Fast:** Raise specific Exceptions immediately. Do not return `False/None`.
+- **Custom Hierarchy:** Domain-specific exceptions inheriting from `BotError`.
+- **No Silent Swallowing:** Never use bare `except:`.
+- **Catch at the Top:** Only the Presentation Layer (Plugins) catches errors to notify the user.
+
+## 12. Async & Concurrency Hygiene
+- **No Blocking I/O:** Use `httpx`, `aiofiles`, `asyncio`.
+- **Heavy Operations:** Wrap blocking CPU tasks in `run_in_executor`.

@@ -4,6 +4,7 @@ Unit tests for IStorageProvider protocol.
 These tests verify that the protocol is correctly defined and that
 implementations can be type-checked against it.
 """
+
 import pytest
 
 from bot.domain.models import DriveFile, UploadResult
@@ -42,9 +43,7 @@ class MockStorageProvider:
             size=1024,
         )
 
-    async def clone_file(
-        self, file_id: str, destination_parent_id: str = 'root'
-    ) -> DriveFile:
+    async def clone_file(self, file_id: str, destination_parent_id: str = 'root') -> DriveFile:
         """Mock clone implementation."""
         return DriveFile(
             id='cloned_' + file_id,
@@ -105,9 +104,7 @@ class TestIStorageProvider:
         """Test that clone_file has correct signature."""
         provider: IStorageProvider = MockStorageProvider()
 
-        cloned = await provider.clone_file(
-            file_id='123', destination_parent_id='root'
-        )
+        cloned = await provider.clone_file(file_id='123', destination_parent_id='root')
 
         assert isinstance(cloned, DriveFile)
         assert 'cloned_' in cloned.id
@@ -118,9 +115,7 @@ class TestIStorageProvider:
         provider: IStorageProvider = MockStorageProvider()
 
         # upload_file with defaults
-        result = await provider.upload_file(
-            local_path='/tmp/test.txt', display_name='test.txt'
-        )
+        result = await provider.upload_file(local_path='/tmp/test.txt', display_name='test.txt')
         assert result.success is True
 
         # clone_file with default destination

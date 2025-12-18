@@ -8,6 +8,7 @@ downloader based on URL type at runtime.
 import logging
 from collections.abc import Callable
 
+from bot.core.messages import Messages
 from bot.domain.models import DownloadResult
 from bot.interfaces.downloader import IDownloader
 
@@ -158,7 +159,7 @@ class DownloadManager:
         """Create error result for unsupported URL."""
         return DownloadResult(
             success=False,
-            error_message=f'No downloader supports URL: {url}',
+            error_message=Messages.DOWNLOAD_NO_DOWNLOADER_SUPPORT.format(url),
         )
 
     def _create_download_error(self, error: Exception) -> DownloadResult:
@@ -166,5 +167,5 @@ class DownloadManager:
         self._logger.error(f'Download failed: {error}', exc_info=True)
         return DownloadResult(
             success=False,
-            error_message=f'Download failed: {error}',
+            error_message=Messages.DOWNLOAD_FAILED_ERROR.format(str(error)),
         )

@@ -97,6 +97,68 @@ class Settings(BaseSettings):
         description='Set to True when running in production/Docker',
     )
 
+    # ========== LOGGING CONFIGURATION ==========
+    LOG_FILE_MAX_BYTES: int = Field(
+        default=10 * 1024 * 1024,
+        description='Maximum log file size in bytes before rotation (default: 10 MB)',
+        gt=0,
+    )
+    LOG_FILE_BACKUP_COUNT: int = Field(
+        default=5,
+        description='Number of backup log files to keep',
+        ge=0,
+    )
+
+    # ========== OAUTH CONFIGURATION ==========
+    OAUTH_SCOPE: list[str] = Field(
+        default=['https://www.googleapis.com/auth/drive'],
+        description='Google OAuth scopes requested',
+    )
+    OAUTH_REDIRECT_URI: str = Field(
+        default='http://localhost/',
+        description='OAuth redirect URI for token exchange',
+    )
+
+    # ========== GOOGLE DRIVE CONFIGURATION ==========
+    GDRIVE_API_VERSION: str = Field(
+        default='v3',
+        description='Google Drive API version',
+    )
+    GDRIVE_UPLOAD_CHUNK_SIZE: int = Field(
+        default=10 * 1024 * 1024,
+        description='Upload chunk size in bytes (default: 10 MB)',
+        gt=0,
+    )
+    GDRIVE_UPLOAD_DESCRIPTION: str = Field(
+        default='Uploaded via Telegram Bot',
+        description='Default description for uploaded files',
+    )
+
+    # ========== DOWNLOAD CONFIGURATION ==========
+    HTTP_DOWNLOAD_TIMEOUT: int = Field(
+        default=7200,
+        description='HTTP download timeout in seconds (default: 2 hours)',
+        gt=0,
+    )
+    YOUTUBE_DOWNLOAD_RETRIES: int = Field(
+        default=3,
+        description='Number of retry attempts for YouTube downloads',
+        ge=0,
+    )
+    YOUTUBE_FRAGMENT_RETRIES: int = Field(
+        default=10,
+        description='Number of retry attempts for YouTube fragments',
+        ge=0,
+    )
+    YOUTUBE_AUDIO_QUALITY: str = Field(
+        default='192',
+        description='Preferred audio quality for YouTube downloads (kbps)',
+    )
+    NODE_EXECUTABLE_PATH: str = Field(
+        default='/usr/bin/node',
+        description='Path to Node.js executable for yt-dlp',
+    )
+
     @field_validator('LOG_LEVEL')
     @classmethod
     def validate_log_level(cls, v: str) -> str:

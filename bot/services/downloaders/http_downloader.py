@@ -17,6 +17,8 @@ from urllib.error import HTTPError
 import wget
 from pySmartDL import SmartDL
 
+from bot.core.exceptions import InvalidURLError, ValidationError
+from bot.core.messages import Messages
 from bot.core.validators import safe_filename
 from bot.domain.models import DownloadResult
 
@@ -51,17 +53,19 @@ class HttpDownloader:
 
     def __init__(
         self,
-        timeout: int = 7200,
+        timeout: int | None = None,
         logger: logging.Logger = LOGGER,
     ) -> None:
         """
         Initialize HTTP downloader.
 
         Args:
-            timeout: Download timeout in seconds (default: 2 hours)
+            timeout: Download timeout in seconds (defaults to settings.HTTP_DOWNLOAD_TIMEOUT)
             logger: Logger instance for logging
         """
-        self._timeout = timeout
+        from bot.core.config import settings
+
+        self._timeout = timeout if timeout is not None else settings.HTTP_DOWNLOAD_TIMEOUT
         self._logger = logger
 
     # ========== PROTOCOL METHODS ==========
@@ -90,9 +94,9 @@ class HttpDownloader:
     def _validate_inputs(self, url: str, destination: str) -> None:
         """Validate download inputs."""
         if not self._is_valid_url(url):
-            raise ValueError(f'Invalid URL: {url}')
+            raise InvalidURLError(Messages.DOWNLOAD_INVALID_URL.format(url))
         if not destination:
-            raise ValueError('Destination path cannot be empty')
+            raise ValidationError(Messages.DOWNLOAD_EMPTY_DESTINATION)
 
     def _is_valid_url(self, url: str) -> bool:
         """Check if URL is valid."""
@@ -228,15 +232,20 @@ class HttpDownloader:
         try:
             destination = os.path.dirname(file_path)
             downloaded_path = await self._execute_wget(url, destination)
-
-            # Rename to UUID-based name
-            os.rename(downloaded_path, file_path)
-
+            await self._rename_file(downloaded_path, file_path)
             return self._create_success_result(file_path, display_name, url)
         except HTTPError as e:
-            return self._create_error_result(f'HTTP error: {e}')
+            error_msg = Messages.DOWNLOAD_FAILED_ERROR.format(f'HTTP error: {e}')
+            return self._create_error_result(error_msg)
         except Exception as e:
-            return self._create_error_result(f'Download failed: {e}')
+            error_msg = Messages.DOWNLOAD_FAILED_ERROR.format(str(e))
+            return self._create_error_result(error_msg)
+
+    async def _rename_file(self, source: str, destination: str) -> None:
+        """Rename file asynchronously to avoid blocking I/O."""
+        loop = asyncio.get_event_loop()
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            await loop.run_in_executor(pool, os.rename, source, destination)
 
     async def _execute_wget(self, url: str, destination: str) -> str:
         """Execute wget download in thread pool."""

@@ -48,10 +48,7 @@ def _get_gdrive_patterns() -> list[str]:
 
 def _matches_any_pattern(url: str, patterns: list[str]) -> bool:
     """Check if URL matches any of the given patterns."""
-    for pattern in patterns:
-        if re.match(pattern, url):
-            return True
-    return False
+    return any(re.match(pattern, url) for pattern in patterns)
 
 
 def safe_filename(filename: str) -> str:
@@ -151,5 +148,5 @@ def _extract_from_query_param(url: str) -> str:
         parsed = urlparse.urlparse(url)
         query_params = urlparse.parse_qs(parsed.query)
         return query_params['id'][0]
-    except (KeyError, IndexError):
-        raise IndexError('No Google Drive ID found in URL')
+    except (KeyError, IndexError) as err:
+        raise IndexError('No Google Drive ID found in URL') from err

@@ -26,7 +26,7 @@ signal.signal(signal.SIGTERM, signal_handler)
 if not os.path.isdir(DOWNLOAD_DIRECTORY):
     os.makedirs(DOWNLOAD_DIRECTORY)
 
-plugins = dict(root='bot/plugins')
+plugins = {'root': 'bot/plugins'}
 
 
 async def main():

@@ -82,12 +82,12 @@ class TestSettingsLoading:
         settings = Settings(_env_file=None)
 
         # Verify all required fields
-        assert settings.BOT_TOKEN == valid_env_vars['BOT_TOKEN']
-        assert settings.APP_ID == int(valid_env_vars['APP_ID'])
-        assert settings.API_HASH == valid_env_vars['API_HASH']
-        assert settings.DATABASE_URL == valid_env_vars['DATABASE_URL']
-        assert settings.G_DRIVE_CLIENT_ID == valid_env_vars['G_DRIVE_CLIENT_ID']
-        assert settings.G_DRIVE_CLIENT_SECRET == valid_env_vars['G_DRIVE_CLIENT_SECRET']
+        assert valid_env_vars['BOT_TOKEN'] == settings.BOT_TOKEN
+        assert int(valid_env_vars['APP_ID']) == settings.APP_ID
+        assert valid_env_vars['API_HASH'] == settings.API_HASH
+        assert valid_env_vars['DATABASE_URL'] == settings.DATABASE_URL
+        assert valid_env_vars['G_DRIVE_CLIENT_ID'] == settings.G_DRIVE_CLIENT_ID
+        assert valid_env_vars['G_DRIVE_CLIENT_SECRET'] == settings.G_DRIVE_CLIENT_SECRET
 
         # Verify transformed fields
         assert settings.LOG_LEVEL == 'DEBUG'
@@ -100,7 +100,7 @@ class TestSettingsLoading:
         settings = Settings(_env_file=None)
 
         # Verify required fields loaded
-        assert settings.BOT_TOKEN == minimal_env_vars['BOT_TOKEN']
+        assert minimal_env_vars['BOT_TOKEN'] == settings.BOT_TOKEN
 
         # Verify defaults
         assert settings.LOG_LEVEL == 'INFO'
@@ -155,7 +155,7 @@ class TestLogLevelValidation:
         for level in valid_levels:
             monkeypatch.setenv('LOG_LEVEL', level)
             settings = Settings(_env_file=None)
-            assert settings.LOG_LEVEL == level.upper()
+            assert level.upper() == settings.LOG_LEVEL
 
     def test_case_insensitive_log_level(self, minimal_env_vars, monkeypatch):
         """Test that LOG_LEVEL is case-insensitive."""
@@ -183,7 +183,7 @@ class TestDownloadDirectoryValidation:
 
         settings = Settings(_env_file=None)
         assert isinstance(settings.DOWNLOAD_DIRECTORY, Path)
-        assert settings.DOWNLOAD_DIRECTORY == download_path
+        assert download_path == settings.DOWNLOAD_DIRECTORY
 
     def test_download_directory_not_required_to_exist(
         self, minimal_env_vars, tmp_path, monkeypatch
@@ -217,9 +217,7 @@ class TestSudoUsersValidation:
         settings = Settings(_env_file=None)
         assert settings.SUDO_USERS == []
 
-    def test_sudo_users_whitespace_only_returns_empty_list(
-        self, minimal_env_vars, monkeypatch
-    ):
+    def test_sudo_users_whitespace_only_returns_empty_list(self, minimal_env_vars, monkeypatch):
         """Test that whitespace-only SUDO_USERS returns empty list."""
         monkeypatch.setenv('SUDO_USERS', '   ')
         settings = Settings(_env_file=None)

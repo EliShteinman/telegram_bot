@@ -16,10 +16,10 @@ exclude =
     *.egg-info
 
 # Ignore codes that conflict with Black/Ruff formatting
-ignore =
-    E501,  # line too long (handled by formatter)
-    W503,  # line break before binary operator (Black style)
-    E203,  # whitespace before ':' (Black compatibility)
+# E501: line too long (handled by formatter)
+# W503: line break before binary operator (Black style)
+# E203: whitespace before ':' (Black compatibility)
+ignore = E501,W503,E203
 
 # Per-file ignores (match Ruff configuration)
 per-file-ignores =

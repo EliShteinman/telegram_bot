@@ -14,7 +14,7 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from bot import G_DRIVE_CLIENT_ID, G_DRIVE_CLIENT_SECRET
 from bot.core.constants import BotCommands
 from bot.core.messages import Messages
-from bot.helpers.sql_helper import gDriveDB
+from bot.services.auth import create_credential_store
 from bot.plugins.filters import CustomFilters
 
 LOGGER = logging.getLogger(__name__)
@@ -76,7 +76,8 @@ async def _auth(client, message):
     LOGGER.debug(f'_auth called: user_id={user_id}, command={message.command}')
 
     # Check if user already has credentials
-    creds = gDriveDB.search(user_id)
+    credential_store = create_credential_store()
+    creds = await credential_store.get(user_id)
 
     if creds is not None:
         LOGGER.debug(f'Found existing credentials for user {user_id}')
@@ -86,7 +87,7 @@ async def _auth(client, message):
             if creds.expired and creds.refresh_token:
                 LOGGER.debug('Credentials expired, refreshing with refresh_token')
                 creds.refresh(Request())
-                gDriveDB._set(user_id, creds)
+                await credential_store.save(user_id, creds)
                 LOGGER.info(f'Credentials refreshed successfully for user {user_id}')
                 await message.reply_text(Messages.ALREADY_AUTH, quote=True)
             else:
@@ -152,7 +153,8 @@ async def _revoke(client, message):
 
     try:
         # Clear credentials from database
-        success = gDriveDB._clear(user_id)
+        credential_store = create_credential_store()
+        success = await credential_store.delete(user_id)
         if success:
             LOGGER.info(f'Authorization revoked successfully for user {user_id}')
             await message.reply_text(Messages.REVOKED, quote=True)
@@ -246,7 +248,8 @@ async def _token(client, message):
                     )
 
                     # Save credentials to database
-                    save_success = gDriveDB._set(user_id, creds)
+                    credential_store = create_credential_store()
+                    save_success = await credential_store.save(user_id, creds)
 
                     if save_success:
                         LOGGER.info(f'Authorization successful for user {user_id}')

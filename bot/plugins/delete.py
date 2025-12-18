@@ -6,7 +6,7 @@ from bot.core.constants import BotCommands
 from bot.core.messages import Messages
 from bot.core.validators import extract_id_from_gdrive_url
 from bot.plugins.filters import CustomFilters
-from bot.services.auth.credential_store import CredentialStore
+from bot.services.auth import create_credential_store
 from bot.services.storage.delete_service import DeleteService
 
 LOGGER = logging.getLogger(__name__)
@@ -86,7 +86,7 @@ async def _perform_delete_operation(user_id: int, link: str, message) -> None:
 
 async def _execute_delete(user_id: int, link: str) -> str:
     """Execute delete using modern services."""
-    credential_store = CredentialStore()
+    credential_store = create_credential_store()
     delete_service = await DeleteService.create_for_user(user_id, credential_store)
 
     if delete_service is None:
@@ -135,7 +135,7 @@ async def _perform_empty_trash_operation(user_id: int, message) -> None:
 
 async def _execute_empty_trash(user_id: int) -> str:
     """Execute empty trash using modern services."""
-    credential_store = CredentialStore()
+    credential_store = create_credential_store()
     delete_service = await DeleteService.create_for_user(user_id, credential_store)
 
     if delete_service is None:

@@ -4,7 +4,7 @@ Unit tests for DownloadResult domain model.
 These tests verify that DownloadResult correctly models download outcomes
 and enforces business rules about success/failure consistency.
 """
-from pathlib import Path
+
 
 import pytest
 from pydantic import ValidationError

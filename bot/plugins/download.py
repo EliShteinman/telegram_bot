@@ -12,16 +12,24 @@ from pyrogram.errors import FloodWait, RPCError
 from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot import DOWNLOAD_DIRECTORY
+from bot.controllers.download_controller import DownloadController
 from bot.core.constants import BotCommands
 from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
 from bot.core.validators import safe_filename
-from bot.helpers.gdrive_utils import GoogleDrive
+from bot.helpers.sql_helper import SESSION
 from bot.plugins.filters import CustomFilters
+from bot.repositories.parent_folder_repository import ParentFolderRepository
 from bot.services.downloaders import DownloadManager, HttpDownloader, YoutubeDownloader
 from bot.services.downloaders.youtube_downloader import get_youtube_formats
 
 LOGGER = logging.getLogger(__name__)
+
+
+def _get_controller() -> DownloadController:
+    """Factory function to create DownloadController instance."""
+    parent_repo = ParentFolderRepository(SESSION)
+    return DownloadController(parent_repo=parent_repo)
 
 
 @Client.on_message(
@@ -36,14 +44,12 @@ async def _download(client, message):
     user_id = message.from_user.id
     if not message.media:
         sent_message = await message.reply_text('🕵️**בודק קישור...**', quote=True)
-        if message.command:
-            link = message.command[1]
-        else:
-            link = message.text
+        link = message.command[1] if message.command else message.text
         if 'drive.google.com' in link:
             await sent_message.edit(Messages.CLONING.format(link))
             LOGGER.info(f'Copy:{user_id}: {link}')
-            msg = await GoogleDrive(user_id).clone(link)
+            controller = _get_controller()
+            msg = await controller.handle_clone(user_id, link)
             await sent_message.edit(msg)
         # הוספת בדיקה לקישורי יוטיוב והעברתם לפונקציה המתאימה
         elif 'youtube.com' in link or 'youtu.be' in link:
@@ -101,13 +107,9 @@ async def _download(client, message):
                             mime_type = 'application/octet-stream'  # ברירת מחדל בינארית
 
                     # העלאה ל-Google Drive עם עדכוני התקדמות (using display_name)
-                    gdrive = GoogleDrive(user_id)
-                    # העבר את סוג הקובץ המזוהה
-                    msg = await gdrive.upload_file(
-                        file_path,
-                        display_name=display_name,
-                        mimeType=mime_type,
-                        message=sent_message,
+                    controller = _get_controller()
+                    msg = await controller.handle_upload(
+                        user_id, file_path, display_name, mime_type, sent_message
                     )
                     await sent_message.edit(msg)
 
@@ -298,12 +300,13 @@ async def _telegram_file(client: Client, message) -> None:
 
         # העלאה ל-Google Drive עם שם התצוגה המקורי
         LOGGER.info(f'Starting Google Drive upload for user {user_id}: {original_filename}')
-        gdrive = GoogleDrive(user_id)
-        msg = await gdrive.upload_file(
+        controller = _get_controller()
+        msg = await controller.handle_upload(
+            user_id,
             file_path,
-            mimeType=getattr(file, 'mime_type', None),
-            message=sent_message,
-            display_name=original_filename,
+            original_filename,
+            getattr(file, 'mime_type', None),
+            sent_message,
         )
         await sent_message.edit(msg)
         LOGGER.info(f'Upload completed successfully for user {user_id}: {original_filename}')
@@ -556,13 +559,10 @@ async def youtube_callback(client, callback_query: CallbackQuery):
             display_name = download_result.display_name or os.path.basename(file_path)
 
             # העלה לגוגל דרייב (using display_name)
-            gdrive = GoogleDrive(user_id)
             mime_type = 'audio/mpeg' if audio_only else 'video/mp4'
-            msg = await gdrive.upload_file(
-                file_path,
-                display_name=display_name,
-                mimeType=mime_type,
-                message=callback_query.message,
+            controller = _get_controller()
+            msg = await controller.handle_upload(
+                user_id, file_path, display_name, mime_type, callback_query.message
             )
             await callback_query.message.edit(msg)
 
