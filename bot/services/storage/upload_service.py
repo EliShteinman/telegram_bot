@@ -259,7 +259,7 @@ class UploadService:
         file_id = await self._perform_chunked_upload(
             media, file_metadata, file_size, progress_callback
         )
-        return self._build_upload_result(file_id)
+        return self._build_upload_result(file_id, display_name)
 
     def _log_chunked_upload_start(self, display_name: str, file_size: int) -> None:
         """Log the initiation of chunked upload."""
@@ -384,9 +384,9 @@ class UploadService:
             raise DriveUploadError(Messages.UPLOAD_NO_FILE_ID)
         return str(file_id)
 
-    def _build_upload_result(self, file_id: str) -> UploadResult:
+    def _build_upload_result(self, file_id: str, file_name: str) -> UploadResult:
         """Build successful upload result."""
-        return UploadResult(success=True, file_id=file_id)
+        return UploadResult(success=True, file_id=file_id, file_name=file_name)
 
     def _format_http_error(self, error: HttpError) -> str:
         """
