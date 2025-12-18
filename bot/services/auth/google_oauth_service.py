@@ -13,12 +13,10 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 
 from bot.core.config import settings
+from bot.core.exceptions import OAuthFlowMissingError, RefreshTokenMissingError, ValidationError
+from bot.core.messages import Messages
 
 LOGGER = logging.getLogger(__name__)
-
-# OAuth2 configuration constants
-OAUTH_SCOPE = ['https://www.googleapis.com/auth/drive']
-REDIRECT_URI = 'http://localhost/'
 
 
 class GoogleOAuthService:
@@ -112,9 +110,8 @@ class GoogleOAuthService:
             'Flow may have expired or auth was never initiated.',
             extra={'user_id': user_id},
         )
-        raise ValueError(
-            f'No active OAuth flow for user {user_id}. Please restart authentication process.'
-        )
+        error_msg = Messages.OAUTH_FLOW_MISSING.format(user_id)
+        raise OAuthFlowMissingError(error_msg)
 
     def _fetch_token_from_flow(self, flow: Flow, authorization_response: str) -> Credentials:
         """Fetch token from authorization response."""
@@ -174,9 +171,7 @@ class GoogleOAuthService:
         """Validate that credentials have a refresh token."""
         if not credentials.refresh_token:
             LOGGER.error('Attempted to refresh credentials without refresh token')
-            raise ValueError(
-                'Cannot refresh credentials: no refresh token available. User must re-authenticate.'
-            )
+            raise RefreshTokenMissingError(Messages.OAUTH_REFRESH_TOKEN_MISSING)
 
     def _execute_credential_refresh(self, credentials: Credentials) -> Credentials:
         """Execute the credential refresh operation."""
@@ -218,7 +213,7 @@ class GoogleOAuthService:
         LOGGER.debug('Creating new OAuth2 flow instance')
         client_config = self._build_client_config()
         flow = self._build_flow_from_config(client_config)
-        LOGGER.debug(f'OAuth2 flow created: scopes={OAUTH_SCOPE}')
+        LOGGER.debug(f'OAuth2 flow created: scopes={settings.OAUTH_SCOPE}')
         return flow
 
     def _build_client_config(self) -> dict[str, dict[str, str]]:
@@ -229,7 +224,7 @@ class GoogleOAuthService:
                 'client_secret': settings.G_DRIVE_CLIENT_SECRET,
                 'auth_uri': 'https://accounts.google.com/o/oauth2/auth',
                 'token_uri': 'https://oauth2.googleapis.com/token',
-                'redirect_uris': [REDIRECT_URI],
+                'redirect_uris': [settings.OAUTH_REDIRECT_URI],
             }
         }
 
@@ -237,6 +232,6 @@ class GoogleOAuthService:
         """Build Flow instance from client configuration."""
         return Flow.from_client_config(
             client_config=client_config,
-            scopes=OAUTH_SCOPE,
-            redirect_uri=REDIRECT_URI,
+            scopes=settings.OAUTH_SCOPE,
+            redirect_uri=settings.OAUTH_REDIRECT_URI,
         )

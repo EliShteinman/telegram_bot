@@ -10,6 +10,7 @@ import logging
 
 from google.oauth2.credentials import Credentials
 
+from bot.core.exceptions import ValidationError
 from bot.repositories.credential_repository import CredentialRepository
 
 LOGGER = logging.getLogger(__name__)
@@ -56,13 +57,13 @@ class CredentialStore:
         self._validate_user_id(user_id)
         if credentials is None:
             LOGGER.error(f'Attempted to save None credentials for user {user_id}')
-            raise ValueError('credentials cannot be None')
+            raise ValidationError('credentials cannot be None')
 
     def _validate_user_id(self, user_id: int) -> None:
         """Validate that user_id is positive."""
         if user_id <= 0:
             LOGGER.error(f'Invalid user_id: {user_id}')
-            raise ValueError(f'user_id must be positive, got: {user_id}')
+            raise ValidationError(f'user_id must be positive, got: {user_id}')
 
     def _log_save_start(self, user_id: int) -> None:
         """Log the start of save operation."""

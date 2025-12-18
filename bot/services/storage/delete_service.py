@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from googleapiclient.errors import HttpError
 
+from bot.core.exceptions import DrivePermissionError, ValidationError
+from bot.core.messages import Messages
 from bot.services.storage.google_drive_client import GoogleDriveClient
 
 if TYPE_CHECKING:
@@ -80,7 +82,7 @@ class DeleteService:
         """
         if client is None:
             LOGGER.error('Attempted to initialize DeleteService with None client')
-            raise ValueError('client cannot be None')
+            raise ValidationError('client cannot be None')
 
         self._client = client
 
@@ -117,7 +119,7 @@ class DeleteService:
         """
         if not file_id:
             LOGGER.warning('Delete attempted with empty file_id')
-            raise ValueError('file_id cannot be empty')
+            raise ValidationError('file_id cannot be empty')
 
         LOGGER.info(f'Deleting file: {file_id}', extra={'file_id': file_id})
 
@@ -140,9 +142,8 @@ class DeleteService:
                     f'Permission denied when deleting file {file_id}',
                     extra={'file_id': file_id, 'error_code': 403},
                 )
-                raise PermissionError(
-                    f'Insufficient permissions to delete file {file_id}'
-                ) from e
+                error_msg = Messages.DELETE_INSUFFICIENT_PERMISSIONS.format(file_id)
+                raise DrivePermissionError(error_msg) from e
             else:
                 LOGGER.error(
                     f'HTTP error during deletion of {file_id}: {e}',
