@@ -347,59 +347,89 @@ class YoutubeDownloader:
             error_message=error_message,
         )
 
+    # ========== FORMAT RETRIEVAL ==========
+
+    async def get_formats(self, url: str) -> list[dict]:
+        """
+        Retrieve available formats for a YouTube video without downloading.
+
+        This method extracts format information from YouTube videos,
+        useful for presenting format selection UI to users.
+
+        Args:
+            url: YouTube video URL
+
+        Returns:
+            List of format dictionaries with metadata, or empty list on error
+
+        Example:
+            ```python
+            downloader = YoutubeDownloader(download_dir="/tmp")
+            formats = await downloader.get_formats("https://youtube.com/watch?v=...")
+            for fmt in formats:
+                print(f"{fmt['format_id']}: {fmt['ext']} - {fmt.get('resolution', 'audio')}")
+            ```
+        """
+        ytdl_opts = self._build_format_query_options()
+
+        try:
+            info_dict = await self._extract_info_without_download(url, ytdl_opts)
+            return self._process_format_info(info_dict)
+        except Exception as e:
+            self._logger.error(f'Error retrieving formats: {e}')
+            return []
+
+    def _build_format_query_options(self) -> dict:
+        """Build yt-dlp options for format query."""
+        return {
+            'noplaylist': True,
+            'nocheckcertificate': True,
+            'quiet': True,
+            'no_warnings': True,
+            'skip_download': True,
+        }
+
+    async def _extract_info_without_download(self, url: str, opts: dict) -> dict | None:
+        """Extract video info without downloading."""
+        with concurrent.futures.ThreadPoolExecutor() as pool, yt_dlp.YoutubeDL(opts) as ytdl:
+            info_dict = await asyncio.get_event_loop().run_in_executor(
+                pool, lambda: ytdl.extract_info(url, download=False)
+            )
+        return info_dict  # type: ignore[no-any-return]
+
+    def _process_format_info(self, info_dict: dict | None) -> list[dict]:
+        """Process format information from info dict."""
+        if not info_dict:
+            return []
+
+        formats = info_dict.get('formats', [])
+        self._enrich_formats_with_metadata(formats, info_dict)
+        return formats  # type: ignore[no-any-return]
+
+    def _enrich_formats_with_metadata(self, formats: list[dict], info_dict: dict) -> None:
+        """Enrich format dicts with video metadata."""
+        for fmt in formats:
+            fmt['title'] = info_dict.get('title', 'Unknown')
+            fmt['duration'] = info_dict.get('duration', 0)
+            fmt['thumbnail'] = info_dict.get('thumbnail')
+
 
 async def get_youtube_formats(
     link: str,
     logger: logging.Logger = LOGGER,
 ) -> list[dict]:
     """
-    Retrieve available formats for a YouTube video without downloading.
+    Backward-compatible wrapper for YoutubeDownloader.get_formats().
 
-    This utility function extracts format information from YouTube videos,
-    useful for presenting format selection UI to users.
+    DEPRECATED: Use YoutubeDownloader.get_formats() instead.
+    This function will be removed in a future version.
 
     Args:
         link: YouTube video URL
-        logger: Logger instance
+        logger: Logger instance (unused, kept for compatibility)
 
     Returns:
         List of format dictionaries with metadata, or empty list on error
-
-    Example:
-        ```python
-        formats = await get_youtube_formats("https://youtube.com/watch?v=...")
-        for fmt in formats:
-            print(f"{fmt['format_id']}: {fmt['ext']} - {fmt.get('resolution', 'audio')}")
-        ```
     """
-    ytdl_opts = {
-        'noplaylist': True,
-        'nocheckcertificate': True,
-        'quiet': True,
-        'no_warnings': True,
-        'skip_download': True,
-    }
-
-    try:
-        with concurrent.futures.ThreadPoolExecutor() as pool, yt_dlp.YoutubeDL(ytdl_opts) as ytdl:
-            info_dict = await asyncio.get_event_loop().run_in_executor(
-                pool, lambda: ytdl.extract_info(link, download=False)
-            )
-
-            if info_dict:
-                formats = info_dict.get('formats', [])
-                _enrich_formats(formats, info_dict)
-                return formats  # type: ignore[no-any-return]
-            return []
-
-    except Exception as e:
-        logger.error(f'Error retrieving formats: {e}')
-        return []
-
-
-def _enrich_formats(formats: list[dict], info_dict: dict) -> None:
-    """Enrich format dicts with video metadata."""
-    for fmt in formats:
-        fmt['title'] = info_dict.get('title', 'Unknown')
-        fmt['duration'] = info_dict.get('duration', 0)
-        fmt['thumbnail'] = info_dict.get('thumbnail')
+    downloader = YoutubeDownloader(download_dir='/tmp', logger=logger)
+    return await downloader.get_formats(link)

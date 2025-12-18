@@ -77,7 +77,7 @@
 #### 1.1 Test Coverage - Easy Scaffolding (Score 90-95)
 - [x] `bot/services/downloaders/download_manager.py` - Add unit tests with mocked downloaders
 - [x] `bot/services/downloaders/http_downloader.py` - Add unit tests with mocked httpx client
-- [ ] `bot/services/downloaders/youtube_downloader.py` - Add tests for format selection logic + move get_youtube_formats into class
+- [x] `bot/services/downloaders/youtube_downloader.py` - Add tests for format selection logic + move get_youtube_formats into class
 - [ ] `bot/controllers/download_controller.py` - Add tests for ProgressTracker
 - [ ] `bot/repositories/credential_repository.py` - Add tests for CRUD operations with in-memory DB
 
@@ -255,7 +255,7 @@ Systematically dismantle the critical violations. Use feature flags and incremen
 **Instructions**: Mark checkboxes with `[x]` as tasks are completed. Update this section with completion dates.
 
 **Last Updated**: 2025-12-18
-**Completion**: 2/77 tasks (2.6%)
+**Completion**: 3/77 tasks (3.9%)
 
 ---
 
