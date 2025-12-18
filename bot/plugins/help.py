@@ -3,7 +3,7 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot import SUPPORT_CHAT_LINK
 from bot.core.context import get_user_lang
-from bot.core.messages import Messages as tr  # noqa: N813 - Common i18n pattern
+from bot.core.messages import Messages
 
 
 @Client.on_message(filters.private & filters.incoming & filters.command(['start']), group=2)
@@ -13,7 +13,7 @@ async def _start(client, message):
 
     await client.send_message(
         chat_id=message.chat.id,
-        text=tr.start_msg(message.from_user.mention, lang=lang),
+        text=Messages.start_msg(message.from_user.mention, lang=lang),
         reply_to_message_id=message.id,
     )
 
@@ -25,7 +25,7 @@ async def _help(client, message):
 
     await client.send_message(
         chat_id=message.chat.id,
-        text=tr.help_msg(lang=lang)[1],
+        text=Messages.help_msg(lang=lang)[1],
         reply_markup=InlineKeyboardMarkup(get_buttons(1)),
         reply_to_message_id=message.id,
     )
@@ -49,7 +49,7 @@ async def help_answer(c, callback_query):
     await c.edit_message_text(
         chat_id=chat_id,
         message_id=message_id,
-        text=tr.help_msg(lang=lang)[msg],
+        text=Messages.help_msg(lang=lang)[msg],
         reply_markup=InlineKeyboardMarkup(get_buttons(msg)),
     )
 
@@ -58,7 +58,7 @@ async def help_answer(c, callback_query):
 def get_buttons(pos):
     if pos == 1:
         button = [[InlineKeyboardButton(text='-->', callback_data='help+2')]]
-    elif pos == len(tr.help_msg()) - 1:
+    elif pos == len(Messages.help_msg()) - 1:
         if SUPPORT_CHAT_LINK.strip():
             top_row = [
                 InlineKeyboardButton(text='Support Chat', url=SUPPORT_CHAT_LINK),

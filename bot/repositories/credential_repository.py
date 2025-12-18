@@ -9,11 +9,12 @@ import json
 import logging
 import pickle
 import threading
+from typing import cast
 
 from google.oauth2.credentials import Credentials
 from sqlalchemy.orm import Session, scoped_session
 
-from bot.helpers.sql_helper import gDriveCreds
+from bot.helpers.sql_helper import GDriveCreds
 
 LOGGER = logging.getLogger(__name__)
 
@@ -136,12 +137,12 @@ class CredentialRepository:
             self._logger.info(f'Credentials saved for user {user_id}')
             return True
 
-    def _get_or_create_entry(self, user_id: int) -> gDriveCreds:
+    def _get_or_create_entry(self, user_id: int) -> GDriveCreds:
         """Get existing entry or create new one."""
-        entry = self._session.query(gDriveCreds).get(user_id)
+        entry = self._session.query(GDriveCreds).get(user_id)
         if not entry:
             self._logger.debug(f'Creating new entry for user {user_id}')
-            entry = gDriveCreds(user_id)
+            entry = GDriveCreds(user_id)
         else:
             self._logger.debug(f'Updating existing entry for user {user_id}')
         return entry
@@ -149,7 +150,7 @@ class CredentialRepository:
     def _fetch_and_deserialize(self, user_id: int) -> Credentials | None:
         """Fetch and deserialize credentials."""
         with self._lock:
-            entry = self._session.query(gDriveCreds).get(user_id)
+            entry = self._session.query(GDriveCreds).get(user_id)
             if not entry or not entry.credential_string:
                 return None
             return self._deserialize_credentials(entry.credential_string)
@@ -166,7 +167,7 @@ class CredentialRepository:
         """Fallback: try pickle deserialization for legacy data."""
         try:
             self._logger.warning('Attempting pickle deserialization (legacy)')
-            return pickle.loads(data)
+            return cast(Credentials, pickle.loads(data))
         except Exception:
             self._logger.error('Failed to deserialize credentials')
             return None
@@ -174,7 +175,7 @@ class CredentialRepository:
     def _execute_delete(self, user_id: int) -> bool:
         """Execute delete operation with lock."""
         with self._lock:
-            entry = self._session.query(gDriveCreds).get(user_id)
+            entry = self._session.query(GDriveCreds).get(user_id)
             if entry:
                 self._session.delete(entry)
                 self._session.commit()

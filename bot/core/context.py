@@ -6,7 +6,6 @@ without repeating boilerplate code across plugins.
 """
 
 import logging
-from typing import cast
 
 from bot.helpers.sql_helper import SESSION
 from bot.repositories.user_repository import UserRepository
@@ -43,10 +42,10 @@ def get_user_lang(user_id: int, default: str = 'he') -> str:
         - WARNING: User not found or error
     """
     try:
-        user_repo = UserRepository(SESSION)  # type: ignore[arg-type]
+        user_repo = UserRepository(SESSION)
         user = user_repo.get_or_create(user_id, default_lang=default)
 
-        lang = cast(str, user.language)  # SQLAlchemy Column[str] -> str at runtime
+        lang = user.language
 
         LOGGER.debug(
             f'Retrieved language for user {user_id}: {lang}',

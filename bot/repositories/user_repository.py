@@ -6,9 +6,8 @@ following the Repository pattern for clean separation of concerns.
 """
 
 import logging
-from typing import cast
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, scoped_session
 
 from bot.helpers.sql_helper import User
 
@@ -49,7 +48,7 @@ class UserRepository:
         - ERROR: Database failures with full details
     """
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session | scoped_session) -> None:
         """
         Initialize the user repository.
 
@@ -192,8 +191,8 @@ class UserRepository:
 
     def _update_user_language(self, user: User, lang_code: str) -> bool:
         """Update user's language and commit."""
-        old_lang = cast(str, user.language)
-        user.language = lang_code  # type: ignore[assignment]
+        old_lang = user.language
+        user.language = lang_code
 
         self._commit_transaction()
 

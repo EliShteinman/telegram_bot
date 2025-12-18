@@ -6,7 +6,7 @@ including language selection and other preferences.
 """
 
 import logging
-from typing import cast
+from typing import Any, cast
 
 from pyrogram import Client, filters
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -43,9 +43,9 @@ async def _language_selection(client, message):
     LOGGER.info(f'Language selection requested by user {user_id}')
 
     # Get current user language
-    user_repo = UserRepository(SESSION)  # type: ignore[arg-type]
+    user_repo = UserRepository(SESSION)
     user = user_repo.get_or_create(user_id)
-    current_lang = cast(str, user.language)
+    current_lang = user.language
 
     # Get available languages
     available_languages = translator.get_available_languages()
@@ -125,7 +125,7 @@ language_callback_filter = filters.create(
 )
 
 
-@Client.on_callback_query(language_callback_filter)  # type: ignore[arg-type]
+@Client.on_callback_query(cast(Any, language_callback_filter))
 async def _handle_language_selection(client, callback_query):
     """
     Handle language selection callback.
@@ -153,7 +153,7 @@ async def _handle_language_selection(client, callback_query):
 
     try:
         # Update language in database
-        user_repo = UserRepository(SESSION)  # type: ignore[arg-type]
+        user_repo = UserRepository(SESSION)
         success = user_repo.set_language(user_id, lang_code)
 
         if success:
