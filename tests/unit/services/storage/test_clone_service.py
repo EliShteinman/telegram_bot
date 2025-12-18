@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from googleapiclient.errors import HttpError
 
+from bot.core.exceptions import ValidationError
 from bot.domain.models import DriveFile
 from bot.services.storage import CloneService, GoogleDriveClient
 
@@ -40,7 +41,7 @@ class TestCloneService:
 
     def test_initialization_none_client(self):
         """Test that initialization fails with None client."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             CloneService(client=None)  # type: ignore
 
         assert 'client cannot be None' in str(exc_info.value)
@@ -89,7 +90,7 @@ class TestCloneService:
     @pytest.mark.asyncio
     async def test_clone_file_empty_file_id(self, service):
         """Test that clone_file rejects empty file_id."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             await service.clone_file(file_id='', dest_parent_id='folder456')
 
         assert 'file_id cannot be empty' in str(exc_info.value)
@@ -97,7 +98,7 @@ class TestCloneService:
     @pytest.mark.asyncio
     async def test_clone_file_empty_dest_parent_id(self, service):
         """Test that clone_file rejects empty dest_parent_id."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             await service.clone_file(file_id='file123', dest_parent_id='')
 
         assert 'dest_parent_id cannot be empty' in str(exc_info.value)
@@ -278,7 +279,7 @@ class TestCloneService:
             'mimeType': 'text/plain',  # Not a folder
         }
 
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             await service.clone_folder(folder_id='file123', dest_parent_id='root')
 
         assert 'is not a folder' in str(exc_info.value)
@@ -286,7 +287,7 @@ class TestCloneService:
     @pytest.mark.asyncio
     async def test_clone_folder_empty_folder_id(self, service):
         """Test that clone_folder rejects empty folder_id."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             await service.clone_folder(folder_id='', dest_parent_id='root')
 
         assert 'folder_id cannot be empty' in str(exc_info.value)
@@ -294,7 +295,7 @@ class TestCloneService:
     @pytest.mark.asyncio
     async def test_clone_folder_empty_dest_parent_id(self, service):
         """Test that clone_folder rejects empty dest_parent_id."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             await service.clone_folder(folder_id='folder123', dest_parent_id='')
 
         assert 'dest_parent_id cannot be empty' in str(exc_info.value)

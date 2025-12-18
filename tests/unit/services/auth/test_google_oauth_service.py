@@ -11,6 +11,7 @@ import pytest
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 
+from bot.core.exceptions import OAuthFlowMissingError, RefreshTokenMissingError
 from bot.services.auth import GoogleOAuthService
 
 
@@ -110,12 +111,13 @@ class TestGoogleOAuthService:
     @pytest.mark.asyncio
     async def test_exchange_code_no_active_flow(self, oauth_service):
         """Test that exchange fails if no flow exists for user."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(OAuthFlowMissingError) as exc_info:
             await oauth_service.exchange_code(
                 user_id=999, authorization_response='http://localhost/?code=...'
             )
 
-        assert 'No active OAuth flow' in str(exc_info.value)
+        # Message is now in Hebrew from Messages class
+        assert '999' in str(exc_info.value)
 
     @patch('bot.services.auth.google_oauth_service.Flow.from_client_config')
     @pytest.mark.asyncio
@@ -155,10 +157,8 @@ class TestGoogleOAuthService:
         creds = Mock(spec=Credentials)
         creds.refresh_token = None
 
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(RefreshTokenMissingError):
             await oauth_service.refresh_credentials(creds)
-
-        assert 'no refresh token' in str(exc_info.value).lower()
 
     @pytest.mark.asyncio
     async def test_refresh_credentials_failure(self, oauth_service, mock_credentials):

@@ -10,6 +10,7 @@ from unittest.mock import Mock
 import pytest
 from google.oauth2.credentials import Credentials
 
+from bot.core.exceptions import ValidationError
 from bot.repositories.credential_repository import CredentialRepository
 from bot.services.auth import CredentialStore
 
@@ -63,18 +64,18 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_save_invalid_user_id(self, store, mock_credentials):
         """Test that save rejects invalid user_id."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             await store.save(user_id=0, credentials=mock_credentials)
 
         assert 'user_id must be positive' in str(exc_info.value)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValidationError):
             await store.save(user_id=-1, credentials=mock_credentials)
 
     @pytest.mark.asyncio
     async def test_save_none_credentials(self, store):
         """Test that save rejects None credentials."""
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(ValidationError) as exc_info:
             await store.save(user_id=123, credentials=None)  # type: ignore
 
         assert 'credentials cannot be None' in str(exc_info.value)
@@ -113,10 +114,10 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_get_invalid_user_id(self, store):
         """Test that get rejects invalid user_id."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValidationError):
             await store.get(user_id=0)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValidationError):
             await store.get(user_id=-1)
 
     # Patch removed - using mock_repository.get
@@ -153,10 +154,10 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_delete_invalid_user_id(self, store):
         """Test that delete rejects invalid user_id."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValidationError):
             await store.delete(user_id=0)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValidationError):
             await store.delete(user_id=-1)
 
     # Patch removed - using mock_repository.delete
@@ -192,7 +193,7 @@ class TestCredentialStore:
     @pytest.mark.asyncio
     async def test_exists_invalid_user_id(self, store):
         """Test that exists rejects invalid user_id."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValidationError):
             await store.exists(user_id=0)
 
     # Patch removed - using mock_repository.save
