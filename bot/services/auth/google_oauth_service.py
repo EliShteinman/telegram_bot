@@ -13,7 +13,7 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 
 from bot.core.config import settings
-from bot.core.exceptions import OAuthFlowMissingError, RefreshTokenMissingError, ValidationError
+from bot.core.exceptions import OAuthFlowMissingError, RefreshTokenMissingError
 from bot.core.messages import Messages
 
 LOGGER = logging.getLogger(__name__)

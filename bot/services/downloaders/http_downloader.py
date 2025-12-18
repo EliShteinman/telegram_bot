@@ -17,7 +17,7 @@ from urllib.error import HTTPError
 import wget
 from pySmartDL import SmartDL
 
-from bot.core.exceptions import DownloadError, InvalidURLError, ValidationError
+from bot.core.exceptions import InvalidURLError, ValidationError
 from bot.core.messages import Messages
 from bot.core.validators import safe_filename
 from bot.domain.models import DownloadResult

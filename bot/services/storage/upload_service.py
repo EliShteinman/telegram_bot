@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
-from bot.core.exceptions import DriveUploadError, InvalidFilePathError, ValidationError
+from bot.core.exceptions import DriveUploadError, ValidationError
 from bot.core.messages import Messages
 from bot.domain.models import UploadResult
 from bot.services.storage.google_drive_client import GoogleDriveClient

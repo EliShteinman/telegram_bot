@@ -103,7 +103,7 @@ class Messages:
     UPLOAD_RATE_LIMIT = '⏳ **חריגה ממגבלת קצב. אנא נסה שוב מאוחר יותר.**'
     UPLOAD_SERVER_ERROR = '❗ **שגיאת שרת Google Drive. אנא נסה שוב מאוחר יותר.**'
     UPLOAD_SERVICE_UNAVAILABLE = '❗ **שירות Google Drive אינו זמין. אנא נסה שוב מאוחר יותר.**'
-    UPLOAD_HTTP_ERROR = '❗ **ההעלאה נכשלה: HTTP {}`**'
+    UPLOAD_HTTP_ERROR = '❗ **ההעלאה נכשלה: HTTP `{}`**'
     UPLOAD_NO_FILE_ID = '❗ **ההעלאה הושלמה אך לא התקבל מזהה קובץ**'
 
     # Delete errors
