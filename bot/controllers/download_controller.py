@@ -164,7 +164,7 @@ class DownloadController:
 
     def _create_progress_callback(
         self, message: Any, display_name: str, file_path: str
-    ) -> Callable[[int, int], Any]:
+    ) -> Callable[[int, int], None]:
         """Create progress callback for upload."""
         tracker = ProgressTracker(message, display_name, file_path, self._logger)
         return tracker.create_callback()
@@ -222,11 +222,19 @@ class ProgressTracker:
         self._start_time = time()
         self._file_size = os.path.getsize(file_path)
 
-    def create_callback(self) -> Callable[[int, int], Any]:
+    def create_callback(self) -> Callable[[int, int], None]:
         """Create progress callback function."""
 
-        async def progress_callback(current: int, total: int) -> None:
-            await self._update_progress(current, total)
+        def progress_callback(current: int, total: int) -> None:
+            """Synchronous wrapper that schedules async update."""
+            import asyncio
+
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(self._update_progress(current, total))
+            except RuntimeError:
+                # No event loop running, skip update
+                pass
 
         return progress_callback
 
