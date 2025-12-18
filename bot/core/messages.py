@@ -85,6 +85,16 @@ class Messages:
 
     PROVIDE_YTDL_LINK = '❗**ספק קישור חוקי הנתמך על ידי yt-dlp**'
 
+    # ========== CLONE MESSAGES ==========
+    CLONE_SUCCESS = '✅ **שוכפל בהצלחה!**\n\n📄 **שם:** {}\n🆔 **מזהה:** {}'
+    CLONE_ERROR = '❌ **שגיאה בשכפול:** `{}`'
+
+    # ========== UPLOAD MESSAGES ==========
+    UPLOAD_SUCCESS = '✅ **הועלה בהצלחה ל-Google Drive!**\n\n**שם:** `{}`\n**מזהה:** `{}`{}\n**קישור:** {}'
+    UPLOAD_ERROR = '❌ **שגיאה בהעלאה:** `{}`'
+    UPLOAD_PROGRESS = '⬆️ **מעלה ל-Google Drive...**\n**קובץ:** `{}`\n**גודל:** `{}` / `{}`\n**מהירות:** `{}/s`\n**זמן נותר:** `{}`\n**התקדמות:** `{}%`\n`[{}]`'
+    UPLOAD_SIZE_INFO = '\n**גודל:** `{}`'
+
     # ========== SERVICE ERROR MESSAGES (Internal) ==========
     # These are for service-level errors that may be shown to users
 
