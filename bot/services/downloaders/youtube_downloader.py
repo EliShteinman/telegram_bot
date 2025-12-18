@@ -19,7 +19,7 @@ from typing import Any
 import yt_dlp
 from yt_dlp.utils import DownloadError
 
-from bot.core.exceptions import DownloadError as BotDownloadError, InvalidURLError, ValidationError
+from bot.core.exceptions import InvalidURLError, ValidationError
 from bot.core.messages import Messages
 from bot.core.validators import safe_filename
 from bot.domain.models import DownloadResult

@@ -12,7 +12,6 @@ import threading
 from typing import Optional
 
 from google.oauth2.credentials import Credentials
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, scoped_session
 
 from bot.helpers.sql_helper import gDriveCreds
