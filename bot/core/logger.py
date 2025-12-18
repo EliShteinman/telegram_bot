@@ -55,8 +55,8 @@ def setup_logging() -> None:
 
     file_handler = RotatingFileHandler(
         filename=str(log_file_path),
-        maxBytes=10 * 1024 * 1024,  # 10 MB
-        backupCount=5,
+        maxBytes=settings.LOG_FILE_MAX_BYTES,
+        backupCount=settings.LOG_FILE_BACKUP_COUNT,
         encoding='utf-8',
     )
     file_handler.setLevel(logging.DEBUG)

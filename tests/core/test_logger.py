@@ -41,6 +41,8 @@ def mock_settings(monkeypatch, tmp_path):
     mock_settings_obj = MagicMock()
     mock_settings_obj.LOG_LEVEL = 'INFO'
     mock_settings_obj.LOG_FILE = test_log_file
+    mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024  # 10 MB
+    mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
 
     # Patch the settings singleton
     monkeypatch.setattr(config, 'settings', mock_settings_obj)
@@ -66,6 +68,8 @@ class TestDirectoryCreation:
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'INFO'
         mock_settings_obj.LOG_FILE = log_file
+        mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
+        mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
         # Call setup_logging
@@ -88,6 +92,8 @@ class TestDirectoryCreation:
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'INFO'
         mock_settings_obj.LOG_FILE = log_file
+        mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
+        mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
         # Should not raise an error
@@ -166,6 +172,8 @@ class TestLogLevels:
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'INFO'
         mock_settings_obj.LOG_FILE = tmp_path / 'test.log'
+        mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
+        mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
         setup_logging()
@@ -186,6 +194,8 @@ class TestLogLevels:
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'WARNING'
         mock_settings_obj.LOG_FILE = tmp_path / 'test.log'
+        mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
+        mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
         setup_logging()
