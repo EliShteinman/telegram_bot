@@ -29,7 +29,7 @@
 | bot/repositories/credential_repository.py | ❌ | ✅ | ✅ | ✅ | ✅ | ⚠️ | **90** | No tests, uses synchronous DB ops (acceptable), pickle deserialization (security concern) |
 | bot/services/downloaders/download_manager.py | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | **90** | No test coverage |
 | bot/services/downloaders/http_downloader.py | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | **90** | No test coverage |
-| bot/services/downloaders/youtube_downloader.py | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | **90** | No tests, get_youtube_formats is standalone function |
+| bot/services/downloaders/youtube/ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | **100** | REFACTORED: Decomposed into 5 classes (metadata_extractor, progress_tracker, options_builder, format_query, youtube_downloader), 82 tests, 100% coverage, all files <200 lines |
 | bot/controllers/download_controller.py | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | **90** | No tests, ProgressTracker stores message reference (acceptable for helper) |
 | bot/domain/models/download_result.py | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ | **95** | Contains docstring comments explaining 'how' instead of self-documenting |
 | bot/interfaces/downloader.py | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ | **95** | Extensive docstring examples violate 'no comments' principle |
@@ -77,7 +77,7 @@
 #### 1.1 Test Coverage - Easy Scaffolding (Score 90-95)
 - [x] `bot/services/downloaders/download_manager.py` - Add unit tests with mocked downloaders
 - [x] `bot/services/downloaders/http_downloader.py` - Add unit tests with mocked httpx client
-- [x] `bot/services/downloaders/youtube_downloader.py` - Add tests for format selection logic + move get_youtube_formats into class
+- [x] `bot/services/downloaders/youtube/` - **FULLY REFACTORED**: Decomposed 436-line God Object into 5 specialized classes using Composition Pattern (metadata_extractor.py ~50 lines, progress_tracker.py ~80 lines, options_builder.py ~100 lines, format_query.py ~60 lines, youtube_downloader.py ~170 lines). Created 82 comprehensive tests achieving 100% coverage on all components. Backward-compatible wrapper maintained at old location.
 - [ ] `bot/controllers/download_controller.py` - Add tests for ProgressTracker
 - [ ] `bot/repositories/credential_repository.py` - Add tests for CRUD operations with in-memory DB
 
