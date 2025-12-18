@@ -110,7 +110,7 @@ class GoogleOAuthService:
             'Flow may have expired or auth was never initiated.',
             extra={'user_id': user_id},
         )
-        error_msg = Messages.OAUTH_FLOW_MISSING.format(user_id)
+        error_msg = Messages.oauth_flow_missing(str(user_id))
         raise OAuthFlowMissingError(error_msg)
 
     def _fetch_token_from_flow(self, flow: Flow, authorization_response: str) -> Credentials:
@@ -171,7 +171,7 @@ class GoogleOAuthService:
         """Validate that credentials have a refresh token."""
         if not credentials.refresh_token:
             LOGGER.error('Attempted to refresh credentials without refresh token')
-            raise RefreshTokenMissingError(Messages.OAUTH_REFRESH_TOKEN_MISSING)
+            raise RefreshTokenMissingError(Messages.oauth_refresh_token_missing())
 
     def _execute_credential_refresh(self, credentials: Credentials) -> Credentials:
         """Execute the credential refresh operation."""

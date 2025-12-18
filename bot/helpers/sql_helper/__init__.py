@@ -13,7 +13,7 @@ BASE = declarative_base()
 
 
 # Define all models here to avoid circular imports
-class gDriveCreds(BASE):
+class gDriveCreds(BASE):  # noqa: N801 - Legacy naming, requires DB migration to change
     """SQLAlchemy model for storing user Google Drive credentials."""
 
     __tablename__ = 'gDrive'
@@ -34,6 +34,26 @@ class ParentID(BASE):
     def __init__(self, chat_id: int, parent_id: str) -> None:
         self.chat_id = chat_id
         self.parent_id = parent_id
+
+
+class User(BASE):
+    """
+    SQLAlchemy model for storing user preferences and settings.
+
+    This model tracks user-specific configuration including language preference
+    for the i18n system.
+
+    Note: This model is temporarily located in sql_helper and will be migrated
+    to bot/data/models/user.py as part of the Level 3 architectural refactor.
+    """
+
+    __tablename__ = 'users'
+    chat_id = Column(BigInteger, primary_key=True)
+    language = Column(String, nullable=False, default='he')
+
+    def __init__(self, chat_id: int, language: str = 'he') -> None:
+        self.chat_id = chat_id
+        self.language = language
 
 
 def start() -> scoped_session:

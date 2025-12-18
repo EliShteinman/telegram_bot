@@ -91,9 +91,9 @@ class YoutubeDownloader:
                 url, uuid_filename, audio_only, format_id, progress_callback
             )
         except DownloadError as e:
-            return self._create_error_result(Messages.DOWNLOAD_FAILED_ERROR.format(str(e)))
+            return self._create_error_result(Messages.download_failed_error(str(e)))
         except Exception as e:
-            return self._create_error_result(Messages.DOWNLOAD_FAILED_ERROR.format(str(e)))
+            return self._create_error_result(Messages.download_failed_error(str(e)))
         finally:
             self._progress_tracker.cleanup()
 
@@ -112,9 +112,9 @@ class YoutubeDownloader:
     def _validate_inputs(self, url: str, destination: str) -> None:
         """Validate download inputs."""
         if not self._is_valid_url(url):
-            raise InvalidURLError(Messages.DOWNLOAD_INVALID_URL.format(url))
+            raise InvalidURLError(Messages.download_invalid_url(url))
         if not destination:
-            raise ValidationError(Messages.DOWNLOAD_EMPTY_DESTINATION)
+            raise ValidationError(Messages.download_empty_destination())
 
     def _ensure_destination_exists(self, destination: str) -> None:
         """Create destination directory if missing."""
@@ -152,7 +152,7 @@ class YoutubeDownloader:
             return self._create_success_result(file_path, display_name, url)
 
         return self._create_error_result(
-            Messages.DOWNLOAD_FAILED_ERROR.format('Downloaded file not found')
+            Messages.download_failed_error('Downloaded file not found')
         )
 
     async def _download_with_ytdlp(self, url: str, opts: dict) -> dict:

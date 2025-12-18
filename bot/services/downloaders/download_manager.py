@@ -159,7 +159,7 @@ class DownloadManager:
         """Create error result for unsupported URL."""
         return DownloadResult(
             success=False,
-            error_message=Messages.DOWNLOAD_NO_DOWNLOADER_SUPPORT.format(url),
+            error_message=Messages.download_no_downloader_support(url),
         )
 
     def _create_download_error(self, error: Exception) -> DownloadResult:
@@ -167,5 +167,5 @@ class DownloadManager:
         self._logger.error(f'Download failed: {error}', exc_info=True)
         return DownloadResult(
             success=False,
-            error_message=Messages.DOWNLOAD_FAILED_ERROR.format(str(error)),
+            error_message=Messages.download_failed_error(str(error)),
         )

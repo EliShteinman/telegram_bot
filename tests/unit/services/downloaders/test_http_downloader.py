@@ -127,7 +127,7 @@ class TestHttpDownloader:
         with pytest.raises(ValidationError) as exc_info:
             downloader._validate_inputs('https://example.com/file.pdf', '')
 
-        assert Messages.DOWNLOAD_EMPTY_DESTINATION in str(exc_info.value)
+        assert Messages.download_empty_destination() in str(exc_info.value)
 
     @pytest.mark.asyncio
     async def test_validate_inputs_valid(self, downloader):
@@ -432,4 +432,4 @@ class TestHttpDownloader:
         )
 
         assert result.success is False
-        assert Messages.DOWNLOAD_FAILED_ERROR.format('Network error') in result.error_message
+        assert Messages.download_failed_error('Network error') in result.error_message

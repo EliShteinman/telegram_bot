@@ -77,8 +77,8 @@ class TestGoogleOAuthService:
         """Test that multiple users can have concurrent OAuth flows."""
         mock_from_client_config.return_value = mock_flow
 
-        url1 = oauth_service.create_authorization_url(user_id=123)
-        url2 = oauth_service.create_authorization_url(user_id=456)
+        _url1 = oauth_service.create_authorization_url(user_id=123)
+        _url2 = oauth_service.create_authorization_url(user_id=456)
 
         # Both users should have flows
         assert 123 in oauth_service._active_flows
@@ -132,7 +132,7 @@ class TestGoogleOAuthService:
         oauth_service.create_authorization_url(user_id=123)
 
         # Try to exchange (should fail)
-        with pytest.raises(Exception):
+        with pytest.raises(Exception):  # noqa: B017
             await oauth_service.exchange_code(
                 user_id=123, authorization_response='http://localhost/?code=...'
             )
@@ -165,7 +165,7 @@ class TestGoogleOAuthService:
         """Test handling of refresh failures."""
         mock_credentials.refresh = Mock(side_effect=Exception('Refresh error'))
 
-        with pytest.raises(Exception):
+        with pytest.raises(Exception):  # noqa: B017
             await oauth_service.refresh_credentials(mock_credentials)
 
     def test_cancel_flow_existing(self, oauth_service):

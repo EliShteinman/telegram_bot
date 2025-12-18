@@ -5,18 +5,17 @@ Registers Pyrogram handlers for admin-only commands and delegates
 business logic to AdminController.
 """
 
-import asyncio
 import html
 import logging
 from pathlib import Path
 
 from pyrogram import Client, filters
-from pyrogram.errors import FloodWait, RPCError
-from pyrogram.types import Message
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from bot import DOWNLOAD_DIRECTORY, SUDO_USERS
-from bot.core.config import settings
 from bot.controllers.admin_controller import AdminController
+from bot.core.config import settings
+from bot.core.logger import set_logging_level
 
 LOGGER = logging.getLogger(__name__)
 
@@ -29,80 +28,67 @@ _admin_controller = AdminController(
 
 
 @Client.on_message(
-    filters.private & filters.incoming & filters.command(['log']) & filters.user(SUDO_USERS),
+    filters.private & filters.incoming & filters.command(['log', 'logs']) & filters.user(SUDO_USERS),
     group=2,
 )
 async def send_log_handler(client: Client, message: Message) -> None:
-    """Handler for /log command - sends log file to authorized users."""
-    if not _admin_controller.log_file_exists():
-        await _send_log_not_found(message)
+    """Handler for /log command - shows log selection menu."""
+    keyboard = InlineKeyboardMarkup(
+        [
+            [
+                InlineKeyboardButton('📄 App Log', callback_data='log_app'),
+                InlineKeyboardButton('❌ Error Log', callback_data='log_errors'),
+            ]
+        ]
+    )
+
+    await message.reply_text(
+        '**📊 Log File Selection**\n__Choose which log file to download:__',
+        quote=True,
+        reply_markup=keyboard,
+    )
+
+
+# Callback query filter for log selection
+log_callback_filter = filters.create(lambda _, __, query: query.data.startswith('log_'))
+
+
+@Client.on_callback_query(log_callback_filter & filters.user(SUDO_USERS))
+async def handle_log_selection(client: Client, callback_query) -> None:
+    """Handle log file selection callback."""
+    log_type = callback_query.data.split('_')[1]  # 'app' or 'errors'
+    log_file = 'logs/app.log' if log_type == 'app' else 'logs/errors.log'
+
+    # Answer callback to remove loading state
+    await callback_query.answer()
+
+    # Check if log file exists
+    if not Path(log_file).exists():
+        await callback_query.message.edit_text(
+            f'❌ **Log file not found!**\n__Path: {log_file}__'
+        )
         return
 
-    await _send_log_file(client, message)
-
-
-async def _send_log_not_found(message: Message) -> None:
-    """Send error message when log file not found."""
-    log_path = _admin_controller.get_log_file_path()
-    await message.reply_text(
-        f'❌ **קובץ היומן לא נמצא!**\n__נתיב: {log_path}__',
-        quote=True,
-    )
-
-
-async def _send_log_file(client: Client, message: Message) -> None:
-    """Send log file to user."""
     try:
-        status_msg = await message.reply_text('📤 **שולח את קובץ היומן...**', quote=True)
-        await _upload_log_file(client, message)
-        _admin_controller.log_send_success(message.from_user.id)
-        await status_msg.edit('✅ **קובץ היומן נשלח בהצלחה!**')
-    except FloodWait as e:
-        await _handle_flood_wait(message, e)
-    except RPCError as e:
-        await _handle_rpc_error(message, e)
-    except Exception as e:
-        await _handle_unexpected_error(message, e)
-
-
-async def _upload_log_file(client: Client, message: Message) -> None:
-    """Upload log file to Telegram."""
-    log_path = _admin_controller.get_log_file_path()
-    with open(log_path, 'rb') as f:
-        await client.send_document(
-            message.chat.id,
-            document=f,
-            file_name=f.name,
-            reply_to_message_id=message.id,
+        # Send the log file
+        status_msg = await callback_query.message.edit_text('📤 **Sending log file...**')
+        with open(log_file, 'rb') as f:
+            await client.send_document(
+                callback_query.message.chat.id,
+                document=f,
+                file_name=Path(log_file).name,
+                reply_to_message_id=callback_query.message.id,
+            )
+        await status_msg.edit('✅ **Log file sent successfully!**')
+        LOGGER.info(
+            f'Log file sent: {log_type} to user {callback_query.from_user.id}',
+            extra={'log_type': log_type, 'user_id': callback_query.from_user.id},
         )
-
-
-async def _handle_flood_wait(message: Message, error: FloodWait) -> None:
-    """Handle FloodWait error."""
-    _admin_controller.log_flood_wait(error.value)
-    await message.reply_text(
-        f'⚠️ **התגלתה הגבלת קצב. יש לחכות {error.value} שניות**',
-        quote=True,
-    )
-    await asyncio.sleep(error.value)
-
-
-async def _handle_rpc_error(message: Message, error: RPCError) -> None:
-    """Handle RPC error."""
-    LOGGER.error(f'RPC Error: {error}')
-    await message.reply_text(
-        f'❌ **שגיאת API:** `{html.escape(str(error))}`',
-        quote=True,
-    )
-
-
-async def _handle_unexpected_error(message: Message, error: Exception) -> None:
-    """Handle unexpected error."""
-    LOGGER.error(f'Unexpected error: {error}', exc_info=True)
-    await message.reply_text(
-        f'❌ **שגיאה לא צפויה:** `{html.escape(str(error))}`',
-        quote=True,
-    )
+    except Exception as e:
+        LOGGER.error(f'Error sending log file: {e}', exc_info=True)
+        await callback_query.message.edit_text(
+            f'❌ **Error:** `{html.escape(str(e))}`'
+        )
 
 
 @Client.on_message(
@@ -134,3 +120,80 @@ async def _handle_restart_error(status_msg: Message, error: Exception) -> None:
     await status_msg.edit(
         f'❌ **שגיאה בהפעלה מחדש:** `{html.escape(str(error))}`'
     )
+
+
+@Client.on_message(
+    filters.private & filters.incoming & filters.command(['debug']) & filters.user(SUDO_USERS),
+    group=2,
+)
+async def debug_toggle_handler(client: Client, message: Message) -> None:
+    """Handler for /debug command - toggles debug logging."""
+    # Parse command argument (on/off)
+    command_parts = message.text.split()
+
+    if len(command_parts) < 2:
+        await _send_debug_usage(message)
+        return
+
+    mode = command_parts[1].lower()
+
+    if mode == 'on':
+        await _enable_debug_mode(message)
+    elif mode == 'off':
+        await _disable_debug_mode(message)
+    else:
+        await _send_debug_usage(message)
+
+
+async def _send_debug_usage(message: Message) -> None:
+    """Send debug command usage message."""
+    await message.reply_text(
+        '**🐛 Debug Mode**\n'
+        '__Usage:__ `/debug <on|off>`\n\n'
+        '**Examples:**\n'
+        '• `/debug on` - Enable debug logging\n'
+        '• `/debug off` - Disable debug logging',
+        quote=True,
+    )
+
+
+async def _enable_debug_mode(message: Message) -> None:
+    """Enable debug logging."""
+    try:
+        set_logging_level(debug=True)
+        await message.reply_text(
+            '✅ **Debug mode enabled!**\n'
+            '__All DEBUG messages will now be logged.__',
+            quote=True,
+        )
+        LOGGER.info(
+            f'Debug mode enabled by user {message.from_user.id}',
+            extra={'user_id': message.from_user.id},
+        )
+    except Exception as e:
+        LOGGER.error(f'Error enabling debug mode: {e}', exc_info=True)
+        await message.reply_text(
+            f'❌ **Error:** `{html.escape(str(e))}`',
+            quote=True,
+        )
+
+
+async def _disable_debug_mode(message: Message) -> None:
+    """Disable debug logging."""
+    try:
+        set_logging_level(debug=False)
+        await message.reply_text(
+            '✅ **Debug mode disabled!**\n'
+            '__Only INFO and higher messages will be logged.__',
+            quote=True,
+        )
+        LOGGER.info(
+            f'Debug mode disabled by user {message.from_user.id}',
+            extra={'user_id': message.from_user.id},
+        )
+    except Exception as e:
+        LOGGER.error(f'Error disabling debug mode: {e}', exc_info=True)
+        await message.reply_text(
+            f'❌ **Error:** `{html.escape(str(e))}`',
+            quote=True,
+        )

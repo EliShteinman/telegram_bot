@@ -9,7 +9,6 @@ import json
 import logging
 import pickle
 import threading
-from typing import Optional
 
 from google.oauth2.credentials import Credentials
 from sqlalchemy.orm import Session, scoped_session
@@ -67,7 +66,7 @@ class CredentialRepository:
         finally:
             self._close_session()
 
-    def get(self, user_id: int) -> Optional[Credentials]:
+    def get(self, user_id: int) -> Credentials | None:
         """
         Retrieve credentials for a user.
 
@@ -147,7 +146,7 @@ class CredentialRepository:
             self._logger.debug(f'Updating existing entry for user {user_id}')
         return entry
 
-    def _fetch_and_deserialize(self, user_id: int) -> Optional[Credentials]:
+    def _fetch_and_deserialize(self, user_id: int) -> Credentials | None:
         """Fetch and deserialize credentials."""
         with self._lock:
             entry = self._session.query(gDriveCreds).get(user_id)
@@ -155,7 +154,7 @@ class CredentialRepository:
                 return None
             return self._deserialize_credentials(entry.credential_string)
 
-    def _deserialize_credentials(self, data: bytes) -> Optional[Credentials]:
+    def _deserialize_credentials(self, data: bytes) -> Credentials | None:
         """Deserialize credentials from bytes."""
         try:
             creds_dict = json.loads(data.decode('utf-8'))
@@ -163,7 +162,7 @@ class CredentialRepository:
         except (json.JSONDecodeError, UnicodeDecodeError):
             return self._try_pickle_deserialize(data)
 
-    def _try_pickle_deserialize(self, data: bytes) -> Optional[Credentials]:
+    def _try_pickle_deserialize(self, data: bytes) -> Credentials | None:
         """Fallback: try pickle deserialization for legacy data."""
         try:
             self._logger.warning('Attempting pickle deserialization (legacy)')

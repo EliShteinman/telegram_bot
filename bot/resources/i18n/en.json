@@ -1,0 +1,122 @@
+{
+  "general": {
+    "welcome": "Welcome {name}!",
+    "bot_started": "Bot started successfully",
+    "processing": "Processing your request...",
+    "start_msg": "**Hello {}.**\n__I am a bot for uploading files to Google Drive. You can use me to upload any file / video to Google Drive from a direct link or from Telegram files.__\n__You can learn more from /help.__"
+  },
+  "error": {
+    "generic": "An error occurred. Please try again later.",
+    "permission_denied": "You don't have permission to perform this action.",
+    "not_found": "The requested item was not found.",
+    "invalid_input": "Invalid input. Please check and try again.",
+    "went_wrong": "⁉️ **Error: Something went wrong**\n__Please try again later.__",
+    "file_not_found": "❗ **File/Folder not found.**\n__File ID - {} not found. Make sure it exists and is accessible by the connected account.__",
+    "invalid_gdrive_url": "❗ **Invalid Google Drive URL**\nMake sure the Google Drive URL is in a valid format.",
+    "not_folder_link": "❗ **Invalid folder link.**\n__The link you sent does not belong to a folder.__",
+    "insufficient_permissions": "❗ **You don't have sufficient permissions for this file.**\n__File ID - {}__",
+    "provide_gdrive_url": "**❗ Provide a valid Google Drive URL with the command.**\n__Usage - /{} (GDrive link)__",
+    "provide_ytdl_link": "❗**Provide a valid link supported by yt-dlp**",
+    "rate_limit_exceeded": "❗ **You have exceeded the rate limit.**\n__User rate limit exceeded, try again after 24 hours.__"
+  },
+  "admin": {
+    "log_sent": "Log file sent successfully.",
+    "debug_enabled": "Debug mode enabled.",
+    "debug_disabled": "Debug mode disabled.",
+    "unauthorized": "This admin action requires authorization."
+  },
+  "download": {
+    "started": "Download started: {filename}",
+    "completed": "Download completed: {filename}",
+    "failed": "Download failed: {error}",
+    "progress": "Progress: {percent}% - {speed}",
+    "downloading": "📥 **Downloading file...\nLink:** `{}`",
+    "download_tg_file": "📥 **Downloading file...**\n**Filename:** `{}`\n**Size:** `{}`\n**MIME Type:** `{}`",
+    "downloaded_successfully": "📤 **Uploading file...**\n**Filename:** `{}`\n**Size:** `{}`",
+    "download_error": "❗**Downloader failed**\n{}\n__Link - {}__",
+    "no_downloader_support": "❗ **No supporting downloader found for this URL:**\n`{}`",
+    "download_failed_error": "❗ **Download failed:**\n`{}`",
+    "invalid_url": "❗ **Invalid URL:**\n`{}`",
+    "empty_destination": "❗ **Destination path cannot be empty**"
+  },
+  "upload": {
+    "started": "Starting upload to Google Drive...",
+    "completed": "File uploaded successfully!",
+    "failed": "Upload failed: {error}",
+    "uploaded_successfully": "✅ **Uploaded successfully.**\n[{}]({}) __({})__",
+    "upload_success": "✅ **Uploaded successfully to Google Drive!**\n\n**Name:** `{}`\n**ID:** `{}`{}\n**Link:** {}",
+    "upload_error": "❌ **Upload error:** `{}`",
+    "upload_progress": "⬆️ **Uploading to Google Drive...**\n**File:** `{}`\n**Size:** `{}` / `{}`\n**Speed:** `{}/s`\n**Time remaining:** `{}`\n**Progress:** `{}%`\n`[{}]`",
+    "upload_size_info": "\n**Size:** `{}`",
+    "file_not_found": "❗ **File not found:**\n`{}`",
+    "not_a_file": "❗ **Path is not a file:**\n`{}`",
+    "empty_display_name": "❗ **Display name cannot be empty**",
+    "permission_denied": "⛔ **Access denied. Check folder permissions and API quota.**",
+    "folder_not_found": "❗ **Destination folder not found. Please check the folder ID.**",
+    "rate_limit": "⏳ **Rate limit exceeded. Please try again later.**",
+    "server_error": "❗ **Google Drive server error. Please try again later.**",
+    "service_unavailable": "❗ **Google Drive service is unavailable. Please try again later.**",
+    "http_error": "❗ **Upload failed: HTTP `{}`**",
+    "no_file_id": "❗ **Upload completed but no file ID received**"
+  },
+  "auth": {
+    "required": "Google Drive authentication required. Use /auth to start.",
+    "success": "Authentication successful! Your account is connected.",
+    "failed": "Authentication failed. Please try again.",
+    "not_auth": "🔑 **You haven't authorized me to upload to any account.**\n__Send /{} to authorize.__",
+    "already_auth": "🔒 **Already authorized to your Google Drive account.**\n__Use /revoke to revoke the current account.__\n__Send me a direct link or file to upload to Google Drive__",
+    "auth_successfully": "🔐 **Authorized successfully to Google Drive account.**",
+    "invalid_auth_code": "❗ **Invalid code**\n__The code you sent is invalid or has already been used. Generate a new code via the authorization address__",
+    "flow_is_none": "❗ **Invalid code**\n__First run {}.__",
+    "auth_text": "⛓️ **To authorize your Google Drive account:**\n1. Visit [URL]({})\n2. Authorize the application.\n3. You will be redirected to an empty page.\n4. **Copy the full address bar** (starting with `http://localhost/...`) and send it here.\n\n__Example: http://localhost/?code=...&state=...__",
+    "revoked": "🔓 **Authorization revoked successfully for the current account.**\n__Use /{} to authorize again and use this bot.__",
+    "oauth_flow_missing": "🔑 **No active authentication process found for user {}.**\n__Please restart the authentication process.__",
+    "oauth_refresh_token_missing": "🔑 **Cannot refresh credentials: no refresh token available.**\n__User must log in again.__"
+  },
+  "language": {
+    "changed": "Language changed to {language}.",
+    "current": "Your current language is: {language}",
+    "select": "Select language:",
+    "selection": "**🌐 Language Selection**\n__Your current language is: {}__\n\nSelect a language from the list below:",
+    "language_changed": "✅ **Language changed successfully!**\n__All messages will now be sent in the new language.__"
+  },
+  "help": {
+    "intro": "**Google Drive Upload Bot**\n__I can upload files from direct links or Telegram files to your Google Drive account. All I need is authorization to your Google Drive account and sending a direct download link or Telegram file.__\n\nI have more features...! Want to know about them? Just go through this guide and read the messages carefully.",
+    "auth_section": "**Google Drive Authorization**\n__Send the command /{} and you will receive a URL, visit the address and follow the steps and send the received code here. Use /{} to revoke your current Google Drive account permissions.__\n\n**Note: I will not respond to any command or message (except for the /{} command) until you authorize me.\nTherefore, authorization is mandatory!**",
+    "direct_links_section": "**Direct Links**\n__Send me a direct download link of a file and I will download it to my server and upload it to your Google Drive account. You can change file names before uploading to Google Drive. Just send me the URL and the new file name separated by ' | '.__\n\n**__Examples:__**\n```https://example.com/AFileWithDirectDownloadLink.mkv | new file name.mkv```\n\n**Telegram Files**\n__To upload Telegram files to your Google Drive account just send me the file and I will download and upload it to your Google Drive account. Note: Downloading Telegram files is slow. It may take a long time for large files.__\n\n**YouTube-DL Support**\n__Download files using youtube-dl.\nUse /{} (YouTube link / YouTube-DL supported site link)__",
+    "custom_folder_section": "**Custom Upload Folder**\n__Want to upload in a custom folder or in__ **TeamDrive** __?\nUse /{} (folder URL) to set a custom upload folder.\nAll files are uploaded to the custom folder you provide.__",
+    "delete_clone_section": "**Delete Google Drive Files**\n__Delete Google Drive files. Use /{} (file/folder URL) to delete a file or reply /{} to the bot message.\nYou can also empty the trash files using /{}\nNote: Files are deleted permanently. This process cannot be undone.\n\n**Copy Google Drive Files**\n__Yes, you can clone or copy Google Drive files.\n__Use /{} (file ID / folder ID or URL) to copy Google Drive files to your Google Drive account.__",
+    "rules_section": "**Rules and Precautions**\n__1. Do not copy large Google Drive files/folders. This may freeze the bot and your files may get corrupted.\n2. Send one request at a time otherwise the bot will stop all processes.\n3. Do not send slow links, use @transload first.\n4. Do not abuse, overload or misuse this free service.__",
+    "credits": "**Developed by @viperadnan**"
+  },
+  "folder": {
+    "parent_set_success": "🆔✅ **Custom folder link set successfully.**\n__Your custom folder ID - {}\nUse__ ```/{} clear``` __to clear it.__",
+    "parent_clear_success": "🆔🚮 **Custom folder ID cleared successfully.**\n__Use__ ```/{} (folder link)``` __to set it again__.",
+    "current_parent": "🆔 **Your current custom folder ID - {}**\n__Use__ ```/{} (folder link)``` __to change it.__"
+  },
+  "clone": {
+    "cloning": "🗂️ **Cloning to Google Drive...**\n__G-Drive link - {}__",
+    "copied_successfully": "✅ **Copied successfully.**\n[{}]({}) __({})__",
+    "clone_success": "✅ **Cloned successfully!**\n\n📄 **Name:** {}\n🆔 **ID:** {}",
+    "clone_error": "❌ **Clone error:** `{}`"
+  },
+  "delete": {
+    "deleted_successfully": "🗑️✅ **File deleted successfully.**\n__File deleted permanently!\nFile ID - {}__",
+    "empty_trash": "🗑️🚮**Trash emptied successfully!**",
+    "insufficient_permissions": "⛔ **Insufficient permissions to delete the file:**\n`{}`"
+  },
+  "commands": {
+    "start_desc": "Start using the bot",
+    "help_desc": "Information and help",
+    "download_desc": "Download files from direct links",
+    "ytdl_desc": "Download videos from YouTube",
+    "auth_desc": "Authenticate to Google Drive account",
+    "revoke_desc": "Revoke Google Drive account authorization",
+    "setfolder_desc": "Set custom folder",
+    "delete_desc": "Delete files in Google Drive",
+    "emptytrash_desc": "Empty Google Drive trash",
+    "copy_desc": "Copy files in Google Drive",
+    "log_desc": "Get log file",
+    "restart_desc": "Restart the bot"
+  }
+}

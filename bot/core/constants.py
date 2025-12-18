@@ -17,3 +17,4 @@ class BotCommands:
     Delete = ['delete', 'del']
     EmptyTrash = ['emptytrash']
     YtDl = ['ytdl']
+    Language = ['lang', 'language']

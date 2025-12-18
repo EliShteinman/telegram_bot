@@ -141,17 +141,17 @@ class UploadService:
         file_path = Path(local_path)
 
         if not file_path.exists():
-            error_msg = Messages.UPLOAD_FILE_NOT_FOUND.format(local_path)
+            error_msg = Messages.upload_file_not_found(local_path)
             LOGGER.warning(error_msg, extra={'local_path': local_path})
             return UploadResult(success=False, error_message=error_msg)
 
         if not file_path.is_file():
-            error_msg = Messages.UPLOAD_NOT_A_FILE.format(local_path)
+            error_msg = Messages.upload_not_a_file(local_path)
             LOGGER.warning(error_msg, extra={'local_path': local_path})
             return UploadResult(success=False, error_message=error_msg)
 
         if not display_name:
-            error_msg = Messages.UPLOAD_EMPTY_DISPLAY_NAME
+            error_msg = Messages.upload_empty_display_name()
             LOGGER.warning(error_msg)
             return UploadResult(success=False, error_message=error_msg)
 
@@ -381,7 +381,7 @@ class UploadService:
         """Extract file ID from response dictionary."""
         file_id = response.get('id')
         if not file_id:
-            raise DriveUploadError(Messages.UPLOAD_NO_FILE_ID)
+            raise DriveUploadError(Messages.upload_no_file_id())
         return str(file_id)
 
     def _build_upload_result(self, file_id: str, file_name: str) -> UploadResult:
@@ -401,17 +401,17 @@ class UploadService:
         status_code = error.resp.status
 
         if status_code == 403:
-            return Messages.UPLOAD_PERMISSION_DENIED
+            return Messages.upload_permission_denied()
         elif status_code == 404:
-            return Messages.UPLOAD_FOLDER_NOT_FOUND
+            return Messages.upload_folder_not_found()
         elif status_code == 429:
-            return Messages.UPLOAD_RATE_LIMIT
+            return Messages.upload_rate_limit()
         elif status_code == 500:
-            return Messages.UPLOAD_SERVER_ERROR
+            return Messages.upload_server_error()
         elif status_code == 503:
-            return Messages.UPLOAD_SERVICE_UNAVAILABLE
+            return Messages.upload_service_unavailable()
         else:
-            return Messages.UPLOAD_HTTP_ERROR.format(status_code)
+            return Messages.upload_http_error(str(status_code))
 
     @classmethod
     async def create_for_user(

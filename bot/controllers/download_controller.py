@@ -51,7 +51,7 @@ class DownloadController:
     async def handle_clone(self, user_id: int, link: str) -> str:
         """Handle Google Drive file/folder cloning."""
         if not self._validate_gdrive_link(link):
-            return Messages.INVALID_GDRIVE_URL
+            return Messages.invalid_gdrive_url()
 
         return await self._execute_clone(user_id, link)
 
@@ -64,7 +64,7 @@ class DownloadController:
         try:
             clone_service = await self._create_clone_service(user_id)
             if not clone_service:
-                return Messages.WENT_WRONG
+                return Messages.went_wrong()
 
             return await self._clone_and_format_result(clone_service, user_id, link)
         except Exception as e:
@@ -90,12 +90,12 @@ class DownloadController:
 
     def _format_clone_success(self, name: str, file_id: str) -> str:
         """Format clone success message."""
-        return Messages.CLONE_SUCCESS.format(name, file_id)
+        return Messages.clone_success(name, file_id)
 
     def _handle_clone_error(self, error: Exception) -> str:
         """Handle clone operation errors."""
         self._logger.error(f'Clone error: {error}', exc_info=True)
-        return Messages.CLONE_ERROR.format(str(error))
+        return Messages.clone_error(str(error))
 
     # ========== UPLOAD OPERATIONS ==========
 
@@ -111,7 +111,7 @@ class DownloadController:
         try:
             upload_service = await self._create_upload_service(user_id)
             if not upload_service:
-                return Messages.WENT_WRONG
+                return Messages.went_wrong()
 
             return await self._execute_upload(
                 upload_service, file_path, display_name, mime_type, message, user_id
@@ -181,7 +181,7 @@ class DownloadController:
         file_id = result.file_id or 'Unknown'
         web_link = self._get_web_link(result)
         size_info = self._get_size_info(result)
-        return Messages.UPLOAD_SUCCESS.format(file_name, file_id, size_info, web_link)
+        return Messages.upload_success(file_name, file_id, size_info, web_link)
 
     def _get_web_link(self, result: UploadResult) -> str:
         """Get web link for uploaded file."""
@@ -193,18 +193,18 @@ class DownloadController:
     def _get_size_info(self, result: UploadResult) -> str:
         """Get size information string."""
         if result.uploaded_size:
-            return Messages.UPLOAD_SIZE_INFO.format(humanbytes(result.uploaded_size))
+            return Messages.upload_size_info(humanbytes(result.uploaded_size))
         return ''
 
     def _format_upload_failure(self, result: UploadResult) -> str:
         """Format upload failure message."""
         error_msg = result.error_message or 'Unknown error'
-        return Messages.UPLOAD_ERROR.format(error_msg)
+        return Messages.upload_error(error_msg)
 
     def _handle_upload_error(self, error: Exception) -> str:
         """Handle upload operation errors."""
         self._logger.error(f'Upload error: {error}', exc_info=True)
-        return Messages.UPLOAD_ERROR.format(str(error))
+        return Messages.upload_error(str(error))
 
 
 class ProgressTracker:
@@ -264,13 +264,13 @@ class ProgressTracker:
         percentage = int(current * 100 / total)
         progress_bar = self._create_progress_bar(percentage)
         speed, eta = self._calculate_speed_and_eta(current, total)
-        return Messages.UPLOAD_PROGRESS.format(
+        return Messages.upload_progress(
             self._display_name,
             humanbytes(current),
             humanbytes(total),
             humanbytes(speed),
             time_formatter(int(eta)),
-            int(percentage),
+            str(int(percentage)),
             progress_bar,
         )
 

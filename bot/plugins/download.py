@@ -14,6 +14,7 @@ from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMa
 from bot import DOWNLOAD_DIRECTORY
 from bot.controllers.download_controller import DownloadController
 from bot.core.constants import BotCommands
+from bot.core.context import get_user_lang
 from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
 from bot.core.validators import safe_filename
@@ -42,11 +43,13 @@ def _get_controller() -> DownloadController:
 async def _download(client, message):
     """טיפול בהורדת קבצים מקישורים ישירים"""
     user_id = message.from_user.id
+    lang = get_user_lang(user_id)
+
     if not message.media:
         sent_message = await message.reply_text('🕵️**בודק קישור...**', quote=True)
         link = message.command[1] if message.command else message.text
         if 'drive.google.com' in link:
-            await sent_message.edit(Messages.CLONING.format(link))
+            await sent_message.edit(Messages.cloning(link, lang=lang))
             LOGGER.info(f'Copy:{user_id}: {link}')
             controller = _get_controller()
             msg = await controller.handle_clone(user_id, link)
@@ -70,7 +73,7 @@ async def _download(client, message):
                     dl_path = DOWNLOAD_DIRECTORY
 
                 LOGGER.info(f'Download:{user_id}: {link}')
-                await sent_message.edit(Messages.DOWNLOADING.format(link))
+                await sent_message.edit(Messages.downloading(link, lang=lang))
 
                 # Create download manager with available downloaders
                 download_manager = DownloadManager(
@@ -87,7 +90,7 @@ async def _download(client, message):
                     display_name = download_result.display_name or os.path.basename(file_path)
                     file_size = os.path.getsize(file_path)
                     await sent_message.edit(
-                        Messages.DOWNLOADED_SUCCESSFULLY.format(display_name, humanbytes(file_size))
+                        Messages.downloaded_successfully(display_name, humanbytes(file_size), lang=lang)
                     )
 
                     # זיהוי סוג הקובץ על פי הסיומת
@@ -118,7 +121,7 @@ async def _download(client, message):
                     os.remove(file_path)
                 else:
                     error_msg = download_result.error_message or 'Unknown error'
-                    await sent_message.edit(Messages.DOWNLOAD_ERROR.format(error_msg, link))
+                    await sent_message.edit(Messages.download_error(error_msg, link, lang=lang))
             except FloodWait as e:
                 await sent_message.edit(f'**⚠️ הגבלת קצב: המתן {e.x} שניות**')
                 await asyncio.sleep(e.x)
@@ -141,6 +144,8 @@ async def _telegram_file(client: Client, message) -> None:
     תוך שמירת שם התצוגה המקורי ל-Google Drive
     """
     user_id: int = message.from_user.id
+    lang = get_user_lang(user_id)
+
     LOGGER.debug(f'_telegram_file called: user_id={user_id}, message_id={message.id}')
     sent_message = await message.reply_text('🕵️**בודק קובץ...**', quote=True)
 
@@ -189,10 +194,11 @@ async def _telegram_file(client: Client, message) -> None:
         # Display temporary name in UI (will be replaced with final name later)
         display_temp_name = original_filename if original_filename else f'{media_type}-{user_id}'
         await sent_message.edit(
-            Messages.DOWNLOAD_TG_FILE.format(
+            Messages.download_tg_file(
                 display_temp_name,
                 humanbytes(file_size),
                 getattr(file, 'mime_type', 'unknown/type'),
+                lang=lang,
             )
         )
         LOGGER.info(f'Download:{user_id}: {file.file_id}')
@@ -293,8 +299,8 @@ async def _telegram_file(client: Client, message) -> None:
         LOGGER.info(f'Download completed: {file_path}')
 
         await sent_message.edit(
-            Messages.DOWNLOADED_SUCCESSFULLY.format(
-                original_filename, humanbytes(os.path.getsize(file_path))
+            Messages.downloaded_successfully(
+                original_filename, humanbytes(os.path.getsize(file_path)), lang=lang
             )
         )
 
@@ -329,7 +335,7 @@ async def _telegram_file(client: Client, message) -> None:
             exc_info=True,
             extra={'user_id': user_id, 'error_type': type(e).__name__},
         )
-        await sent_message.edit(Messages.WENT_WRONG)
+        await sent_message.edit(Messages.went_wrong(lang=lang))
     except Exception as e:
         LOGGER.error(
             f'Unexpected error in _telegram_file for user {user_id}: {e}',
@@ -351,6 +357,8 @@ async def _telegram_file(client: Client, message) -> None:
 async def _ytdl(client, message):
     """הורדת סרטונים מיוטיוב ומקורות דומים"""
     user_id = message.from_user.id
+    lang = get_user_lang(user_id)
+
     if len(message.command) > 1 or ('youtu' in message.text):
         # קבל את הקישור מהפקודה או מהטקסט עצמו
         if len(message.command) > 1:
@@ -363,7 +371,7 @@ async def _ytdl(client, message):
                     link = word
                     break
             else:
-                await message.reply_text(Messages.PROVIDE_YTDL_LINK, quote=True)
+                await message.reply_text(Messages.provide_ytdl_link(lang=lang), quote=True)
                 return
 
         sent_message = await message.reply_text('🕵️**בודק קישור...**', quote=True)
@@ -482,7 +490,7 @@ async def _ytdl(client, message):
             LOGGER.error(f'Error fetching YouTube video info: {e}')
             await sent_message.edit(f'**❌ שגיאה:** `{str(e)}`')
     else:
-        await message.reply_text(Messages.PROVIDE_YTDL_LINK, quote=True)
+        await message.reply_text(Messages.provide_ytdl_link(lang=lang), quote=True)
 
 
 # טיפול בלחיצות על כפתורים

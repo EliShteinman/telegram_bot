@@ -142,7 +142,7 @@ class DeleteService:
                     f'Permission denied when deleting file {file_id}',
                     extra={'file_id': file_id, 'error_code': 403},
                 )
-                error_msg = Messages.DELETE_INSUFFICIENT_PERMISSIONS.format(file_id)
+                error_msg = Messages.delete_insufficient_permissions(file_id)
                 raise DrivePermissionError(error_msg) from e
             else:
                 LOGGER.error(

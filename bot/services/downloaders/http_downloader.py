@@ -94,9 +94,9 @@ class HttpDownloader:
     def _validate_inputs(self, url: str, destination: str) -> None:
         """Validate download inputs."""
         if not self._is_valid_url(url):
-            raise InvalidURLError(Messages.DOWNLOAD_INVALID_URL.format(url))
+            raise InvalidURLError(Messages.download_invalid_url(url))
         if not destination:
-            raise ValidationError(Messages.DOWNLOAD_EMPTY_DESTINATION)
+            raise ValidationError(Messages.download_empty_destination())
 
     def _is_valid_url(self, url: str) -> bool:
         """Check if URL is valid."""
@@ -235,10 +235,10 @@ class HttpDownloader:
             await self._rename_file(downloaded_path, file_path)
             return self._create_success_result(file_path, display_name, url)
         except HTTPError as e:
-            error_msg = Messages.DOWNLOAD_FAILED_ERROR.format(f'HTTP error: {e}')
+            error_msg = Messages.download_failed_error(f'HTTP error: {e}')
             return self._create_error_result(error_msg)
         except Exception as e:
-            error_msg = Messages.DOWNLOAD_FAILED_ERROR.format(str(e))
+            error_msg = Messages.download_failed_error(str(e))
             return self._create_error_result(error_msg)
 
     async def _rename_file(self, source: str, destination: str) -> None:
