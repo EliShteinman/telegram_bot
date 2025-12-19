@@ -176,7 +176,7 @@ async def _telegram_file(client: Client, message) -> None:
             await sent_message.edit('**❌ סוג קובץ לא נתמך**')
             return
 
-        # DEBUG: Log raw file attributes from Telegram API (ENHANCED)
+        # DEBUG: Log raw file attributes from Telegram API
         raw_filename = getattr(file, 'file_name', None)
         raw_mime = getattr(file, 'mime_type', None)
         raw_size = getattr(file, 'file_size', 0)
