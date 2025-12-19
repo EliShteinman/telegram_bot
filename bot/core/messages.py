@@ -504,3 +504,90 @@ class Messages:
     def format_type_video(lang: str = 'he') -> str:
         """Get video format type string."""
         return translator.get('download.format_type_video', lang=lang)
+
+    # ========== ADMIN MESSAGES ==========
+
+    @staticmethod
+    def debug_status_active(lang: str = 'he') -> str:
+        """Get debug status active message."""
+        return translator.get('admin.debug_status_active', lang=lang)
+
+    @staticmethod
+    def debug_status_inactive(lang: str = 'he') -> str:
+        """Get debug status inactive message."""
+        return translator.get('admin.debug_status_inactive', lang=lang)
+
+    @staticmethod
+    def debug_toggle_enable(lang: str = 'he') -> str:
+        """Get debug toggle enable button text."""
+        return translator.get('admin.debug_toggle_enable', lang=lang)
+
+    @staticmethod
+    def debug_toggle_disable(lang: str = 'he') -> str:
+        """Get debug toggle disable button text."""
+        return translator.get('admin.debug_toggle_disable', lang=lang)
+
+    @staticmethod
+    def debug_toggled_on(lang: str = 'he') -> str:
+        """Get debug toggled on message."""
+        return translator.get('admin.debug_toggled_on', lang=lang)
+
+    @staticmethod
+    def debug_toggled_off(lang: str = 'he') -> str:
+        """Get debug toggled off message."""
+        return translator.get('admin.debug_toggled_off', lang=lang)
+
+    @staticmethod
+    def log_selection(lang: str = 'he') -> str:
+        """Get log file selection message."""
+        return translator.get('admin.log_selection', lang=lang)
+
+    @staticmethod
+    def log_app_button(lang: str = 'he') -> str:
+        """Get app log button text."""
+        return translator.get('admin.log_app_button', lang=lang)
+
+    @staticmethod
+    def log_error_button(lang: str = 'he') -> str:
+        """Get error log button text."""
+        return translator.get('admin.log_error_button', lang=lang)
+
+    @staticmethod
+    def log_not_found(log_file: str, lang: str = 'he') -> str:
+        """Get log not found message."""
+        return translator.get('admin.log_not_found', lang=lang, log_file=log_file)
+
+    @staticmethod
+    def log_sending(lang: str = 'he') -> str:
+        """Get log sending message."""
+        return translator.get('admin.log_sending', lang=lang)
+
+    @staticmethod
+    def log_sent_success(lang: str = 'he') -> str:
+        """Get log sent success message."""
+        return translator.get('admin.log_sent_success', lang=lang)
+
+    @staticmethod
+    def log_error(error: str, lang: str = 'he') -> str:
+        """Get log error message."""
+        return translator.get('admin.log_error', lang=lang, error=error)
+
+    @staticmethod
+    def restart_in_progress(lang: str = 'he') -> str:
+        """Get restart in progress message."""
+        return translator.get('admin.restart_in_progress', lang=lang)
+
+    @staticmethod
+    def restart_success(lang: str = 'he') -> str:
+        """Get restart success message."""
+        return translator.get('admin.restart_success', lang=lang)
+
+    @staticmethod
+    def restart_error(error: str, lang: str = 'he') -> str:
+        """Get restart error message."""
+        return translator.get('admin.restart_error', lang=lang, error=error)
+
+    @staticmethod
+    def debug_error(error: str, lang: str = 'he') -> str:
+        """Get debug error message."""
+        return translator.get('admin.debug_error', lang=lang, error=error)
