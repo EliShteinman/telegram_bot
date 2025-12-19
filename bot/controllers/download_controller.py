@@ -260,11 +260,7 @@ class ProgressTracker:
             return
 
         percentage = calculate_percentage(current, total)
-        is_throttled = (time() - self._last_update_time) < 3
-        self._logger.debug(
-            f'UI Update Triggered: {percentage}% - Throttled: {is_throttled} '
-            f'(current={current}, total={total})'
-        )
+        self._logger.debug(f'UI Update Triggered: {percentage}% (current={current}, total={total})')
 
         message_text = self._build_progress_message(current, total)
         await self._try_edit_message(message_text)
