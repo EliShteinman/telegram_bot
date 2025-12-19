@@ -184,10 +184,12 @@ class TestYoutubeProgressTracker:
             'total_bytes': 5000,
         }
 
-        # Call the hook (synchronous)
+        # Call the hook (synchronous) - this schedules the async callback
         hook(progress_dict)
 
-        # Wait a moment for run_coroutine_threadsafe to complete
+        # Brief wait for run_coroutine_threadsafe to schedule and execute
+        # Note: This is necessary because run_coroutine_threadsafe schedules
+        # the coroutine on the event loop but doesn't block
         await asyncio.sleep(0.1)
 
         assert len(calls) == 1

@@ -64,11 +64,16 @@ class YoutubeDownloader:
         self._logger = logger
 
         # Get the current event loop for thread-safe async operations in yt-dlp
+        # This will be used by progress_tracker to bridge thread→loop boundary
         try:
             event_loop = asyncio.get_running_loop()
         except RuntimeError:
-            # If no running loop, get the event loop (will be used later)
-            event_loop = asyncio.get_event_loop()
+            # No running loop - progress callbacks will be skipped
+            # Note: get_event_loop() is deprecated but needed for backward compat
+            try:
+                event_loop = asyncio.get_event_loop()
+            except RuntimeError:
+                event_loop = None
 
         self._options_builder = YoutubeOptionsBuilder(download_dir, self._retries)
         self._progress_tracker = YoutubeProgressTracker(logger, event_loop=event_loop)
