@@ -5,6 +5,8 @@ This class handles progress hook creation, progress updates,
 and safe callback invocation for yt-dlp downloads.
 """
 
+import asyncio
+import inspect
 import logging
 import threading
 import time
@@ -56,9 +58,6 @@ class YoutubeProgressTracker:
         Note: The hook must be synchronous as required by yt-dlp.
         If the callback is async, it will be scheduled as a task without blocking.
         """
-        import asyncio
-        import inspect
-
         def hook(progress_dict: dict) -> None:
             if progress_dict['status'] == 'downloading':
                 current, total = self._extract_progress_values(progress_dict)
