@@ -91,7 +91,9 @@ async def _download(client, message):
                     display_name = download_result.display_name or os.path.basename(file_path)
                     file_size = os.path.getsize(file_path)
                     await sent_message.edit(
-                        Messages.downloaded_successfully(display_name, humanbytes(file_size), lang=lang)
+                        Messages.downloaded_successfully(
+                            display_name, humanbytes(file_size), lang=lang
+                        )
                     )
 
                     # זיהוי סוג הקובץ על פי הסיומת
@@ -174,13 +176,17 @@ async def _telegram_file(client: Client, message) -> None:
             await sent_message.edit('**❌ סוג קובץ לא נתמך**')
             return
 
-        # DEBUG: Log raw file attributes from Telegram API
+        # DEBUG: Log raw file attributes from Telegram API (ENHANCED)
         raw_filename = getattr(file, 'file_name', None)
         raw_mime = getattr(file, 'mime_type', None)
+        raw_size = getattr(file, 'file_size', 0)
         LOGGER.debug(
-            f'Incoming {media_type} file attributes: '
-            f'file_name={repr(raw_filename)}, mime_type={repr(raw_mime)}, '
-            f'file_id={file.file_id}, file_size={getattr(file, "file_size", 0)}'
+            f'Incoming Telegram File:\n'
+            f'Name: {raw_filename}\n'
+            f'Size: {humanbytes(raw_size) if raw_size > 0 else "N/A"} ({raw_size} bytes)\n'
+            f'ID: {file.file_id}\n'
+            f'Mime: {raw_mime if raw_mime else "N/A"}\n'
+            f'Type: {media_type}'
         )
 
         # עדכון לגבי הקובץ שמתקבל
@@ -271,6 +277,13 @@ async def _telegram_file(client: Client, message) -> None:
                 progress_bar = create_progress_bar(percentage)
                 speed, eta = calculate_speed_and_eta(current, total, start_time, now)
 
+                # DEBUG: Log progress attempt
+                LOGGER.debug(
+                    f'Telegram download progress: {percentage}% '
+                    f'({humanbytes(current)}/{humanbytes(total)}) '
+                    f'Speed: {humanbytes(speed)}/s, ETA: {time_formatter(int(eta))}'
+                )
+
                 try:
                     await sent_message.edit(
                         Messages.download_progress_telegram(
@@ -284,8 +297,9 @@ async def _telegram_file(client: Client, message) -> None:
                             lang=lang,
                         )
                     )
+                    LOGGER.debug('Telegram download UI update successful')
                 except Exception as e:
-                    LOGGER.warning(f'Error updating Telegram download progress: {e}')
+                    LOGGER.error(f'Error updating Telegram download progress: {e}', exc_info=True)
 
         # הורדת הקובץ מטלגרם עם שם מקומי ייחודי
         LOGGER.info(
@@ -573,7 +587,11 @@ async def youtube_callback(client, callback_query: CallbackQuery):
                 progress_bar = create_progress_bar(percentage)
                 speed, eta = calculate_speed_and_eta(current, total, start_time, now)
 
-                format_type = Messages.format_type_audio(lang=lang) if audio_only else Messages.format_type_video(lang=lang)
+                format_type = (
+                    Messages.format_type_audio(lang=lang)
+                    if audio_only
+                    else Messages.format_type_video(lang=lang)
+                )
 
                 try:
                     await callback_query.message.edit(

@@ -125,9 +125,7 @@ class DownloadController:
         """Create UploadService for user."""
         credential_store = create_credential_store()
         parent_folder_id = self._get_parent_folder(user_id)
-        return await UploadService.create_for_user(
-            user_id, credential_store, parent_folder_id
-        )
+        return await UploadService.create_for_user(user_id, credential_store, parent_folder_id)
 
     async def _execute_upload(
         self,
@@ -139,7 +137,9 @@ class DownloadController:
         user_id: int,
     ) -> str:
         """Execute upload and format result."""
-        progress_callback = self._create_progress_callback(message, display_name, file_path, user_id)
+        progress_callback = self._create_progress_callback(
+            message, display_name, file_path, user_id
+        )
         result = await self._upload_file_with_callback(
             upload_service, file_path, display_name, mime_type, user_id, progress_callback
         )
@@ -259,6 +259,13 @@ class ProgressTracker:
         if total <= 0:
             return
 
+        percentage = calculate_percentage(current, total)
+        is_throttled = (time() - self._last_update_time) < 3
+        self._logger.debug(
+            f'UI Update Triggered: {percentage}% - Throttled: {is_throttled} '
+            f'(current={current}, total={total})'
+        )
+
         message_text = self._build_progress_message(current, total)
         await self._try_edit_message(message_text)
 
@@ -283,5 +290,6 @@ class ProgressTracker:
         """Try to edit message, log on failure."""
         try:
             await self._message.edit(message_text)
+            self._logger.debug('UI message edit successful')
         except Exception as e:
-            self._logger.warning(f'Error updating progress message: {e}')
+            self._logger.error(f'Error updating progress message: {e}', exc_info=True)
