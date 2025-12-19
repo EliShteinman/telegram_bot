@@ -17,6 +17,7 @@ from bot.core.constants import BotCommands
 from bot.core.context import get_user_lang
 from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
+from bot.core.progress import calculate_percentage, calculate_speed_and_eta, create_progress_bar
 from bot.core.validators import safe_filename
 from bot.helpers.sql_helper import SESSION
 from bot.plugins.filters import CustomFilters
@@ -256,12 +257,6 @@ async def _telegram_file(client: Client, message) -> None:
 
         # הוספת מידע על התקדמות הורדה מטלגרם
         async def progress_callback(current, total):
-            from bot.core.progress import (
-                calculate_percentage,
-                calculate_speed_and_eta,
-                create_progress_bar,
-            )
-            
             nonlocal last_update_time  # שימוש במשתנה החיצוני
 
             now = time()
@@ -561,31 +556,25 @@ async def youtube_callback(client, callback_query: CallbackQuery):
         start_time = time()
         last_update_time = time()
         lang = get_user_lang(user_id)
-        
+
         # פונקציית callback לעדכוני התקדמות
         async def youtube_progress_callback(current, total):
-            from bot.core.progress import (
-                calculate_percentage,
-                calculate_speed_and_eta,
-                create_progress_bar,
-            )
-            
             nonlocal last_update_time
-            
+
             now = time()
             # עדכון לא יותר מפעם ב-5 שניות
             if now - last_update_time < 5:
                 return
-            
+
             last_update_time = now
-            
+
             if total > 0:
                 percentage = calculate_percentage(current, total)
                 progress_bar = create_progress_bar(percentage)
                 speed, eta = calculate_speed_and_eta(current, total, start_time, now)
-                
+
                 format_type = Messages.format_type_audio(lang=lang) if audio_only else Messages.format_type_video(lang=lang)
-                
+
                 try:
                     await callback_query.message.edit(
                         Messages.download_progress_youtube(

@@ -15,8 +15,10 @@ from collections.abc import Callable
 from time import time
 from typing import Any
 
+from bot.core.context import get_user_lang
 from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
+from bot.core.progress import calculate_percentage, calculate_speed_and_eta, create_progress_bar
 from bot.core.validators import extract_id_from_gdrive_url, is_gdrive_link
 from bot.domain.models import UploadResult
 from bot.repositories.parent_folder_repository import ParentFolderRepository
@@ -262,13 +264,6 @@ class ProgressTracker:
 
     def _build_progress_message(self, current: int, total: int) -> str:
         """Build progress message text."""
-        from bot.core.context import get_user_lang
-        from bot.core.progress import (
-            calculate_percentage,
-            calculate_speed_and_eta,
-            create_progress_bar,
-        )
-        
         percentage = calculate_percentage(current, total)
         progress_bar = create_progress_bar(percentage)
         speed, eta = calculate_speed_and_eta(current, total, self._start_time, time())
