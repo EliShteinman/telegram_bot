@@ -183,7 +183,7 @@ async def _telegram_file(client: Client, message) -> None:
         LOGGER.debug(
             f'Incoming Telegram File:\n'
             f'Name: {raw_filename}\n'
-            f'Size: {humanbytes(raw_size) if raw_size > 0 else "N/A"} ({raw_size} bytes)\n'
+            f'Size: {humanbytes(raw_size)} ({raw_size} bytes)\n'
             f'ID: {file.file_id}\n'
             f'Mime: {raw_mime if raw_mime else "N/A"}\n'
             f'Type: {media_type}'
