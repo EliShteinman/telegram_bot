@@ -117,6 +117,7 @@
     "emptytrash_desc": "Empty Google Drive trash",
     "copy_desc": "Copy files in Google Drive",
     "log_desc": "Get log file",
-    "restart_desc": "Restart the bot"
+    "restart_desc": "Restart the bot",
+    "debug_desc": "Toggle debug mode"
   }
 }

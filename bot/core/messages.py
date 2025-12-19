@@ -441,3 +441,8 @@ class Messages:
     def command_restart_desc(lang: str = 'he') -> str:
         """Get restart command description."""
         return translator.get('commands.restart_desc', lang=lang)
+
+    @staticmethod
+    def command_debug_desc(lang: str = 'he') -> str:
+        """Get debug command description."""
+        return translator.get('commands.debug_desc', lang=lang)

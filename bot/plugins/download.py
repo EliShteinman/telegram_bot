@@ -278,7 +278,7 @@ async def _telegram_file(client: Client, message) -> None:
                     try:
                         await sent_message.edit(
                             f'**⬇️ מוריד מטלגרם...**\n'
-                            f'**קובץ:** `{getattr(file, "file_name", "Unknown")}`\n'
+                            f'**קובץ:** `{original_filename}`\n'
                             f'**גודל:** `{humanbytes(current)}` / `{humanbytes(total)}`\n'
                             f'**מהירות:** `{humanbytes(speed)}/s`\n'
                             f'**זמן נותר:** `{time_formatter(int(eta))}`\n'
