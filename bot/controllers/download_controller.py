@@ -137,7 +137,7 @@ class DownloadController:
         user_id: int,
     ) -> str:
         """Execute upload and format result."""
-        progress_callback = self._create_progress_callback(message, display_name, file_path)
+        progress_callback = self._create_progress_callback(message, display_name, file_path, user_id)
         result = await self._upload_file_with_callback(
             upload_service, file_path, display_name, mime_type, user_id, progress_callback
         )
@@ -163,10 +163,10 @@ class DownloadController:
         )
 
     def _create_progress_callback(
-        self, message: Any, display_name: str, file_path: str
+        self, message: Any, display_name: str, file_path: str, user_id: int
     ) -> Callable[[int, int], None]:
         """Create progress callback for upload."""
-        tracker = ProgressTracker(message, display_name, file_path, self._logger)
+        tracker = ProgressTracker(message, display_name, file_path, user_id, self._logger)
         return tracker.create_callback()
 
     def _format_upload_result(self, result: UploadResult) -> str:
@@ -211,12 +211,13 @@ class ProgressTracker:
     """Tracks upload progress and updates Telegram message."""
 
     def __init__(
-        self, message: Any, display_name: str, file_path: str, logger: logging.Logger
+        self, message: Any, display_name: str, file_path: str, user_id: int, logger: logging.Logger
     ) -> None:
         """Initialize progress tracker."""
         self._message = message
         self._display_name = display_name
         self._file_path = file_path
+        self._user_id = user_id
         self._logger = logger
         self._last_update_time = time()
         self._start_time = time()
@@ -261,17 +262,21 @@ class ProgressTracker:
 
     def _build_progress_message(self, current: int, total: int) -> str:
         """Build progress message text."""
+        from bot.core.context import get_user_lang
+        
         percentage = int(current * 100 / total)
         progress_bar = self._create_progress_bar(percentage)
         speed, eta = self._calculate_speed_and_eta(current, total)
+        lang = get_user_lang(self._user_id)
         return Messages.upload_progress(
-            self._display_name,
-            humanbytes(current),
-            humanbytes(total),
-            humanbytes(speed),
-            time_formatter(int(eta)),
-            str(int(percentage)),
-            progress_bar,
+            filename=self._display_name,
+            current_size=humanbytes(current),
+            total_size=humanbytes(total),
+            speed=humanbytes(speed),
+            eta=time_formatter(int(eta)),
+            percent=str(int(percentage)),
+            progress_bar=progress_bar,
+            lang=lang,
         )
 
     def _create_progress_bar(self, percentage: int) -> str:
