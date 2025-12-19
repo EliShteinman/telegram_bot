@@ -71,7 +71,7 @@ class YoutubeDownloader:
             event_loop = asyncio.get_event_loop()
 
         self._options_builder = YoutubeOptionsBuilder(download_dir, self._retries)
-        self._progress_tracker = YoutubeProgressTracker(logger, event_loop)
+        self._progress_tracker = YoutubeProgressTracker(logger, event_loop=event_loop)
         self._metadata_extractor = YoutubeMetadataExtractor()
         self._format_query = YoutubeFormatQuery(self._options_builder, logger)
 

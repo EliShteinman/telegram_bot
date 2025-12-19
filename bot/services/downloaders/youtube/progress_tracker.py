@@ -30,14 +30,15 @@ class YoutubeProgressTracker:
     """
 
     def __init__(
-        self, logger: logging.Logger = LOGGER, event_loop: asyncio.AbstractEventLoop | None = None
+        self, logger: logging.Logger = LOGGER, *, event_loop: asyncio.AbstractEventLoop | None = None
     ) -> None:
         """
         Initialize progress tracker.
 
         Args:
             logger: Logger instance
-            event_loop: Main event loop for thread-safe async operations (required for yt-dlp)
+            event_loop: Main event loop for thread-safe async operations (required for yt-dlp).
+                Must be passed as keyword argument.
         """
         self._logger = logger
         self._progress_tracker: dict[str, Any] = {}
