@@ -7,7 +7,6 @@ It maintains backward compatibility with the existing database schema.
 """
 
 import logging
-from typing import cast
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials

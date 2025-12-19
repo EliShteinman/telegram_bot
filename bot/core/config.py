@@ -7,7 +7,6 @@ All settings are validated at startup, preventing runtime configuration errors.
 
 import os
 from pathlib import Path
-from typing import cast
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict

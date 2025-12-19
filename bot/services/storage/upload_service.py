@@ -6,11 +6,13 @@ logic for uploading files with progress tracking, error handling, and
 result formatting.
 """
 
+from __future__ import annotations
+
 import logging
 from collections.abc import Callable
 from mimetypes import guess_type
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
@@ -419,7 +421,7 @@ class UploadService:
         user_id: int,
         credential_store: CredentialStore,
         parent_folder_id: str = 'root',
-    ) -> Optional['UploadService']:
+    ) -> UploadService | None:
         """
         Factory method to create an UploadService for a specific user.
 
