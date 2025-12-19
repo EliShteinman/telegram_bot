@@ -417,7 +417,7 @@ class UploadService:
     async def create_for_user(
         cls,
         user_id: int,
-        credential_store: 'CredentialStore',  # type: ignore[name-defined]
+        credential_store: CredentialStore,
         parent_folder_id: str = 'root',
     ) -> Optional['UploadService']:
         """

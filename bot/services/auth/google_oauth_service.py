@@ -7,6 +7,7 @@ interface for authentication operations.
 """
 
 import logging
+from typing import cast
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -101,7 +102,7 @@ class GoogleOAuthService:
         flow = self._active_flows.get(user_id)
         if not flow:
             self._raise_missing_flow_error(user_id)
-        return flow  # type: ignore[return-value]
+        return cast(Flow, flow)
 
     def _raise_missing_flow_error(self, user_id: int) -> None:
         """Raise error for missing flow."""
@@ -175,7 +176,7 @@ class GoogleOAuthService:
 
     def _execute_credential_refresh(self, credentials: Credentials) -> Credentials:
         """Execute the credential refresh operation."""
-        request = Request()  # type: ignore[no-untyped-call]
+        request = Request()
         credentials.refresh(request)
         return credentials
 

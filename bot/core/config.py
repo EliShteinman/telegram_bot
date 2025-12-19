@@ -7,6 +7,7 @@ All settings are validated at startup, preventing runtime configuration errors.
 
 import os
 from pathlib import Path
+from typing import cast
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -213,7 +214,8 @@ class Settings(BaseSettings):
 
 
 # Singleton instance - import this throughout the application
-settings = Settings()  # type: ignore[call-arg]
+# BaseSettings loads from environment variables automatically
+settings = Settings.model_validate({})
 
 # Configure third-party libraries that require environment variables
 # This is done here to centralize all environment-related configuration

@@ -12,6 +12,7 @@ import os
 import uuid
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
 
 import yt_dlp
 from yt_dlp.utils import DownloadError
@@ -161,7 +162,7 @@ class YoutubeDownloader:
             metadata = await asyncio.get_event_loop().run_in_executor(
                 pool, lambda: ytdl.extract_info(url, download=True)
             )
-        return metadata  # type: ignore[no-any-return]
+        return cast(dict[str, Any], metadata)
 
     def _create_success_result(self, file_path: str, display_name: str, url: str) -> DownloadResult:
         """Create successful DownloadResult."""
