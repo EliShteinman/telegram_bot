@@ -446,3 +446,51 @@ class Messages:
     def command_debug_desc(lang: str = 'he') -> str:
         """Get debug command description."""
         return translator.get('commands.debug_desc', lang=lang)
+
+    @staticmethod
+    def download_progress_telegram(
+        filename: str,
+        current_size: str,
+        total_size: str,
+        speed: str,
+        eta: str,
+        percent: str,
+        progress_bar: str,
+        lang: str = 'he',
+    ) -> str:
+        """Get Telegram download progress message."""
+        return translator.get(
+            'download.download_progress_telegram',
+            lang=lang,
+            filename=filename,
+            current_size=current_size,
+            total_size=total_size,
+            speed=speed,
+            eta=eta,
+            percent=percent,
+            progress_bar=progress_bar,
+        )
+
+    @staticmethod
+    def download_progress_youtube(
+        format_type: str,
+        current_size: str,
+        total_size: str,
+        speed: str,
+        eta: str,
+        percent: str,
+        progress_bar: str,
+        lang: str = 'he',
+    ) -> str:
+        """Get YouTube download progress message."""
+        return translator.get(
+            'download.download_progress_youtube',
+            lang=lang,
+            format_type=format_type,
+            current_size=current_size,
+            total_size=total_size,
+            speed=speed,
+            eta=eta,
+            percent=percent,
+            progress_bar=progress_bar,
+        )

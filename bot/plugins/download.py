@@ -256,6 +256,12 @@ async def _telegram_file(client: Client, message) -> None:
 
         # הוספת מידע על התקדמות הורדה מטלגרם
         async def progress_callback(current, total):
+            from bot.core.progress import (
+                calculate_percentage,
+                calculate_speed_and_eta,
+                create_progress_bar,
+            )
+            
             nonlocal last_update_time  # שימוש במשתנה החיצוני
 
             now = time()
@@ -266,27 +272,25 @@ async def _telegram_file(client: Client, message) -> None:
             last_update_time = now
 
             if total > 0:
-                percentage = int(current * 100 / total)
-                progress_bar = '█' * int(percentage / 10) + '░' * (10 - int(percentage / 10))
+                percentage = calculate_percentage(current, total)
+                progress_bar = create_progress_bar(percentage)
+                speed, eta = calculate_speed_and_eta(current, total, start_time, now)
 
-                # חישוב מהירות ממוצעת
-                elapsed_time = now - start_time
-                if elapsed_time > 0:
-                    speed = current / elapsed_time
-                    eta = (total - current) / speed if speed > 0 else 0
-
-                    try:
-                        await sent_message.edit(
-                            f'**⬇️ מוריד מטלגרם...**\n'
-                            f'**קובץ:** `{original_filename}`\n'
-                            f'**גודל:** `{humanbytes(current)}` / `{humanbytes(total)}`\n'
-                            f'**מהירות:** `{humanbytes(speed)}/s`\n'
-                            f'**זמן נותר:** `{time_formatter(int(eta))}`\n'
-                            f'**התקדמות:** `{percentage}%`\n'
-                            f'`[{progress_bar}]`'
+                try:
+                    await sent_message.edit(
+                        Messages.download_progress_telegram(
+                            filename=original_filename,
+                            current_size=humanbytes(current),
+                            total_size=humanbytes(total),
+                            speed=humanbytes(speed),
+                            eta=time_formatter(int(eta)),
+                            percent=str(percentage),
+                            progress_bar=progress_bar,
+                            lang=lang,
                         )
-                    except Exception as e:
-                        LOGGER.warning(f'Error updating Telegram download progress: {e}')
+                    )
+                except Exception as e:
+                    LOGGER.warning(f'Error updating Telegram download progress: {e}')
 
         # הורדת הקובץ מטלגרם עם שם מקומי ייחודי
         LOGGER.info(
@@ -553,11 +557,57 @@ async def youtube_callback(client, callback_query: CallbackQuery):
 
         LOGGER.info(f'Downloading YouTube in format {format_id} (audio only: {audio_only})')
 
+        # יצירת משתנים לעדכוני התקדמות
+        start_time = time()
+        last_update_time = time()
+        lang = get_user_lang(user_id)
+        
+        # פונקציית callback לעדכוני התקדמות
+        async def youtube_progress_callback(current, total):
+            from bot.core.progress import (
+                calculate_percentage,
+                calculate_speed_and_eta,
+                create_progress_bar,
+            )
+            
+            nonlocal last_update_time
+            
+            now = time()
+            # עדכון לא יותר מפעם ב-5 שניות
+            if now - last_update_time < 5:
+                return
+            
+            last_update_time = now
+            
+            if total > 0:
+                percentage = calculate_percentage(current, total)
+                progress_bar = create_progress_bar(percentage)
+                speed, eta = calculate_speed_and_eta(current, total, start_time, now)
+                
+                format_type = '🎵 שמע בלבד' if audio_only else '🎬 וידאו'
+                
+                try:
+                    await callback_query.message.edit(
+                        Messages.download_progress_youtube(
+                            format_type=format_type,
+                            current_size=humanbytes(current),
+                            total_size=humanbytes(total),
+                            speed=humanbytes(speed),
+                            eta=time_formatter(int(eta)),
+                            percent=str(percentage),
+                            progress_bar=progress_bar,
+                            lang=lang,
+                        )
+                    )
+                except Exception as e:
+                    LOGGER.warning(f'Error updating YouTube download progress: {e}')
+
         # הורדת הסרטון עם הפורמט שנבחר
         youtube_downloader = YoutubeDownloader(download_dir=DOWNLOAD_DIRECTORY)
         download_result = await youtube_downloader.download(
             url=link,
             destination=DOWNLOAD_DIRECTORY,
+            progress_callback=youtube_progress_callback,
             audio_only=audio_only,
             format_id=format_id,
         )

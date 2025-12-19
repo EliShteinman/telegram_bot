@@ -263,10 +263,15 @@ class ProgressTracker:
     def _build_progress_message(self, current: int, total: int) -> str:
         """Build progress message text."""
         from bot.core.context import get_user_lang
+        from bot.core.progress import (
+            calculate_percentage,
+            calculate_speed_and_eta,
+            create_progress_bar,
+        )
         
-        percentage = int(current * 100 / total)
-        progress_bar = self._create_progress_bar(percentage)
-        speed, eta = self._calculate_speed_and_eta(current, total)
+        percentage = calculate_percentage(current, total)
+        progress_bar = create_progress_bar(percentage)
+        speed, eta = calculate_speed_and_eta(current, total, self._start_time, time())
         lang = get_user_lang(self._user_id)
         return Messages.upload_progress(
             filename=self._display_name,
@@ -274,26 +279,10 @@ class ProgressTracker:
             total_size=humanbytes(total),
             speed=humanbytes(speed),
             eta=time_formatter(int(eta)),
-            percent=str(int(percentage)),
+            percent=str(percentage),
             progress_bar=progress_bar,
             lang=lang,
         )
-
-    def _create_progress_bar(self, percentage: int) -> str:
-        """Create visual progress bar."""
-        filled = '█' * int(percentage / 10)
-        empty = '░' * (10 - int(percentage / 10))
-        return filled + empty
-
-    def _calculate_speed_and_eta(self, current: int, total: int) -> tuple[float, float]:
-        """Calculate upload speed and ETA."""
-        elapsed_time = time() - self._start_time
-        if elapsed_time <= 0:
-            return (0.0, 0.0)
-
-        speed = current / elapsed_time
-        eta = (total - current) / speed if speed > 0 else 0
-        return (speed, eta)
 
     async def _try_edit_message(self, message_text: str) -> None:
         """Try to edit message, log on failure."""
