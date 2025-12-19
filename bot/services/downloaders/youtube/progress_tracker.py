@@ -34,6 +34,7 @@ class YoutubeProgressTracker:
         self._logger = logger
         self._progress_tracker: dict[str, Any] = {}
         self._stop_event = threading.Event()
+        self._pending_tasks: set[asyncio.Task] = set()
 
     def initialize(self) -> None:
         """Initialize progress tracking state."""
@@ -47,6 +48,7 @@ class YoutubeProgressTracker:
     def cleanup(self) -> None:
         """Cleanup progress tracking resources."""
         self._stop_event.set()
+        self._pending_tasks.clear()
 
     def create_progress_hook(
         self,
@@ -65,17 +67,33 @@ class YoutubeProgressTracker:
                     # Check if callback is async
                     if inspect.iscoroutinefunction(callback):
                         # Schedule async callback without blocking
-                        try:
-                            loop = asyncio.get_event_loop()
-                            loop.create_task(callback(current, total))
-                        except RuntimeError:
-                            # No event loop available, skip this update
-                            self._logger.debug('No event loop available for async callback')
+                        self._schedule_async_callback(callback, current, total)
                     else:
                         # Synchronous callback, call directly
                         self._invoke_callback_safely(callback, current, total)
 
         return hook
+
+    def _schedule_async_callback(self, callback: Callable, current: int, total: int) -> None:
+        """Schedule async callback without blocking."""
+        try:
+            loop = asyncio.get_running_loop()
+            task = loop.create_task(callback(current, total))
+            # Track task to prevent garbage collection
+            self._pending_tasks.add(task)
+            task.add_done_callback(self._pending_tasks.discard)
+        except RuntimeError:
+            # No running event loop, try get_event_loop as fallback
+            try:
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    task = loop.create_task(callback(current, total))
+                    self._pending_tasks.add(task)
+                    task.add_done_callback(self._pending_tasks.discard)
+                else:
+                    self._logger.debug('Event loop not running, skipping async callback')
+            except RuntimeError:
+                self._logger.debug('No event loop available for async callback')
 
     def _extract_progress_values(self, progress_dict: dict) -> tuple[int, int]:
         """Extract current and total bytes from progress dict."""

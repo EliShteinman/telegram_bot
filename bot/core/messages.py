@@ -586,3 +586,8 @@ class Messages:
     def restart_error(error: str, lang: str = 'he') -> str:
         """Get restart error message."""
         return translator.get('admin.restart_error', lang=lang, error=error)
+
+    @staticmethod
+    def debug_error(error: str, lang: str = 'he') -> str:
+        """Get debug error message."""
+        return translator.get('admin.debug_error', lang=lang, error=error)

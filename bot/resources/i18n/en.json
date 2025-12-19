@@ -37,6 +37,7 @@
     "log_sending": "📤 **Sending log file...**",
     "log_sent_success": "✅ **Log file sent successfully!**",
     "log_error": "❌ **Error:** `{error}`",
+    "debug_error": "❌ **Error toggling debug mode:** `{error}`",
     "restart_in_progress": "🔄 **Restarting bot...**",
     "restart_success": "♻️ **Bot restarted successfully!**",
     "restart_error": "❌ **Restart error:** `{error}`"

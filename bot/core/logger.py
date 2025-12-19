@@ -124,10 +124,7 @@ def set_logging_level(debug: bool) -> None:
 
     target_level = logging.DEBUG if debug else logging.INFO
 
-    # Set level only for bot logger, not root
-    bot_logger = logging.getLogger('bot')
-    bot_logger.setLevel(target_level)
-    
+    # Set handler levels to control output
     _console_handler.setLevel(target_level)
     _app_log_handler.setLevel(target_level)
 

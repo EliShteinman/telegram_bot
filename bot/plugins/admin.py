@@ -177,4 +177,4 @@ async def handle_debug_toggle(client: Client, callback_query) -> None:
         )
     except Exception as e:
         LOGGER.error(f'Error toggling debug mode: {e}', exc_info=True)
-        await callback_query.message.edit_text(Messages.log_error(html.escape(str(e)), lang=lang))
+        await callback_query.message.edit_text(Messages.debug_error(html.escape(str(e)), lang=lang))
