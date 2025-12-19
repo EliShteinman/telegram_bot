@@ -28,7 +28,7 @@ class Messages:
     @staticmethod
     def start_msg(user_name: str, lang: str = 'he') -> str:
         """Get start message with user name."""
-        return translator.get('general.start_msg', lang=lang).format(user_name)
+        return translator.get('general.start_msg', lang=lang, user_name=user_name)
 
     @staticmethod
     def help_msg(lang: str = 'he') -> list[str]:
@@ -41,16 +41,23 @@ class Messages:
             translator.get(
                 'help.auth_section',
                 lang=lang,
-            ).format(BotCommands.Authorize[0], BotCommands.Revoke[0], BotCommands.Authorize[0]),
-            translator.get('help.direct_links_section', lang=lang).format(BotCommands.YtDl[0]),
-            translator.get('help.custom_folder_section', lang=lang).format(
-                BotCommands.SetFolder[0]
+                cmd_authorize=BotCommands.Authorize[0],
+                cmd_revoke=BotCommands.Revoke[0],
+                cmd_authorize2=BotCommands.Authorize[0],
             ),
-            translator.get('help.delete_clone_section', lang=lang).format(
-                BotCommands.Delete[0],
-                BotCommands.Delete[0],
-                BotCommands.EmptyTrash[0],
-                BotCommands.Clone[0],
+            translator.get(
+                'help.direct_links_section', lang=lang, cmd_ytdl=BotCommands.YtDl[0]
+            ),
+            translator.get(
+                'help.custom_folder_section', lang=lang, cmd_setfolder=BotCommands.SetFolder[0]
+            ),
+            translator.get(
+                'help.delete_clone_section',
+                lang=lang,
+                cmd_delete=BotCommands.Delete[0],
+                cmd_delete2=BotCommands.Delete[0],
+                cmd_emptytrash=BotCommands.EmptyTrash[0],
+                cmd_clone=BotCommands.Clone[0],
             ),
             translator.get('help.rules_section', lang=lang),
             translator.get('help.credits', lang=lang),
@@ -64,7 +71,7 @@ class Messages:
     @staticmethod
     def file_not_found_message(file_id: str, lang: str = 'he') -> str:
         """Get file not found message."""
-        return translator.get('error.file_not_found', lang=lang).format(file_id)
+        return translator.get('error.file_not_found', lang=lang, file_id=file_id)
 
     @staticmethod
     def invalid_gdrive_url(lang: str = 'he') -> str:
@@ -74,34 +81,34 @@ class Messages:
     @staticmethod
     def copied_successfully(name: str, url: str, size: str, lang: str = 'he') -> str:
         """Get copied successfully message."""
-        return translator.get('clone.copied_successfully', lang=lang).format(name, url, size)
+        return translator.get('clone.copied_successfully', lang=lang, name=name, url=url, size=size)
 
     @staticmethod
     def not_auth(lang: str = 'he') -> str:
         """Get not authorized message."""
         from bot.core.constants import BotCommands
 
-        return translator.get('auth.not_auth', lang=lang).format(BotCommands.Authorize[0])
+        return translator.get('auth.not_auth', lang=lang, command=BotCommands.Authorize[0])
 
     @staticmethod
     def downloaded_successfully(filename: str, size: str, lang: str = 'he') -> str:
         """Get downloaded successfully message."""
-        return translator.get('download.downloaded_successfully', lang=lang).format(filename, size)
+        return translator.get('download.downloaded_successfully', lang=lang, filename=filename, size=size)
 
     @staticmethod
     def uploaded_successfully(name: str, url: str, size: str, lang: str = 'he') -> str:
         """Get uploaded successfully message."""
-        return translator.get('upload.uploaded_successfully', lang=lang).format(name, url, size)
+        return translator.get('upload.uploaded_successfully', lang=lang, name=name, url=url, size=size)
 
     @staticmethod
     def download_error(error: str, link: str, lang: str = 'he') -> str:
         """Get download error message."""
-        return translator.get('download.download_error', lang=lang).format(error, link)
+        return translator.get('download.download_error', lang=lang, error=error, link=link)
 
     @staticmethod
     def downloading(link: str, lang: str = 'he') -> str:
         """Get downloading message."""
-        return translator.get('download.downloading', lang=lang).format(link)
+        return translator.get('download.downloading', lang=lang, link=link)
 
     @staticmethod
     def already_auth(lang: str = 'he') -> str:
@@ -113,7 +120,7 @@ class Messages:
         """Get flow is none message."""
         from bot.core.constants import BotCommands
 
-        return translator.get('auth.flow_is_none', lang=lang).format(BotCommands.Authorize[0])
+        return translator.get('auth.flow_is_none', lang=lang, command=BotCommands.Authorize[0])
 
     @staticmethod
     def auth_successfully(lang: str = 'he') -> str:
@@ -128,13 +135,17 @@ class Messages:
     @staticmethod
     def auth_text(url: str, lang: str = 'he') -> str:
         """Get auth text message."""
-        return translator.get('auth.auth_text', lang=lang).format(url)
+        return translator.get('auth.auth_text', lang=lang, url=url)
 
     @staticmethod
     def download_tg_file(filename: str, size: str, mime_type: str, lang: str = 'he') -> str:
         """Get download Telegram file message."""
-        return translator.get('download.download_tg_file', lang=lang).format(
-            filename, size, mime_type
+        return translator.get(
+            'download.download_tg_file',
+            lang=lang,
+            filename=filename,
+            size=size,
+            mime_type=mime_type,
         )
 
     @staticmethod
@@ -142,8 +153,11 @@ class Messages:
         """Get parent set success message."""
         from bot.core.constants import BotCommands
 
-        return translator.get('folder.parent_set_success', lang=lang).format(
-            folder_id, BotCommands.SetFolder[0]
+        return translator.get(
+            'folder.parent_set_success',
+            lang=lang,
+            folder_id=folder_id,
+            command=BotCommands.SetFolder[0],
         )
 
     @staticmethod
@@ -151,8 +165,8 @@ class Messages:
         """Get parent clear success message."""
         from bot.core.constants import BotCommands
 
-        return translator.get('folder.parent_clear_success', lang=lang).format(
-            BotCommands.SetFolder[0]
+        return translator.get(
+            'folder.parent_clear_success', lang=lang, command=BotCommands.SetFolder[0]
         )
 
     @staticmethod
@@ -160,8 +174,11 @@ class Messages:
         """Get current parent message."""
         from bot.core.constants import BotCommands
 
-        return translator.get('folder.current_parent', lang=lang).format(
-            folder_id, BotCommands.SetFolder[0]
+        return translator.get(
+            'folder.current_parent',
+            lang=lang,
+            folder_id=folder_id,
+            command=BotCommands.SetFolder[0],
         )
 
     @staticmethod
@@ -169,7 +186,7 @@ class Messages:
         """Get revoked message."""
         from bot.core.constants import BotCommands
 
-        return translator.get('auth.revoked', lang=lang).format(BotCommands.Authorize[0])
+        return translator.get('auth.revoked', lang=lang, command=BotCommands.Authorize[0])
 
     @staticmethod
     def not_folder_link(lang: str = 'he') -> str:
@@ -179,22 +196,22 @@ class Messages:
     @staticmethod
     def cloning(link: str, lang: str = 'he') -> str:
         """Get cloning message."""
-        return translator.get('clone.cloning', lang=lang).format(link)
+        return translator.get('clone.cloning', lang=lang, link=link)
 
     @staticmethod
     def provide_gdrive_url(command: str, lang: str = 'he') -> str:
         """Get provide Google Drive URL message."""
-        return translator.get('error.provide_gdrive_url', lang=lang).format(command)
+        return translator.get('error.provide_gdrive_url', lang=lang, command=command)
 
     @staticmethod
     def insufficient_permissions(file_id: str, lang: str = 'he') -> str:
         """Get insufficient permissions message."""
-        return translator.get('error.insufficient_permissions', lang=lang).format(file_id)
+        return translator.get('error.insufficient_permissions', lang=lang, file_id=file_id)
 
     @staticmethod
     def deleted_successfully(file_id: str, lang: str = 'he') -> str:
         """Get deleted successfully message."""
-        return translator.get('delete.deleted_successfully', lang=lang).format(file_id)
+        return translator.get('delete.deleted_successfully', lang=lang, file_id=file_id)
 
     @staticmethod
     def went_wrong(lang: str = 'he') -> str:
@@ -214,26 +231,31 @@ class Messages:
     @staticmethod
     def clone_success(name: str, file_id: str, lang: str = 'he') -> str:
         """Get clone success message."""
-        return translator.get('clone.clone_success', lang=lang).format(name, file_id)
+        return translator.get('clone.clone_success', lang=lang, name=name, file_id=file_id)
 
     @staticmethod
     def clone_error(error: str, lang: str = 'he') -> str:
         """Get clone error message."""
-        return translator.get('clone.clone_error', lang=lang).format(error)
+        return translator.get('clone.clone_error', lang=lang, error=error)
 
     @staticmethod
     def upload_success(
         name: str, file_id: str, size_info: str, link: str, lang: str = 'he'
     ) -> str:
         """Get upload success message."""
-        return translator.get('upload.upload_success', lang=lang).format(
-            name, file_id, size_info, link
+        return translator.get(
+            'upload.upload_success',
+            lang=lang,
+            name=name,
+            file_id=file_id,
+            size_info=size_info,
+            link=link,
         )
 
     @staticmethod
     def upload_error(error: str, lang: str = 'he') -> str:
         """Get upload error message."""
-        return translator.get('upload.upload_error', lang=lang).format(error)
+        return translator.get('upload.upload_error', lang=lang, error=error)
 
     @staticmethod
     def upload_progress(
@@ -247,29 +269,37 @@ class Messages:
         lang: str = 'he',
     ) -> str:
         """Get upload progress message."""
-        return translator.get('upload.upload_progress', lang=lang).format(
-            filename, current_size, total_size, speed, eta, percent, progress_bar
+        return translator.get(
+            'upload.upload_progress',
+            lang=lang,
+            filename=filename,
+            current_size=current_size,
+            total_size=total_size,
+            speed=speed,
+            eta=eta,
+            percent=percent,
+            progress_bar=progress_bar,
         )
 
     @staticmethod
     def upload_size_info(size: str, lang: str = 'he') -> str:
         """Get upload size info."""
-        return translator.get('upload.upload_size_info', lang=lang).format(size)
+        return translator.get('upload.upload_size_info', lang=lang, size=size)
 
     @staticmethod
     def download_no_downloader_support(url: str, lang: str = 'he') -> str:
         """Get download no downloader support message."""
-        return translator.get('download.no_downloader_support', lang=lang).format(url)
+        return translator.get('download.no_downloader_support', lang=lang, url=url)
 
     @staticmethod
     def download_failed_error(error: str, lang: str = 'he') -> str:
         """Get download failed error message."""
-        return translator.get('download.download_failed_error', lang=lang).format(error)
+        return translator.get('download.download_failed_error', lang=lang, error=error)
 
     @staticmethod
     def download_invalid_url(url: str, lang: str = 'he') -> str:
         """Get download invalid URL message."""
-        return translator.get('download.invalid_url', lang=lang).format(url)
+        return translator.get('download.invalid_url', lang=lang, url=url)
 
     @staticmethod
     def download_empty_destination(lang: str = 'he') -> str:
@@ -279,12 +309,12 @@ class Messages:
     @staticmethod
     def upload_file_not_found(path: str, lang: str = 'he') -> str:
         """Get upload file not found message."""
-        return translator.get('upload.file_not_found', lang=lang).format(path)
+        return translator.get('upload.file_not_found', lang=lang, path=path)
 
     @staticmethod
     def upload_not_a_file(path: str, lang: str = 'he') -> str:
         """Get upload not a file message."""
-        return translator.get('upload.not_a_file', lang=lang).format(path)
+        return translator.get('upload.not_a_file', lang=lang, path=path)
 
     @staticmethod
     def upload_empty_display_name(lang: str = 'he') -> str:
@@ -319,7 +349,7 @@ class Messages:
     @staticmethod
     def upload_http_error(status_code: str, lang: str = 'he') -> str:
         """Get upload HTTP error message."""
-        return translator.get('upload.http_error', lang=lang).format(status_code)
+        return translator.get('upload.http_error', lang=lang, status_code=status_code)
 
     @staticmethod
     def upload_no_file_id(lang: str = 'he') -> str:
@@ -329,12 +359,12 @@ class Messages:
     @staticmethod
     def delete_insufficient_permissions(path: str, lang: str = 'he') -> str:
         """Get delete insufficient permissions message."""
-        return translator.get('delete.insufficient_permissions', lang=lang).format(path)
+        return translator.get('delete.insufficient_permissions', lang=lang, path=path)
 
     @staticmethod
     def oauth_flow_missing(user_id: str, lang: str = 'he') -> str:
         """Get OAuth flow missing message."""
-        return translator.get('auth.oauth_flow_missing', lang=lang).format(user_id)
+        return translator.get('auth.oauth_flow_missing', lang=lang, user_id=user_id)
 
     @staticmethod
     def oauth_refresh_token_missing(lang: str = 'he') -> str:
@@ -345,7 +375,7 @@ class Messages:
     def language_selection(current_lang: str, lang: str = 'he') -> str:
         """Get language selection message."""
         lang_display = 'עברית' if current_lang == 'he' else 'English'
-        return translator.get('language.selection', lang=lang).format(lang_display)
+        return translator.get('language.selection', lang=lang, language=lang_display)
 
     @staticmethod
     def language_changed(lang: str = 'he') -> str:
