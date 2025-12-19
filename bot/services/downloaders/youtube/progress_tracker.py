@@ -50,23 +50,33 @@ class YoutubeProgressTracker:
         self,
         callback: Callable[[int, int], None] | None,
     ) -> Callable:
-        """Create yt-dlp-compatible progress hook."""
+        """
+        Create yt-dlp-compatible progress hook.
+        
+        Note: The hook must be synchronous as required by yt-dlp.
+        If the callback is async, it will be scheduled as a task without blocking.
+        """
+        import asyncio
+        import inspect
 
         def hook(progress_dict: dict) -> None:
             if progress_dict['status'] == 'downloading':
-                self._update_progress(progress_dict, callback)
+                current, total = self._extract_progress_values(progress_dict)
+                if callback and total > 0:
+                    # Check if callback is async
+                    if inspect.iscoroutinefunction(callback):
+                        # Schedule async callback without blocking
+                        try:
+                            loop = asyncio.get_event_loop()
+                            loop.create_task(callback(current, total))
+                        except RuntimeError:
+                            # No event loop available, skip this update
+                            self._logger.debug('No event loop available for async callback')
+                    else:
+                        # Synchronous callback, call directly
+                        self._invoke_callback_safely(callback, current, total)
 
         return hook
-
-    def _update_progress(
-        self,
-        progress_dict: dict,
-        callback: Callable[[int, int], None] | None,
-    ) -> None:
-        """Update progress state and invoke callback."""
-        current, total = self._extract_progress_values(progress_dict)
-        if callback and total > 0:
-            self._invoke_callback_safely(callback, current, total)
 
     def _extract_progress_values(self, progress_dict: dict) -> tuple[int, int]:
         """Extract current and total bytes from progress dict."""

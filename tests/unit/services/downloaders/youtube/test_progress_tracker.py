@@ -136,34 +136,57 @@ class TestYoutubeProgressTracker:
         mock_logger.warning.assert_called_once()
         assert 'Progress callback error' in mock_logger.warning.call_args[0][0]
 
-    def test_update_progress_with_callback(self, tracker):
-        """Test progress update with callback."""
+    def test_progress_hook_with_none_callback(self, tracker):
+        """Test progress hook with None callback."""
+        hook = tracker.create_progress_hook(None)
+        progress_dict = {
+            'status': 'downloading',
+            'downloaded_bytes': 1000,
+            'total_bytes': 5000,
+        }
+
+        # Should not raise an exception
+        hook(progress_dict)
+
+    def test_progress_hook_zero_total(self, tracker):
+        """Test progress hook with zero total."""
         calls = []
 
         def callback(current, total):
             calls.append((current, total))
 
-        progress_dict = {'downloaded_bytes': 1000, 'total_bytes': 5000}
+        hook = tracker.create_progress_hook(callback)
+        progress_dict = {
+            'status': 'downloading',
+            'downloaded_bytes': 1000,
+            'total_bytes': 0,
+        }
 
-        tracker._update_progress(progress_dict, callback)
-
-        assert len(calls) == 1
-
-    def test_update_progress_without_callback(self, tracker):
-        """Test progress update without callback."""
-        progress_dict = {'downloaded_bytes': 1000, 'total_bytes': 5000}
-
-        tracker._update_progress(progress_dict, None)
-
-    def test_update_progress_zero_total(self, tracker):
-        """Test progress update with zero total."""
-        calls = []
-
-        def callback(current, total):
-            calls.append((current, total))
-
-        progress_dict = {'downloaded_bytes': 1000, 'total_bytes': 0}
-
-        tracker._update_progress(progress_dict, callback)
+        hook(progress_dict)
 
         assert len(calls) == 0
+
+    @pytest.mark.asyncio
+    async def test_progress_hook_with_async_callback(self, tracker):
+        """Test progress hook with async callback."""
+        calls = []
+
+        async def async_callback(current, total):
+            calls.append((current, total))
+
+        hook = tracker.create_progress_hook(async_callback)
+        progress_dict = {
+            'status': 'downloading',
+            'downloaded_bytes': 1000,
+            'total_bytes': 5000,
+        }
+
+        # Call the hook (synchronous)
+        hook(progress_dict)
+
+        # Give the async task time to complete
+        import asyncio
+        await asyncio.sleep(0.1)
+
+        assert len(calls) == 1
+        assert calls[0] == (1000, 5000)

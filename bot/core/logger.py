@@ -114,6 +114,7 @@ def set_logging_level(debug: bool) -> None:
         - The error log handler always remains at ERROR level
         - Changes take effect immediately without requiring restart
         - Must call setup_logging() first before using this function
+        - Only affects the 'bot' logger, not third-party libraries
 
     Raises:
         RuntimeError: If setup_logging() has not been called yet
@@ -123,15 +124,39 @@ def set_logging_level(debug: bool) -> None:
 
     target_level = logging.DEBUG if debug else logging.INFO
 
+    # Set level only for bot logger, not root
+    bot_logger = logging.getLogger('bot')
+    bot_logger.setLevel(target_level)
+    
     _console_handler.setLevel(target_level)
     _app_log_handler.setLevel(target_level)
 
+    # Keep third-party libraries quiet even in debug mode
+    for noisy_logger in ['pyrogram', 'googleapiclient', 'httpcore', 'httpx', 'urllib3']:
+        logging.getLogger(noisy_logger).setLevel(logging.WARNING)
+
     level_name = 'DEBUG' if debug else 'INFO'
     logging.info(f'Logging level changed to {level_name}')
+
+
+def is_debug_enabled() -> bool:
+    """
+    Check if debug mode is currently enabled.
+
+    Returns:
+        True if console handler is at DEBUG level, False otherwise.
+
+    Raises:
+        RuntimeError: If setup_logging() has not been called yet
+    """
+    if _console_handler is None:
+        raise RuntimeError('Logging system not initialized. Call setup_logging() first.')
+    
+    return _console_handler.level == logging.DEBUG
 
 
 setup_logging()
 
 LOGGER = logging.getLogger('bot')
 
-__all__ = ['setup_logging', 'set_logging_level', 'LOGGER']
+__all__ = ['setup_logging', 'set_logging_level', 'is_debug_enabled', 'LOGGER']
