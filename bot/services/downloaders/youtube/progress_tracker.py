@@ -99,7 +99,7 @@ class YoutubeProgressTracker:
             future = asyncio.run_coroutine_threadsafe(callback(current, total), self._main_loop)
             # Track future to prevent garbage collection
             self._pending_tasks.add(future)
-            future.add_done_callback(lambda f: self._pending_tasks.discard(f))
+            future.add_done_callback(self._pending_tasks.discard)
         except Exception as e:
             self._logger.warning(f'Failed to schedule async callback: {e}')
 

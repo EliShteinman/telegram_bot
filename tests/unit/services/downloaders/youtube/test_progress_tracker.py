@@ -6,7 +6,7 @@ callback invocation, and cleanup with 100% coverage.
 """
 
 import asyncio
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 
@@ -171,7 +171,7 @@ class TestYoutubeProgressTracker:
     async def test_progress_hook_with_async_callback(self):
         """Test progress hook with async callback using run_coroutine_threadsafe."""
         calls = []
-        event_loop = asyncio.get_event_loop()
+        event_loop = asyncio.get_running_loop()
         tracker = YoutubeProgressTracker(event_loop=event_loop)
 
         async def async_callback(current, total):
@@ -187,10 +187,15 @@ class TestYoutubeProgressTracker:
         # Call the hook (synchronous) - this schedules the async callback
         hook(progress_dict)
 
-        # Brief wait for run_coroutine_threadsafe to schedule and execute
-        # Note: This is necessary because run_coroutine_threadsafe schedules
-        # the coroutine on the event loop but doesn't block
-        await asyncio.sleep(0.1)
+        # Wait until the async callback has been executed or timeout
+        async def wait_for_call():
+            for _ in range(100):
+                if len(calls) >= 1:
+                    return
+                await asyncio.sleep(0.01)
+            raise TimeoutError("Async callback was not called in time")
+
+        await asyncio.wait_for(wait_for_call(), timeout=1.0)
 
         assert len(calls) == 1
         assert calls[0] == (1000, 5000)

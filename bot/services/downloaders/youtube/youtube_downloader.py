@@ -69,11 +69,7 @@ class YoutubeDownloader:
             event_loop = asyncio.get_running_loop()
         except RuntimeError:
             # No running loop - progress callbacks will be skipped
-            # Note: get_event_loop() is deprecated but needed for backward compat
-            try:
-                event_loop = asyncio.get_event_loop()
-            except RuntimeError:
-                event_loop = None
+            event_loop = None
 
         self._options_builder = YoutubeOptionsBuilder(download_dir, self._retries)
         self._progress_tracker = YoutubeProgressTracker(logger, event_loop=event_loop)
