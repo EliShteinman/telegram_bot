@@ -34,6 +34,8 @@
     "download_tg_file": "📥 **מוריד קובץ...**\n**שם קובץ:** `{filename}`\n**גודל:** `{size}`\n**סוג MIME:** `{mime_type}`",
     "download_progress_telegram": "⬇️ **מוריד מטלגרם...**\n**קובץ:** `{filename}`\n**גודל:** `{current_size}` / `{total_size}`\n**מהירות:** `{speed}/s`\n**זמן נותר:** `{eta}`\n**התקדמות:** `{percent}%`\n`[{progress_bar}]`",
     "download_progress_youtube": "⬇️ **מוריד מ-YouTube...**\n**פורמט:** `{format_type}`\n**גודל:** `{current_size}` / `{total_size}`\n**מהירות:** `{speed}/s`\n**זמן נותר:** `{eta}`\n**התקדמות:** `{percent}%`\n`[{progress_bar}]`",
+    "format_type_audio": "🎵 שמע בלבד",
+    "format_type_video": "🎬 וידאו",
     "downloaded_successfully": "📤 **מעלה קובץ...**\n**שם קובץ:** `{filename}`\n**גודל:** `{size}`",
     "download_error": "❗**המוריד נכשל**\n{error}\n__קישור - {link}__",
     "no_downloader_support": "❗ **לא נמצא מוריד תומך לכתובת URL זו:**\n`{url}`",

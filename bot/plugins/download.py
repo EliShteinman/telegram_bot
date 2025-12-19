@@ -584,7 +584,7 @@ async def youtube_callback(client, callback_query: CallbackQuery):
                 progress_bar = create_progress_bar(percentage)
                 speed, eta = calculate_speed_and_eta(current, total, start_time, now)
                 
-                format_type = '🎵 שמע בלבד' if audio_only else '🎬 וידאו'
+                format_type = Messages.format_type_audio(lang=lang) if audio_only else Messages.format_type_video(lang=lang)
                 
                 try:
                     await callback_query.message.edit(

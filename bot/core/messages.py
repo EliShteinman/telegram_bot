@@ -494,3 +494,13 @@ class Messages:
             percent=percent,
             progress_bar=progress_bar,
         )
+
+    @staticmethod
+    def format_type_audio(lang: str = 'he') -> str:
+        """Get audio format type string."""
+        return translator.get('download.format_type_audio', lang=lang)
+
+    @staticmethod
+    def format_type_video(lang: str = 'he') -> str:
+        """Get video format type string."""
+        return translator.get('download.format_type_video', lang=lang)
