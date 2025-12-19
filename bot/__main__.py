@@ -58,6 +58,7 @@ async def main():
             BotCommand('copy', Messages.command_copy_desc()),
             BotCommand('log', Messages.command_log_desc()),
             BotCommand('restart', Messages.command_restart_desc()),
+            BotCommand('debug', Messages.command_debug_desc()),
         ]
         await app.set_bot_commands(commands)
         LOGGER.info('Bot commands configured successfully')

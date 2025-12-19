@@ -15,8 +15,10 @@ from collections.abc import Callable
 from time import time
 from typing import Any
 
+from bot.core.context import get_user_lang
 from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
+from bot.core.progress import calculate_percentage, calculate_speed_and_eta, create_progress_bar
 from bot.core.validators import extract_id_from_gdrive_url, is_gdrive_link
 from bot.domain.models import UploadResult
 from bot.repositories.parent_folder_repository import ParentFolderRepository
@@ -137,7 +139,7 @@ class DownloadController:
         user_id: int,
     ) -> str:
         """Execute upload and format result."""
-        progress_callback = self._create_progress_callback(message, display_name, file_path)
+        progress_callback = self._create_progress_callback(message, display_name, file_path, user_id)
         result = await self._upload_file_with_callback(
             upload_service, file_path, display_name, mime_type, user_id, progress_callback
         )
@@ -163,10 +165,10 @@ class DownloadController:
         )
 
     def _create_progress_callback(
-        self, message: Any, display_name: str, file_path: str
+        self, message: Any, display_name: str, file_path: str, user_id: int
     ) -> Callable[[int, int], None]:
         """Create progress callback for upload."""
-        tracker = ProgressTracker(message, display_name, file_path, self._logger)
+        tracker = ProgressTracker(message, display_name, file_path, user_id, self._logger)
         return tracker.create_callback()
 
     def _format_upload_result(self, result: UploadResult) -> str:
@@ -211,12 +213,13 @@ class ProgressTracker:
     """Tracks upload progress and updates Telegram message."""
 
     def __init__(
-        self, message: Any, display_name: str, file_path: str, logger: logging.Logger
+        self, message: Any, display_name: str, file_path: str, user_id: int, logger: logging.Logger
     ) -> None:
         """Initialize progress tracker."""
         self._message = message
         self._display_name = display_name
         self._file_path = file_path
+        self._user_id = user_id
         self._logger = logger
         self._last_update_time = time()
         self._start_time = time()
@@ -261,34 +264,20 @@ class ProgressTracker:
 
     def _build_progress_message(self, current: int, total: int) -> str:
         """Build progress message text."""
-        percentage = int(current * 100 / total)
-        progress_bar = self._create_progress_bar(percentage)
-        speed, eta = self._calculate_speed_and_eta(current, total)
+        percentage = calculate_percentage(current, total)
+        progress_bar = create_progress_bar(percentage)
+        speed, eta = calculate_speed_and_eta(current, total, self._start_time, time())
+        lang = get_user_lang(self._user_id)
         return Messages.upload_progress(
-            self._display_name,
-            humanbytes(current),
-            humanbytes(total),
-            humanbytes(speed),
-            time_formatter(int(eta)),
-            str(int(percentage)),
-            progress_bar,
+            filename=self._display_name,
+            current_size=humanbytes(current),
+            total_size=humanbytes(total),
+            speed=humanbytes(speed),
+            eta=time_formatter(int(eta)),
+            percent=str(percentage),
+            progress_bar=progress_bar,
+            lang=lang,
         )
-
-    def _create_progress_bar(self, percentage: int) -> str:
-        """Create visual progress bar."""
-        filled = '█' * int(percentage / 10)
-        empty = '░' * (10 - int(percentage / 10))
-        return filled + empty
-
-    def _calculate_speed_and_eta(self, current: int, total: int) -> tuple[float, float]:
-        """Calculate upload speed and ETA."""
-        elapsed_time = time() - self._start_time
-        if elapsed_time <= 0:
-            return (0.0, 0.0)
-
-        speed = current / elapsed_time
-        eta = (total - current) / speed if speed > 0 else 0
-        return (speed, eta)
 
     async def _try_edit_message(self, message_text: str) -> None:
         """Try to edit message, log on failure."""
