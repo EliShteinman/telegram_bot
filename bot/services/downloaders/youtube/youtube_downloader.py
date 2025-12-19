@@ -63,8 +63,16 @@ class YoutubeDownloader:
         self._retries = retries if retries is not None else settings.YOUTUBE_DOWNLOAD_RETRIES
         self._logger = logger
 
+        # Get the current event loop for thread-safe async operations in yt-dlp
+        # This will be used by progress_tracker to bridge thread→loop boundary
+        try:
+            event_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            # No running loop - progress callbacks will be skipped
+            event_loop = None
+
         self._options_builder = YoutubeOptionsBuilder(download_dir, self._retries)
-        self._progress_tracker = YoutubeProgressTracker(logger)
+        self._progress_tracker = YoutubeProgressTracker(logger, event_loop=event_loop)
         self._metadata_extractor = YoutubeMetadataExtractor()
         self._format_query = YoutubeFormatQuery(self._options_builder, logger)
 

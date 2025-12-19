@@ -9,6 +9,7 @@ This controller handles the business logic for:
 Following CLAUDE.md standards: All methods ≤10 lines, strict OOP, dependency injection.
 """
 
+import asyncio
 import logging
 import os
 from collections.abc import Callable
@@ -224,6 +225,7 @@ class ProgressTracker:
         self._last_update_time = time()
         self._start_time = time()
         self._file_size = os.path.getsize(file_path)
+        self._pending_tasks: set[asyncio.Task] = set()
 
     def create_callback(self) -> Callable[[int, int], None]:
         """Create progress callback function."""
@@ -234,7 +236,10 @@ class ProgressTracker:
 
             try:
                 loop = asyncio.get_running_loop()
-                loop.create_task(self._update_progress(current, total))
+                task = loop.create_task(self._update_progress(current, total))
+                # Track task to prevent garbage collection
+                self._pending_tasks.add(task)
+                task.add_done_callback(self._pending_tasks.discard)
             except RuntimeError:
                 # No event loop running, skip update
                 pass
@@ -243,16 +248,22 @@ class ProgressTracker:
 
     async def _update_progress(self, current: int, total: int) -> None:
         """Update progress if enough time has passed."""
-        if not self._should_update():
+        if not self._should_update(current, total):
             return
 
         self._last_update_time = time()
         await self._send_progress_message(current, total)
 
-    def _should_update(self) -> bool:
+    def _should_update(self, current: int, total: int) -> bool:
         """Check if enough time passed since last update."""
         now = time()
-        return now - self._last_update_time >= 3
+        should_update = now - self._last_update_time >= 3
+
+        if not should_update:
+            percentage = calculate_percentage(current, total)
+            self._logger.debug(f'Skipping update (Throttled): {percentage}%')
+
+        return should_update
 
     async def _send_progress_message(self, current: int, total: int) -> None:
         """Send progress update message."""
