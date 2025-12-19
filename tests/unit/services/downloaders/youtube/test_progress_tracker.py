@@ -168,9 +168,11 @@ class TestYoutubeProgressTracker:
         assert len(calls) == 0
 
     @pytest.mark.asyncio
-    async def test_progress_hook_with_async_callback(self, tracker):
-        """Test progress hook with async callback."""
+    async def test_progress_hook_with_async_callback(self):
+        """Test progress hook with async callback using run_coroutine_threadsafe."""
         calls = []
+        event_loop = asyncio.get_event_loop()
+        tracker = YoutubeProgressTracker(event_loop=event_loop)
 
         async def async_callback(current, total):
             calls.append((current, total))
@@ -185,14 +187,16 @@ class TestYoutubeProgressTracker:
         # Call the hook (synchronous)
         hook(progress_dict)
 
-        # Wait for all pending tasks to complete
-        await asyncio.gather(*tracker._pending_tasks)
+        # Wait a moment for run_coroutine_threadsafe to complete
+        await asyncio.sleep(0.1)
 
         assert len(calls) == 1
         assert calls[0] == (1000, 5000)
 
-    def test_progress_hook_async_callback_no_event_loop(self, tracker, mock_logger):
-        """Test async callback handling when no event loop is available."""
+    def test_progress_hook_async_callback_no_event_loop(self, mock_logger):
+        """Test async callback handling when no event loop is provided."""
+        # Create tracker without event loop
+        tracker = YoutubeProgressTracker(event_loop=None)
         tracker._logger = mock_logger
         calls = []
 
@@ -206,12 +210,10 @@ class TestYoutubeProgressTracker:
             'total_bytes': 5000,
         }
 
-        # Mock both get_running_loop and get_event_loop to raise RuntimeError
-        with patch('asyncio.get_running_loop', side_effect=RuntimeError('No running loop')):
-            with patch('asyncio.get_event_loop', side_effect=RuntimeError('No event loop')):
-                hook(progress_dict)
+        # Call hook without event loop
+        hook(progress_dict)
 
         # Verify debug log was called
         mock_logger.debug.assert_called_once()
-        assert 'No event loop available' in mock_logger.debug.call_args[0][0]
+        assert 'No event loop provided' in mock_logger.debug.call_args[0][0]
         assert len(calls) == 0
