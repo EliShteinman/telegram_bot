@@ -8,6 +8,7 @@ downloading the video content.
 import asyncio
 import concurrent.futures
 import logging
+from typing import Any, cast
 
 import yt_dlp
 
@@ -69,7 +70,7 @@ class YoutubeFormatQuery:
             info_dict = await asyncio.get_event_loop().run_in_executor(
                 pool, lambda: ytdl.extract_info(url, download=False)
             )
-        return info_dict  # type: ignore[no-any-return]
+        return cast(dict[str, Any] | None, info_dict)
 
     def _process_format_info(self, info_dict: dict | None) -> list[dict]:
         """Process format information from info dict."""
@@ -78,7 +79,7 @@ class YoutubeFormatQuery:
 
         formats = info_dict.get('formats', [])
         self._enrich_formats_with_metadata(formats, info_dict)
-        return formats  # type: ignore[no-any-return]
+        return cast(list[dict[str, Any]], formats)
 
     def _enrich_formats_with_metadata(self, formats: list[dict], info_dict: dict) -> None:
         """Enrich format dicts with video metadata."""

@@ -5,6 +5,8 @@ This class handles progress hook creation, progress updates,
 and safe callback invocation for yt-dlp downloads.
 """
 
+import asyncio
+import inspect
 import logging
 import threading
 import time
@@ -27,11 +29,22 @@ class YoutubeProgressTracker:
         - Uncle Bob Compliance (all methods ≤10 lines)
     """
 
-    def __init__(self, logger: logging.Logger = LOGGER) -> None:
-        """Initialize progress tracker."""
+    def __init__(
+        self, logger: logging.Logger = LOGGER, *, event_loop: asyncio.AbstractEventLoop | None = None
+    ) -> None:
+        """
+        Initialize progress tracker.
+
+        Args:
+            logger: Logger instance
+            event_loop: Main event loop for thread-safe async operations (required for yt-dlp).
+                Must be passed as keyword argument.
+        """
         self._logger = logger
         self._progress_tracker: dict[str, Any] = {}
         self._stop_event = threading.Event()
+        self._pending_tasks: set[Any] = set()  # Can hold both Task and Future objects
+        self._main_loop = event_loop
 
     def initialize(self) -> None:
         """Initialize progress tracking state."""
@@ -45,28 +58,50 @@ class YoutubeProgressTracker:
     def cleanup(self) -> None:
         """Cleanup progress tracking resources."""
         self._stop_event.set()
+        self._pending_tasks.clear()
 
     def create_progress_hook(
         self,
         callback: Callable[[int, int], None] | None,
     ) -> Callable:
-        """Create yt-dlp-compatible progress hook."""
+        """
+        Create yt-dlp-compatible progress hook.
 
+        Note: The hook must be synchronous as required by yt-dlp.
+        If the callback is async, it will be scheduled as a task without blocking.
+        """
         def hook(progress_dict: dict) -> None:
             if progress_dict['status'] == 'downloading':
-                self._update_progress(progress_dict, callback)
+                current, total = self._extract_progress_values(progress_dict)
+                if callback and total > 0:
+                    # Check if callback is async
+                    if inspect.iscoroutinefunction(callback):
+                        # Schedule async callback without blocking
+                        self._schedule_async_callback(callback, current, total)
+                    else:
+                        # Synchronous callback, call directly
+                        self._invoke_callback_safely(callback, current, total)
 
         return hook
 
-    def _update_progress(
-        self,
-        progress_dict: dict,
-        callback: Callable[[int, int], None] | None,
-    ) -> None:
-        """Update progress state and invoke callback."""
-        current, total = self._extract_progress_values(progress_dict)
-        if callback and total > 0:
-            self._invoke_callback_safely(callback, current, total)
+    def _schedule_async_callback(self, callback: Callable, current: int, total: int) -> None:
+        """
+        Schedule async callback from yt-dlp thread context.
+
+        Uses run_coroutine_threadsafe to bridge thread→loop boundary safely.
+        """
+        if self._main_loop is None:
+            self._logger.debug('No event loop provided, skipping async callback')
+            return
+
+        try:
+            # Use run_coroutine_threadsafe for thread-safe async execution
+            future = asyncio.run_coroutine_threadsafe(callback(current, total), self._main_loop)
+            # Track future to prevent garbage collection
+            self._pending_tasks.add(future)
+            future.add_done_callback(self._pending_tasks.discard)
+        except Exception as e:
+            self._logger.warning(f'Failed to schedule async callback: {e}')
 
     def _extract_progress_values(self, progress_dict: dict) -> tuple[int, int]:
         """Extract current and total bytes from progress dict."""

@@ -5,18 +5,19 @@ Registers Pyrogram handlers for admin-only commands and delegates
 business logic to AdminController.
 """
 
-import asyncio
 import html
 import logging
 from pathlib import Path
 
 from pyrogram import Client, filters
-from pyrogram.errors import FloodWait, RPCError
-from pyrogram.types import Message
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from bot import DOWNLOAD_DIRECTORY, SUDO_USERS
-from bot.core.config import settings
 from bot.controllers.admin_controller import AdminController
+from bot.core.config import settings
+from bot.core.context import get_user_lang
+from bot.core.logger import is_debug_enabled, set_logging_level
+from bot.core.messages import Messages
 
 LOGGER = logging.getLogger(__name__)
 
@@ -29,80 +30,66 @@ _admin_controller = AdminController(
 
 
 @Client.on_message(
-    filters.private & filters.incoming & filters.command(['log']) & filters.user(SUDO_USERS),
+    filters.private & filters.incoming & filters.command(['log', 'logs']) & filters.user(SUDO_USERS),
     group=2,
 )
 async def send_log_handler(client: Client, message: Message) -> None:
-    """Handler for /log command - sends log file to authorized users."""
-    if not _admin_controller.log_file_exists():
-        await _send_log_not_found(message)
+    """Handler for /log command - shows log selection menu."""
+    lang = get_user_lang(message.from_user.id)
+    
+    keyboard = InlineKeyboardMarkup(
+        [
+            [
+                InlineKeyboardButton(Messages.log_app_button(lang=lang), callback_data='log_app'),
+                InlineKeyboardButton(Messages.log_error_button(lang=lang), callback_data='log_errors'),
+            ]
+        ]
+    )
+
+    await message.reply_text(
+        Messages.log_selection(lang=lang),
+        quote=True,
+        reply_markup=keyboard,
+    )
+
+
+# Callback query filter for log selection
+log_callback_filter = filters.create(lambda _, __, query: query.data.startswith('log_'))
+
+
+@Client.on_callback_query(log_callback_filter & filters.user(SUDO_USERS))
+async def handle_log_selection(client: Client, callback_query) -> None:
+    """Handle log file selection callback."""
+    lang = get_user_lang(callback_query.from_user.id)
+    log_type = callback_query.data.split('_')[1]  # 'app' or 'errors'
+    log_file = 'logs/app.log' if log_type == 'app' else 'logs/errors.log'
+
+    # Answer callback to remove loading state
+    await callback_query.answer()
+
+    # Check if log file exists
+    if not Path(log_file).exists():
+        await callback_query.message.edit_text(Messages.log_not_found(log_file, lang=lang))
         return
 
-    await _send_log_file(client, message)
-
-
-async def _send_log_not_found(message: Message) -> None:
-    """Send error message when log file not found."""
-    log_path = _admin_controller.get_log_file_path()
-    await message.reply_text(
-        f'❌ **קובץ היומן לא נמצא!**\n__נתיב: {log_path}__',
-        quote=True,
-    )
-
-
-async def _send_log_file(client: Client, message: Message) -> None:
-    """Send log file to user."""
     try:
-        status_msg = await message.reply_text('📤 **שולח את קובץ היומן...**', quote=True)
-        await _upload_log_file(client, message)
-        _admin_controller.log_send_success(message.from_user.id)
-        await status_msg.edit('✅ **קובץ היומן נשלח בהצלחה!**')
-    except FloodWait as e:
-        await _handle_flood_wait(message, e)
-    except RPCError as e:
-        await _handle_rpc_error(message, e)
-    except Exception as e:
-        await _handle_unexpected_error(message, e)
-
-
-async def _upload_log_file(client: Client, message: Message) -> None:
-    """Upload log file to Telegram."""
-    log_path = _admin_controller.get_log_file_path()
-    with open(log_path, 'rb') as f:
-        await client.send_document(
-            message.chat.id,
-            document=f,
-            file_name=f.name,
-            reply_to_message_id=message.id,
+        # Send the log file
+        status_msg = await callback_query.message.edit_text(Messages.log_sending(lang=lang))
+        with open(log_file, 'rb') as f:
+            await client.send_document(
+                callback_query.message.chat.id,
+                document=f,
+                file_name=Path(log_file).name,
+                reply_to_message_id=callback_query.message.id,
+            )
+        await status_msg.edit(Messages.log_sent_success(lang=lang))
+        LOGGER.info(
+            f'Log file sent: {log_type} to user {callback_query.from_user.id}',
+            extra={'log_type': log_type, 'user_id': callback_query.from_user.id},
         )
-
-
-async def _handle_flood_wait(message: Message, error: FloodWait) -> None:
-    """Handle FloodWait error."""
-    _admin_controller.log_flood_wait(error.value)
-    await message.reply_text(
-        f'⚠️ **התגלתה הגבלת קצב. יש לחכות {error.value} שניות**',
-        quote=True,
-    )
-    await asyncio.sleep(error.value)
-
-
-async def _handle_rpc_error(message: Message, error: RPCError) -> None:
-    """Handle RPC error."""
-    LOGGER.error(f'RPC Error: {error}')
-    await message.reply_text(
-        f'❌ **שגיאת API:** `{html.escape(str(error))}`',
-        quote=True,
-    )
-
-
-async def _handle_unexpected_error(message: Message, error: Exception) -> None:
-    """Handle unexpected error."""
-    LOGGER.error(f'Unexpected error: {error}', exc_info=True)
-    await message.reply_text(
-        f'❌ **שגיאה לא צפויה:** `{html.escape(str(error))}`',
-        quote=True,
-    )
+    except Exception as e:
+        LOGGER.error(f'Error sending log file: {e}', exc_info=True)
+        await callback_query.message.edit_text(Messages.log_error(html.escape(str(e)), lang=lang))
 
 
 @Client.on_message(
@@ -111,26 +98,83 @@ async def _handle_unexpected_error(message: Message, error: Exception) -> None:
 )
 async def restart_handler(client: Client, message: Message) -> None:
     """Handler for /restart command - restarts bot for authorized users."""
-    restart_msg = await message.reply_text('🔄 **מפעיל מחדש את הבוט...**', quote=True)
+    lang = get_user_lang(message.from_user.id)
+    restart_msg = await message.reply_text(Messages.restart_in_progress(lang=lang), quote=True)
 
     try:
-        await _execute_restart(message, restart_msg)
+        await _execute_restart(message, restart_msg, lang)
     except Exception as e:
-        await _handle_restart_error(restart_msg, e)
+        await _handle_restart_error(restart_msg, e, lang)
 
 
-async def _execute_restart(message: Message, status_msg: Message) -> None:
+async def _execute_restart(message: Message, status_msg: Message, lang: str) -> None:
     """Execute bot restart."""
     if not _admin_controller.prepare_restart():
         raise RuntimeError('Failed to prepare for restart')
 
-    await status_msg.edit('♻️ **הבוט מופעל מחדש בהצלחה!**')
+    await status_msg.edit(Messages.restart_success(lang=lang))
     _admin_controller.execute_restart(message.from_user.id)
 
 
-async def _handle_restart_error(status_msg: Message, error: Exception) -> None:
+async def _handle_restart_error(status_msg: Message, error: Exception, lang: str) -> None:
     """Handle restart error."""
     _admin_controller.log_restart_error(error)
-    await status_msg.edit(
-        f'❌ **שגיאה בהפעלה מחדש:** `{html.escape(str(error))}`'
+    await status_msg.edit(Messages.restart_error(html.escape(str(error)), lang=lang))
+
+
+@Client.on_message(
+    filters.private & filters.incoming & filters.command(['debug']) & filters.user(SUDO_USERS),
+    group=2,
+)
+async def debug_status_handler(client: Client, message: Message) -> None:
+    """Handler for /debug command - shows debug status with toggle button."""
+    lang = get_user_lang(message.from_user.id)
+    debug_enabled = is_debug_enabled()
+    
+    status_text = Messages.debug_status_active(lang=lang) if debug_enabled else Messages.debug_status_inactive(lang=lang)
+    button_text = Messages.debug_toggle_disable(lang=lang) if debug_enabled else Messages.debug_toggle_enable(lang=lang)
+    
+    keyboard = InlineKeyboardMarkup(
+        [[InlineKeyboardButton(button_text, callback_data='debug_toggle')]]
     )
+    
+    await message.reply_text(status_text, quote=True, reply_markup=keyboard)
+
+
+# Callback query filter for debug toggle
+debug_callback_filter = filters.create(lambda _, __, query: query.data == 'debug_toggle')
+
+
+@Client.on_callback_query(debug_callback_filter & filters.user(SUDO_USERS))
+async def handle_debug_toggle(client: Client, callback_query) -> None:
+    """Handle debug toggle callback."""
+    lang = get_user_lang(callback_query.from_user.id)
+    
+    # Answer callback to remove loading state
+    await callback_query.answer()
+    
+    try:
+        # Toggle debug mode
+        current_state = is_debug_enabled()
+        new_state = not current_state
+        set_logging_level(debug=new_state)
+        
+        # Update message with new status
+        status_text = Messages.debug_status_active(lang=lang) if new_state else Messages.debug_status_inactive(lang=lang)
+        button_text = Messages.debug_toggle_disable(lang=lang) if new_state else Messages.debug_toggle_enable(lang=lang)
+        
+        keyboard = InlineKeyboardMarkup(
+            [[InlineKeyboardButton(button_text, callback_data='debug_toggle')]]
+        )
+        
+        await callback_query.message.edit_text(status_text, reply_markup=keyboard)
+        
+        # Log the change
+        action = 'enabled' if new_state else 'disabled'
+        LOGGER.info(
+            f'Debug mode {action} by user {callback_query.from_user.id}',
+            extra={'user_id': callback_query.from_user.id, 'debug_enabled': new_state},
+        )
+    except Exception as e:
+        LOGGER.error(f'Error toggling debug mode: {e}', exc_info=True)
+        await callback_query.message.edit_text(Messages.debug_error(html.escape(str(e)), lang=lang))

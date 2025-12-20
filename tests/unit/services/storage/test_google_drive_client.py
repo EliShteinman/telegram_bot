@@ -64,7 +64,7 @@ class TestGoogleDriveClient:
         with patch('bot.services.storage.google_drive_client.build') as mock_build:
             mock_build.side_effect = Exception('Service unavailable')
 
-            with pytest.raises(Exception):
+            with pytest.raises(Exception):  # noqa: B017
                 GoogleDriveClient(credentials=mock_credentials)
 
     @pytest.mark.asyncio

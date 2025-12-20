@@ -14,8 +14,10 @@ from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMa
 from bot import DOWNLOAD_DIRECTORY
 from bot.controllers.download_controller import DownloadController
 from bot.core.constants import BotCommands
+from bot.core.context import get_user_lang
 from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
+from bot.core.progress import calculate_percentage, calculate_speed_and_eta, create_progress_bar
 from bot.core.validators import safe_filename
 from bot.helpers.sql_helper import SESSION
 from bot.plugins.filters import CustomFilters
@@ -42,11 +44,13 @@ def _get_controller() -> DownloadController:
 async def _download(client, message):
     """טיפול בהורדת קבצים מקישורים ישירים"""
     user_id = message.from_user.id
+    lang = get_user_lang(user_id)
+
     if not message.media:
         sent_message = await message.reply_text('🕵️**בודק קישור...**', quote=True)
         link = message.command[1] if message.command else message.text
         if 'drive.google.com' in link:
-            await sent_message.edit(Messages.CLONING.format(link))
+            await sent_message.edit(Messages.cloning(link, lang=lang))
             LOGGER.info(f'Copy:{user_id}: {link}')
             controller = _get_controller()
             msg = await controller.handle_clone(user_id, link)
@@ -70,7 +74,7 @@ async def _download(client, message):
                     dl_path = DOWNLOAD_DIRECTORY
 
                 LOGGER.info(f'Download:{user_id}: {link}')
-                await sent_message.edit(Messages.DOWNLOADING.format(link))
+                await sent_message.edit(Messages.downloading(link, lang=lang))
 
                 # Create download manager with available downloaders
                 download_manager = DownloadManager(
@@ -87,7 +91,9 @@ async def _download(client, message):
                     display_name = download_result.display_name or os.path.basename(file_path)
                     file_size = os.path.getsize(file_path)
                     await sent_message.edit(
-                        Messages.DOWNLOADED_SUCCESSFULLY.format(display_name, humanbytes(file_size))
+                        Messages.downloaded_successfully(
+                            display_name, humanbytes(file_size), lang=lang
+                        )
                     )
 
                     # זיהוי סוג הקובץ על פי הסיומת
@@ -118,7 +124,7 @@ async def _download(client, message):
                     os.remove(file_path)
                 else:
                     error_msg = download_result.error_message or 'Unknown error'
-                    await sent_message.edit(Messages.DOWNLOAD_ERROR.format(error_msg, link))
+                    await sent_message.edit(Messages.download_error(error_msg, link, lang=lang))
             except FloodWait as e:
                 await sent_message.edit(f'**⚠️ הגבלת קצב: המתן {e.x} שניות**')
                 await asyncio.sleep(e.x)
@@ -141,6 +147,8 @@ async def _telegram_file(client: Client, message) -> None:
     תוך שמירת שם התצוגה המקורי ל-Google Drive
     """
     user_id: int = message.from_user.id
+    lang = get_user_lang(user_id)
+
     LOGGER.debug(f'_telegram_file called: user_id={user_id}, message_id={message.id}')
     sent_message = await message.reply_text('🕵️**בודק קובץ...**', quote=True)
 
@@ -171,10 +179,14 @@ async def _telegram_file(client: Client, message) -> None:
         # DEBUG: Log raw file attributes from Telegram API
         raw_filename = getattr(file, 'file_name', None)
         raw_mime = getattr(file, 'mime_type', None)
+        raw_size = getattr(file, 'file_size', 0)
         LOGGER.debug(
-            f'Incoming {media_type} file attributes: '
-            f'file_name={repr(raw_filename)}, mime_type={repr(raw_mime)}, '
-            f'file_id={file.file_id}, file_size={getattr(file, "file_size", 0)}'
+            f'Incoming Telegram File:\n'
+            f'Name: {raw_filename}\n'
+            f'Size: {humanbytes(raw_size)} ({raw_size} bytes)\n'
+            f'ID: {file.file_id}\n'
+            f'Mime: {raw_mime if raw_mime else "N/A"}\n'
+            f'Type: {media_type}'
         )
 
         # עדכון לגבי הקובץ שמתקבל
@@ -189,10 +201,11 @@ async def _telegram_file(client: Client, message) -> None:
         # Display temporary name in UI (will be replaced with final name later)
         display_temp_name = original_filename if original_filename else f'{media_type}-{user_id}'
         await sent_message.edit(
-            Messages.DOWNLOAD_TG_FILE.format(
+            Messages.download_tg_file(
                 display_temp_name,
                 humanbytes(file_size),
                 getattr(file, 'mime_type', 'unknown/type'),
+                lang=lang,
             )
         )
         LOGGER.info(f'Download:{user_id}: {file.file_id}')
@@ -260,27 +273,33 @@ async def _telegram_file(client: Client, message) -> None:
             last_update_time = now
 
             if total > 0:
-                percentage = int(current * 100 / total)
-                progress_bar = '█' * int(percentage / 10) + '░' * (10 - int(percentage / 10))
+                percentage = calculate_percentage(current, total)
+                progress_bar = create_progress_bar(percentage)
+                speed, eta = calculate_speed_and_eta(current, total, start_time, now)
 
-                # חישוב מהירות ממוצעת
-                elapsed_time = now - start_time
-                if elapsed_time > 0:
-                    speed = current / elapsed_time
-                    eta = (total - current) / speed if speed > 0 else 0
+                # DEBUG: Log progress attempt
+                LOGGER.debug(
+                    f'Telegram download progress: {percentage}% '
+                    f'({humanbytes(current)}/{humanbytes(total)}) '
+                    f'Speed: {humanbytes(speed)}/s, ETA: {time_formatter(int(eta))}'
+                )
 
-                    try:
-                        await sent_message.edit(
-                            f'**⬇️ מוריד מטלגרם...**\n'
-                            f'**קובץ:** `{getattr(file, "file_name", "Unknown")}`\n'
-                            f'**גודל:** `{humanbytes(current)}` / `{humanbytes(total)}`\n'
-                            f'**מהירות:** `{humanbytes(speed)}/s`\n'
-                            f'**זמן נותר:** `{time_formatter(int(eta))}`\n'
-                            f'**התקדמות:** `{percentage}%`\n'
-                            f'`[{progress_bar}]`'
+                try:
+                    await sent_message.edit(
+                        Messages.download_progress_telegram(
+                            filename=original_filename,
+                            current_size=humanbytes(current),
+                            total_size=humanbytes(total),
+                            speed=humanbytes(speed),
+                            eta=time_formatter(int(eta)),
+                            percent=str(percentage),
+                            progress_bar=progress_bar,
+                            lang=lang,
                         )
-                    except Exception as e:
-                        LOGGER.warning(f'Error updating Telegram download progress: {e}')
+                    )
+                    LOGGER.debug('Telegram download UI update successful')
+                except Exception as e:
+                    LOGGER.error(f'Error updating Telegram download progress: {e}', exc_info=True)
 
         # הורדת הקובץ מטלגרם עם שם מקומי ייחודי
         LOGGER.info(
@@ -293,8 +312,8 @@ async def _telegram_file(client: Client, message) -> None:
         LOGGER.info(f'Download completed: {file_path}')
 
         await sent_message.edit(
-            Messages.DOWNLOADED_SUCCESSFULLY.format(
-                original_filename, humanbytes(os.path.getsize(file_path))
+            Messages.downloaded_successfully(
+                original_filename, humanbytes(os.path.getsize(file_path)), lang=lang
             )
         )
 
@@ -329,7 +348,7 @@ async def _telegram_file(client: Client, message) -> None:
             exc_info=True,
             extra={'user_id': user_id, 'error_type': type(e).__name__},
         )
-        await sent_message.edit(Messages.WENT_WRONG)
+        await sent_message.edit(Messages.went_wrong(lang=lang))
     except Exception as e:
         LOGGER.error(
             f'Unexpected error in _telegram_file for user {user_id}: {e}',
@@ -351,6 +370,8 @@ async def _telegram_file(client: Client, message) -> None:
 async def _ytdl(client, message):
     """הורדת סרטונים מיוטיוב ומקורות דומים"""
     user_id = message.from_user.id
+    lang = get_user_lang(user_id)
+
     if len(message.command) > 1 or ('youtu' in message.text):
         # קבל את הקישור מהפקודה או מהטקסט עצמו
         if len(message.command) > 1:
@@ -363,7 +384,7 @@ async def _ytdl(client, message):
                     link = word
                     break
             else:
-                await message.reply_text(Messages.PROVIDE_YTDL_LINK, quote=True)
+                await message.reply_text(Messages.provide_ytdl_link(lang=lang), quote=True)
                 return
 
         sent_message = await message.reply_text('🕵️**בודק קישור...**', quote=True)
@@ -482,7 +503,7 @@ async def _ytdl(client, message):
             LOGGER.error(f'Error fetching YouTube video info: {e}')
             await sent_message.edit(f'**❌ שגיאה:** `{str(e)}`')
     else:
-        await message.reply_text(Messages.PROVIDE_YTDL_LINK, quote=True)
+        await message.reply_text(Messages.provide_ytdl_link(lang=lang), quote=True)
 
 
 # טיפול בלחיצות על כפתורים
@@ -545,11 +566,63 @@ async def youtube_callback(client, callback_query: CallbackQuery):
 
         LOGGER.info(f'Downloading YouTube in format {format_id} (audio only: {audio_only})')
 
+        # יצירת משתנים לעדכוני התקדמות
+        start_time = time()
+        last_update_time = time()
+        lang = get_user_lang(user_id)
+
+        # פונקציית callback לעדכוני התקדמות
+        async def youtube_progress_callback(current, total):
+            nonlocal last_update_time
+
+            now = time()
+            # עדכון לא יותר מפעם ב-5 שניות
+            if now - last_update_time < 5:
+                return
+
+            last_update_time = now
+
+            if total > 0:
+                percentage = calculate_percentage(current, total)
+                progress_bar = create_progress_bar(percentage)
+                speed, eta = calculate_speed_and_eta(current, total, start_time, now)
+
+                # DEBUG: Log calculated progress stats
+                LOGGER.debug(
+                    f'YouTube download progress: {percentage}% '
+                    f'({humanbytes(current)}/{humanbytes(total)}) '
+                    f'Speed: {humanbytes(speed)}/s, ETA: {time_formatter(int(eta))}'
+                )
+
+                format_type = (
+                    Messages.format_type_audio(lang=lang)
+                    if audio_only
+                    else Messages.format_type_video(lang=lang)
+                )
+
+                try:
+                    await callback_query.message.edit(
+                        Messages.download_progress_youtube(
+                            format_type=format_type,
+                            current_size=humanbytes(current),
+                            total_size=humanbytes(total),
+                            speed=humanbytes(speed),
+                            eta=time_formatter(int(eta)),
+                            percent=str(percentage),
+                            progress_bar=progress_bar,
+                            lang=lang,
+                        )
+                    )
+                    LOGGER.debug('YouTube download UI update successful')
+                except Exception as e:
+                    LOGGER.warning(f'Error updating YouTube download progress: {e}')
+
         # הורדת הסרטון עם הפורמט שנבחר
         youtube_downloader = YoutubeDownloader(download_dir=DOWNLOAD_DIRECTORY)
         download_result = await youtube_downloader.download(
             url=link,
             destination=DOWNLOAD_DIRECTORY,
+            progress_callback=youtube_progress_callback,
             audio_only=audio_only,
             format_id=format_id,
         )

@@ -2,7 +2,8 @@
 Tests for bot/core/logger.py
 
 Tests validate that the logging system correctly initializes handlers, creates directories,
-and configures log levels for both console and file outputs.
+and configures log levels for both console and file outputs. Additionally tests the dual-channel
+architecture (app.log and errors.log) and dynamic level toggling.
 """
 
 import logging
@@ -11,22 +12,29 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from bot.core.logger import setup_logging
+from bot.core.logger import set_logging_level, setup_logging
 
 
 @pytest.fixture
 def clean_logging():
     """Reset logging configuration before and after each test."""
-    # Clear all handlers before test
     root_logger = logging.getLogger()
     root_logger.handlers.clear()
-    root_logger.setLevel(logging.WARNING)  # Reset to default
+    root_logger.setLevel(logging.WARNING)
+
+    import bot.core.logger as logger_module
+
+    logger_module._console_handler = None
+    logger_module._app_log_handler = None
+    logger_module._error_log_handler = None
 
     yield
 
-    # Cleanup after test
     root_logger.handlers.clear()
     root_logger.setLevel(logging.WARNING)
+    logger_module._console_handler = None
+    logger_module._app_log_handler = None
+    logger_module._error_log_handler = None
 
 
 @pytest.fixture
@@ -34,18 +42,15 @@ def mock_settings(monkeypatch, tmp_path):
     """Mock settings with test-specific configuration."""
     from bot.core import config
 
-    # Create a test log file path in tmp directory
-    test_log_file = tmp_path / 'test_logs' / 'test_bot.log'
-
-    # Create a mock Settings object with test values
     mock_settings_obj = MagicMock()
     mock_settings_obj.LOG_LEVEL = 'INFO'
-    mock_settings_obj.LOG_FILE = test_log_file
-    mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024  # 10 MB
+    mock_settings_obj.LOG_FILE = tmp_path / 'logs' / 'bot.log'
+    mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
     mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
 
-    # Patch the settings singleton
     monkeypatch.setattr(config, 'settings', mock_settings_obj)
+
+    monkeypatch.chdir(tmp_path)
 
     return mock_settings_obj
 
@@ -54,28 +59,23 @@ class TestDirectoryCreation:
     """Test that setup_logging safely creates log directories."""
 
     def test_creates_log_directory_if_not_exists(self, clean_logging, tmp_path, monkeypatch):
-        """Test that setup_logging creates parent directory for log file."""
+        """Test that setup_logging creates log directory for both log files."""
         from bot.core import config
 
-        # Create a log file path in a non-existent directory
-        log_dir = tmp_path / 'logs' / 'nested' / 'deep'
-        log_file = log_dir / 'bot.log'
+        monkeypatch.chdir(tmp_path)
 
-        # Verify directory doesn't exist yet
+        log_dir = tmp_path / 'logs'
         assert not log_dir.exists()
 
-        # Mock settings with our test path
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'INFO'
-        mock_settings_obj.LOG_FILE = log_file
+        mock_settings_obj.LOG_FILE = log_dir / 'bot.log'
         mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
         mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
-        # Call setup_logging
         setup_logging()
 
-        # Verify directory was created
         assert log_dir.exists()
         assert log_dir.is_dir()
 
@@ -83,35 +83,32 @@ class TestDirectoryCreation:
         """Test that setup_logging works when directory already exists."""
         from bot.core import config
 
-        # Create directory beforehand
-        log_dir = tmp_path / 'existing_logs'
-        log_dir.mkdir(parents=True, exist_ok=True)
-        log_file = log_dir / 'bot.log'
+        monkeypatch.chdir(tmp_path)
 
-        # Mock settings
+        log_dir = tmp_path / 'logs'
+        log_dir.mkdir(parents=True, exist_ok=True)
+
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'INFO'
-        mock_settings_obj.LOG_FILE = log_file
+        mock_settings_obj.LOG_FILE = log_dir / 'bot.log'
         mock_settings_obj.LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
         mock_settings_obj.LOG_FILE_BACKUP_COUNT = 5
         monkeypatch.setattr(config, 'settings', mock_settings_obj)
 
-        # Should not raise an error
         setup_logging()
 
-        # Verify directory still exists
         assert log_dir.exists()
 
 
 class TestHandlersConfiguration:
     """Test that setup_logging configures handlers correctly."""
 
-    def test_attaches_two_handlers(self, clean_logging, mock_settings):
-        """Test that setup_logging attaches both StreamHandler and RotatingFileHandler."""
+    def test_attaches_three_handlers(self, clean_logging, mock_settings):
+        """Test that setup_logging attaches StreamHandler and two RotatingFileHandlers."""
         setup_logging()
 
         root_logger = logging.getLogger()
-        assert len(root_logger.handlers) == 2
+        assert len(root_logger.handlers) == 3
 
     def test_has_stream_handler(self, clean_logging, mock_settings):
         """Test that a StreamHandler (console) is configured."""
@@ -125,25 +122,34 @@ class TestHandlersConfiguration:
         ]
         assert len(stream_handlers) == 1
 
-    def test_has_rotating_file_handler(self, clean_logging, mock_settings):
-        """Test that a RotatingFileHandler (file) is configured."""
+    def test_has_two_rotating_file_handlers(self, clean_logging, mock_settings):
+        """Test that two RotatingFileHandlers are configured (app.log and errors.log)."""
         setup_logging()
 
         root_logger = logging.getLogger()
         file_handlers = [h for h in root_logger.handlers if isinstance(h, RotatingFileHandler)]
-        assert len(file_handlers) == 1
+        assert len(file_handlers) == 2
+
+    def test_app_log_and_errors_log_exist(self, clean_logging, mock_settings, tmp_path):
+        """Test that both app.log and errors.log files are created."""
+        setup_logging()
+
+        app_log = tmp_path / 'logs' / 'app.log'
+        errors_log = tmp_path / 'logs' / 'errors.log'
+
+        assert app_log.exists()
+        assert errors_log.exists()
 
     def test_rotating_file_handler_configuration(self, clean_logging, mock_settings):
-        """Test that RotatingFileHandler has correct configuration."""
+        """Test that RotatingFileHandlers have correct configuration."""
         setup_logging()
 
         root_logger = logging.getLogger()
-        file_handler = [h for h in root_logger.handlers if isinstance(h, RotatingFileHandler)][0]
+        file_handlers = [h for h in root_logger.handlers if isinstance(h, RotatingFileHandler)]
 
-        # Verify rotation settings
-        assert file_handler.maxBytes == 10 * 1024 * 1024  # 10 MB
-        assert file_handler.backupCount == 5
-        # Note: encoding is set during initialization but not directly accessible
+        for handler in file_handlers:
+            assert handler.maxBytes == 10 * 1024 * 1024
+            assert handler.backupCount == 5
 
     def test_handlers_have_formatters(self, clean_logging, mock_settings):
         """Test that all handlers have formatters configured."""
@@ -168,7 +174,8 @@ class TestLogLevels:
         """Test that StreamHandler uses LOG_LEVEL from settings."""
         from bot.core import config
 
-        # Test with INFO level
+        monkeypatch.chdir(tmp_path)
+
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'INFO'
         mock_settings_obj.LOG_FILE = tmp_path / 'test.log'
@@ -190,7 +197,8 @@ class TestLogLevels:
         """Test that StreamHandler level changes with settings."""
         from bot.core import config
 
-        # Test with WARNING level
+        monkeypatch.chdir(tmp_path)
+
         mock_settings_obj = MagicMock()
         mock_settings_obj.LOG_LEVEL = 'WARNING'
         mock_settings_obj.LOG_FILE = tmp_path / 'test.log'
@@ -208,13 +216,172 @@ class TestLogLevels:
         ]
         assert stream_handlers[0].level == logging.WARNING
 
-    def test_file_handler_always_debug(self, clean_logging, mock_settings):
-        """Test that RotatingFileHandler is always set to DEBUG level."""
+    def test_app_log_handler_uses_configured_level(self, clean_logging, mock_settings):
+        """Test that app.log handler uses LOG_LEVEL from settings."""
         setup_logging()
 
         root_logger = logging.getLogger()
         file_handlers = [h for h in root_logger.handlers if isinstance(h, RotatingFileHandler)]
-        assert file_handlers[0].level == logging.DEBUG
+
+        app_log_handler = next(h for h in file_handlers if 'app.log' in h.baseFilename)
+        assert app_log_handler.level == logging.INFO
+
+    def test_error_log_handler_always_error(self, clean_logging, mock_settings):
+        """Test that errors.log handler is always set to ERROR level."""
+        setup_logging()
+
+        root_logger = logging.getLogger()
+        file_handlers = [h for h in root_logger.handlers if isinstance(h, RotatingFileHandler)]
+
+        error_log_handler = next(h for h in file_handlers if 'errors.log' in h.baseFilename)
+        assert error_log_handler.level == logging.ERROR
+
+
+class TestDualChannelLogging:
+    """Test that app.log and errors.log receive appropriate messages."""
+
+    def test_info_message_in_app_log_not_errors_log(self, clean_logging, mock_settings, tmp_path):
+        """Test that INFO messages go to app.log but not errors.log."""
+        setup_logging()
+
+        test_logger = logging.getLogger('test')
+        test_logger.info('This is an info message')
+
+        app_log = tmp_path / 'logs' / 'app.log'
+        errors_log = tmp_path / 'logs' / 'errors.log'
+
+        app_log_content = app_log.read_text()
+        errors_log_content = errors_log.read_text()
+
+        assert 'This is an info message' in app_log_content
+        assert 'This is an info message' not in errors_log_content
+
+    def test_error_message_in_both_logs(self, clean_logging, mock_settings, tmp_path):
+        """Test that ERROR messages go to both app.log and errors.log."""
+        setup_logging()
+
+        test_logger = logging.getLogger('test')
+        test_logger.error('This is an error message')
+
+        app_log = tmp_path / 'logs' / 'app.log'
+        errors_log = tmp_path / 'logs' / 'errors.log'
+
+        app_log_content = app_log.read_text()
+        errors_log_content = errors_log.read_text()
+
+        assert 'This is an error message' in app_log_content
+        assert 'This is an error message' in errors_log_content
+
+    def test_critical_message_in_both_logs(self, clean_logging, mock_settings, tmp_path):
+        """Test that CRITICAL messages go to both app.log and errors.log."""
+        setup_logging()
+
+        test_logger = logging.getLogger('test')
+        test_logger.critical('This is a critical message')
+
+        app_log = tmp_path / 'logs' / 'app.log'
+        errors_log = tmp_path / 'logs' / 'errors.log'
+
+        app_log_content = app_log.read_text()
+        errors_log_content = errors_log.read_text()
+
+        assert 'This is a critical message' in app_log_content
+        assert 'This is a critical message' in errors_log_content
+
+    def test_warning_in_app_log_not_errors_log(self, clean_logging, mock_settings, tmp_path):
+        """Test that WARNING messages go to app.log but not errors.log."""
+        setup_logging()
+
+        test_logger = logging.getLogger('test')
+        test_logger.warning('This is a warning message')
+
+        app_log = tmp_path / 'logs' / 'app.log'
+        errors_log = tmp_path / 'logs' / 'errors.log'
+
+        app_log_content = app_log.read_text()
+        errors_log_content = errors_log.read_text()
+
+        assert 'This is a warning message' in app_log_content
+        assert 'This is a warning message' not in errors_log_content
+
+
+class TestDynamicLevelToggle:
+    """Test the set_logging_level function for dynamic level changes."""
+
+    def test_set_logging_level_to_debug(self, clean_logging, mock_settings):
+        """Test that set_logging_level(True) changes handlers to DEBUG."""
+        setup_logging()
+
+        set_logging_level(debug=True)
+
+        root_logger = logging.getLogger()
+
+        stream_handler = next(
+            h
+            for h in root_logger.handlers
+            if isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler)
+        )
+        assert stream_handler.level == logging.DEBUG
+
+        file_handlers = [h for h in root_logger.handlers if isinstance(h, RotatingFileHandler)]
+        app_log_handler = next(h for h in file_handlers if 'app.log' in h.baseFilename)
+        assert app_log_handler.level == logging.DEBUG
+
+    def test_set_logging_level_to_info(self, clean_logging, mock_settings):
+        """Test that set_logging_level(False) changes handlers to INFO."""
+        setup_logging()
+
+        set_logging_level(debug=True)
+        set_logging_level(debug=False)
+
+        root_logger = logging.getLogger()
+
+        stream_handler = next(
+            h
+            for h in root_logger.handlers
+            if isinstance(h, logging.StreamHandler) and not isinstance(h, RotatingFileHandler)
+        )
+        assert stream_handler.level == logging.INFO
+
+        file_handlers = [h for h in root_logger.handlers if isinstance(h, RotatingFileHandler)]
+        app_log_handler = next(h for h in file_handlers if 'app.log' in h.baseFilename)
+        assert app_log_handler.level == logging.INFO
+
+    def test_error_log_handler_level_unchanged(self, clean_logging, mock_settings):
+        """Test that errors.log handler level remains ERROR regardless of toggle."""
+        setup_logging()
+
+        set_logging_level(debug=True)
+
+        root_logger = logging.getLogger()
+        file_handlers = [h for h in root_logger.handlers if isinstance(h, RotatingFileHandler)]
+        error_log_handler = next(h for h in file_handlers if 'errors.log' in h.baseFilename)
+
+        assert error_log_handler.level == logging.ERROR
+
+        set_logging_level(debug=False)
+        assert error_log_handler.level == logging.ERROR
+
+    def test_set_logging_level_before_setup_raises_error(self, clean_logging):
+        """Test that calling set_logging_level before setup_logging raises RuntimeError."""
+        with pytest.raises(RuntimeError, match='Logging system not initialized'):
+            set_logging_level(debug=True)
+
+    def test_debug_messages_visible_after_toggle(self, clean_logging, mock_settings, tmp_path):
+        """Test that DEBUG messages appear in app.log after toggling to debug mode."""
+        setup_logging()
+
+        test_logger = logging.getLogger('test')
+        test_logger.debug('This debug message should not appear')
+
+        set_logging_level(debug=True)
+        test_logger.debug('This debug message should appear')
+
+        app_log = tmp_path / 'logs' / 'app.log'
+        app_log_content = app_log.read_text()
+
+        assert 'This debug message should not appear' not in app_log_content
+        assert 'This debug message should appear' in app_log_content
 
 
 class TestNoiseReduction:
@@ -235,15 +402,37 @@ class TestIdempotence:
 
     def test_multiple_calls_clear_old_handlers(self, clean_logging, mock_settings):
         """Test that calling setup_logging multiple times doesn't duplicate handlers."""
-        # First call
         setup_logging()
         root_logger = logging.getLogger()
-        assert len(root_logger.handlers) == 2
+        assert len(root_logger.handlers) == 3
 
-        # Second call
         setup_logging()
-        assert len(root_logger.handlers) == 2  # Should still be 2, not 4
+        assert len(root_logger.handlers) == 3
 
-        # Third call
         setup_logging()
-        assert len(root_logger.handlers) == 2  # Should still be 2, not 6
+        assert len(root_logger.handlers) == 3
+
+
+class TestPersistence:
+    """Test that log files persist across restarts (append mode)."""
+
+    def test_logs_append_not_overwrite(self, clean_logging, mock_settings, tmp_path):
+        """Test that log files are opened in append mode and don't overwrite existing content."""
+        setup_logging()
+
+        test_logger = logging.getLogger('test')
+        test_logger.info('First message')
+
+        app_log = tmp_path / 'logs' / 'app.log'
+        first_content = app_log.read_text()
+        assert 'First message' in first_content
+
+        root_logger = logging.getLogger()
+        root_logger.handlers.clear()
+
+        setup_logging()
+        test_logger.info('Second message')
+
+        final_content = app_log.read_text()
+        assert 'First message' in final_content
+        assert 'Second message' in final_content

@@ -9,14 +9,17 @@ This controller handles the business logic for:
 Following CLAUDE.md standards: All methods ≤10 lines, strict OOP, dependency injection.
 """
 
+import asyncio
 import logging
 import os
 from collections.abc import Callable
 from time import time
 from typing import Any
 
+from bot.core.context import get_user_lang
 from bot.core.formatting import humanbytes, time_formatter
 from bot.core.messages import Messages
+from bot.core.progress import calculate_percentage, calculate_speed_and_eta, create_progress_bar
 from bot.core.validators import extract_id_from_gdrive_url, is_gdrive_link
 from bot.domain.models import UploadResult
 from bot.repositories.parent_folder_repository import ParentFolderRepository
@@ -51,7 +54,7 @@ class DownloadController:
     async def handle_clone(self, user_id: int, link: str) -> str:
         """Handle Google Drive file/folder cloning."""
         if not self._validate_gdrive_link(link):
-            return Messages.INVALID_GDRIVE_URL
+            return Messages.invalid_gdrive_url()
 
         return await self._execute_clone(user_id, link)
 
@@ -64,7 +67,7 @@ class DownloadController:
         try:
             clone_service = await self._create_clone_service(user_id)
             if not clone_service:
-                return Messages.WENT_WRONG
+                return Messages.went_wrong()
 
             return await self._clone_and_format_result(clone_service, user_id, link)
         except Exception as e:
@@ -90,12 +93,12 @@ class DownloadController:
 
     def _format_clone_success(self, name: str, file_id: str) -> str:
         """Format clone success message."""
-        return Messages.CLONE_SUCCESS.format(name, file_id)
+        return Messages.clone_success(name, file_id)
 
     def _handle_clone_error(self, error: Exception) -> str:
         """Handle clone operation errors."""
         self._logger.error(f'Clone error: {error}', exc_info=True)
-        return Messages.CLONE_ERROR.format(str(error))
+        return Messages.clone_error(str(error))
 
     # ========== UPLOAD OPERATIONS ==========
 
@@ -111,7 +114,7 @@ class DownloadController:
         try:
             upload_service = await self._create_upload_service(user_id)
             if not upload_service:
-                return Messages.WENT_WRONG
+                return Messages.went_wrong()
 
             return await self._execute_upload(
                 upload_service, file_path, display_name, mime_type, message, user_id
@@ -123,9 +126,7 @@ class DownloadController:
         """Create UploadService for user."""
         credential_store = create_credential_store()
         parent_folder_id = self._get_parent_folder(user_id)
-        return await UploadService.create_for_user(
-            user_id, credential_store, parent_folder_id
-        )
+        return await UploadService.create_for_user(user_id, credential_store, parent_folder_id)
 
     async def _execute_upload(
         self,
@@ -137,7 +138,9 @@ class DownloadController:
         user_id: int,
     ) -> str:
         """Execute upload and format result."""
-        progress_callback = self._create_progress_callback(message, display_name, file_path)
+        progress_callback = self._create_progress_callback(
+            message, display_name, file_path, user_id
+        )
         result = await self._upload_file_with_callback(
             upload_service, file_path, display_name, mime_type, user_id, progress_callback
         )
@@ -163,10 +166,10 @@ class DownloadController:
         )
 
     def _create_progress_callback(
-        self, message: Any, display_name: str, file_path: str
+        self, message: Any, display_name: str, file_path: str, user_id: int
     ) -> Callable[[int, int], None]:
         """Create progress callback for upload."""
-        tracker = ProgressTracker(message, display_name, file_path, self._logger)
+        tracker = ProgressTracker(message, display_name, file_path, user_id, self._logger)
         return tracker.create_callback()
 
     def _format_upload_result(self, result: UploadResult) -> str:
@@ -181,7 +184,7 @@ class DownloadController:
         file_id = result.file_id or 'Unknown'
         web_link = self._get_web_link(result)
         size_info = self._get_size_info(result)
-        return Messages.UPLOAD_SUCCESS.format(file_name, file_id, size_info, web_link)
+        return Messages.upload_success(file_name, file_id, size_info, web_link)
 
     def _get_web_link(self, result: UploadResult) -> str:
         """Get web link for uploaded file."""
@@ -193,106 +196,122 @@ class DownloadController:
     def _get_size_info(self, result: UploadResult) -> str:
         """Get size information string."""
         if result.uploaded_size:
-            return Messages.UPLOAD_SIZE_INFO.format(humanbytes(result.uploaded_size))
+            return Messages.upload_size_info(humanbytes(result.uploaded_size))
         return ''
 
     def _format_upload_failure(self, result: UploadResult) -> str:
         """Format upload failure message."""
         error_msg = result.error_message or 'Unknown error'
-        return Messages.UPLOAD_ERROR.format(error_msg)
+        return Messages.upload_error(error_msg)
 
     def _handle_upload_error(self, error: Exception) -> str:
         """Handle upload operation errors."""
         self._logger.error(f'Upload error: {error}', exc_info=True)
-        return Messages.UPLOAD_ERROR.format(str(error))
+        return Messages.upload_error(str(error))
 
 
 class ProgressTracker:
     """Tracks upload progress and updates Telegram message."""
 
     def __init__(
-        self, message: Any, display_name: str, file_path: str, logger: logging.Logger
+        self, message: Any, display_name: str, file_path: str, user_id: int, logger: logging.Logger
     ) -> None:
         """Initialize progress tracker."""
         self._message = message
         self._display_name = display_name
         self._file_path = file_path
+        self._user_id = user_id
         self._logger = logger
         self._last_update_time = time()
         self._start_time = time()
         self._file_size = os.path.getsize(file_path)
+        self._pending_tasks: set[asyncio.Task] = set()
+        # Capture event loop for thread-safe async dispatch
+        try:
+            self._event_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            # Fallback: if no loop is running, try to get the event loop
+            self._event_loop = asyncio.get_event_loop()
+            self._logger.warning(
+                'ProgressTracker initialized without running event loop. UI updates may fail.'
+            )
 
     def create_callback(self) -> Callable[[int, int], None]:
         """Create progress callback function."""
 
         def progress_callback(current: int, total: int) -> None:
-            """Synchronous wrapper that schedules async update."""
-            import asyncio
+            """
+            Synchronous wrapper that schedules async update.
 
+            Thread-safe: Can be called from any thread (including thread pool executors).
+            Uses run_coroutine_threadsafe to dispatch to the main event loop.
+            """
             try:
-                loop = asyncio.get_running_loop()
-                loop.create_task(self._update_progress(current, total))
-            except RuntimeError:
-                # No event loop running, skip update
-                pass
+                # Schedule async update in event loop from any thread
+                _ = asyncio.run_coroutine_threadsafe(
+                    self._update_progress(current, total), self._event_loop
+                )
+                # Note: We don't wait for the future to complete (fire-and-forget)
+                # This prevents blocking the upload thread
+            except Exception as e:
+                self._logger.warning(
+                    f'Failed to schedule progress update from thread: {e}', exc_info=True
+                )
 
         return progress_callback
 
     async def _update_progress(self, current: int, total: int) -> None:
         """Update progress if enough time has passed."""
-        if not self._should_update():
+        if not self._should_update(current, total):
             return
 
         self._last_update_time = time()
         await self._send_progress_message(current, total)
 
-    def _should_update(self) -> bool:
+    def _should_update(self, current: int, total: int) -> bool:
         """Check if enough time passed since last update."""
         now = time()
-        return now - self._last_update_time >= 3
+        should_update = now - self._last_update_time >= 3
+
+        if not should_update:
+            percentage = calculate_percentage(current, total)
+            self._logger.debug(f'Skipping update (Throttled): {percentage}%')
+
+        return should_update
 
     async def _send_progress_message(self, current: int, total: int) -> None:
         """Send progress update message."""
         if total <= 0:
             return
 
-        message_text = self._build_progress_message(current, total)
+        percentage = calculate_percentage(current, total)
+        self._logger.debug(f'UI Update Triggered: {percentage}% (current={current}, total={total})')
+
+        message_text = self._build_progress_message_with_percentage(current, total, percentage)
         await self._try_edit_message(message_text)
 
-    def _build_progress_message(self, current: int, total: int) -> str:
-        """Build progress message text."""
-        percentage = int(current * 100 / total)
-        progress_bar = self._create_progress_bar(percentage)
-        speed, eta = self._calculate_speed_and_eta(current, total)
-        return Messages.UPLOAD_PROGRESS.format(
-            self._display_name,
-            humanbytes(current),
-            humanbytes(total),
-            humanbytes(speed),
-            time_formatter(int(eta)),
-            int(percentage),
-            progress_bar,
+    def _build_progress_message_with_percentage(
+        self, current: int, total: int, percentage: int
+    ) -> str:
+        """Build progress message text using pre-calculated percentage."""
+        progress_bar = create_progress_bar(percentage)
+        speed, eta = calculate_speed_and_eta(current, total, self._start_time, time())
+        lang = get_user_lang(self._user_id)
+        return Messages.upload_progress(
+            filename=self._display_name,
+            current_size=humanbytes(current),
+            total_size=humanbytes(total),
+            speed=humanbytes(speed),
+            eta=time_formatter(int(eta)),
+            percent=str(percentage),
+            progress_bar=progress_bar,
+            lang=lang,
         )
-
-    def _create_progress_bar(self, percentage: int) -> str:
-        """Create visual progress bar."""
-        filled = '█' * int(percentage / 10)
-        empty = '░' * (10 - int(percentage / 10))
-        return filled + empty
-
-    def _calculate_speed_and_eta(self, current: int, total: int) -> tuple[float, float]:
-        """Calculate upload speed and ETA."""
-        elapsed_time = time() - self._start_time
-        if elapsed_time <= 0:
-            return (0.0, 0.0)
-
-        speed = current / elapsed_time
-        eta = (total - current) / speed if speed > 0 else 0
-        return (speed, eta)
 
     async def _try_edit_message(self, message_text: str) -> None:
         """Try to edit message, log on failure."""
         try:
             await self._message.edit(message_text)
+            self._logger.debug('UI message edit successful')
         except Exception as e:
-            self._logger.warning(f'Error updating progress message: {e}')
+            self._logger.error(f'Error updating progress message: {e}', exc_info=True)

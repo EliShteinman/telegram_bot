@@ -3,6 +3,7 @@ import logging
 from pyrogram import Client, filters
 
 from bot.core.constants import BotCommands
+from bot.core.context import get_user_lang
 from bot.core.messages import Messages
 from bot.core.validators import extract_id_from_gdrive_url
 from bot.plugins.filters import CustomFilters
@@ -20,13 +21,14 @@ LOGGER = logging.getLogger(__name__)
 )
 async def _delete(client, message):
     user_id = message.from_user.id
+    lang = get_user_lang(user_id)
     link = await _extract_link_from_message(message)
 
     if link is None:
-        await _send_missing_link_error(message)
+        await _send_missing_link_error(message, lang)
         return
 
-    await _perform_delete_operation(user_id, link, message)
+    await _perform_delete_operation(user_id, link, message, lang)
 
 
 async def _extract_link_from_message(message) -> str | None:
@@ -67,48 +69,48 @@ def _extract_url_from_reply(message) -> str | None:
     return None
 
 
-async def _send_missing_link_error(message) -> None:
+async def _send_missing_link_error(message, lang: str) -> None:
     """Send error message when link is missing."""
-    await message.reply_text(Messages.PROVIDE_GDRIVE_URL.format(BotCommands.Delete[0]), quote=True)
+    await message.reply_text(Messages.provide_gdrive_url(BotCommands.Delete[0], lang=lang), quote=True)
 
 
-async def _perform_delete_operation(user_id: int, link: str, message) -> None:
+async def _perform_delete_operation(user_id: int, link: str, message, lang: str) -> None:
     """Execute the delete operation with proper error handling."""
     sent_message = await message.reply_text('🕵️**Checking Link...**', quote=True)
     LOGGER.info(f'Delete:{user_id}: {link}')
 
     try:
-        result_message = await _execute_delete(user_id, link)
+        result_message = await _execute_delete(user_id, link, lang)
         await sent_message.edit(result_message)
     except Exception as e:
-        await _handle_delete_error(e, sent_message)
+        await _handle_delete_error(e, sent_message, lang)
 
 
-async def _execute_delete(user_id: int, link: str) -> str:
+async def _execute_delete(user_id: int, link: str, lang: str) -> str:
     """Execute delete using modern services."""
     credential_store = create_credential_store()
     delete_service = await DeleteService.create_for_user(user_id, credential_store)
 
     if delete_service is None:
-        return Messages.WENT_WRONG
+        return Messages.went_wrong(lang=lang)
 
     file_id = extract_id_from_gdrive_url(link)
     success = await delete_service.delete_file(file_id)
 
-    return _format_delete_result(success)
+    return _format_delete_result(success, lang)
 
 
-def _format_delete_result(success: bool) -> str:
+def _format_delete_result(success: bool, lang: str) -> str:
     """Format delete operation result message."""
     if success:
-        return '✅ **File deleted successfully!**'
-    return '❌ **File not found or already deleted**'
+        return Messages.deleted_successfully('file', lang=lang)
+    return Messages.file_not_found_message('file', lang=lang)
 
 
-async def _handle_delete_error(error: Exception, sent_message) -> None:
+async def _handle_delete_error(error: Exception, sent_message, lang: str) -> None:
     """Handle errors during delete operation."""
     LOGGER.error(f'Delete error: {error}', exc_info=True)
-    await sent_message.edit(Messages.WENT_WRONG)
+    await sent_message.edit(Messages.went_wrong(lang=lang))
 
 
 @Client.on_message(
@@ -117,42 +119,43 @@ async def _handle_delete_error(error: Exception, sent_message) -> None:
     & filters.command(BotCommands.EmptyTrash)
     & CustomFilters.auth_users
 )
-async def _emptyTrash(client, message):
+async def _empty_trash(client, message):
     user_id = message.from_user.id
-    await _perform_empty_trash_operation(user_id, message)
+    lang = get_user_lang(user_id)
+    await _perform_empty_trash_operation(user_id, message, lang)
 
 
-async def _perform_empty_trash_operation(user_id: int, message) -> None:
+async def _perform_empty_trash_operation(user_id: int, message, lang: str) -> None:
     """Execute empty trash operation."""
     LOGGER.info(f'EmptyTrash: {user_id}')
 
     try:
-        result_message = await _execute_empty_trash(user_id)
+        result_message = await _execute_empty_trash(user_id, lang)
         await message.reply_text(result_message, quote=True)
     except Exception as e:
-        await _handle_empty_trash_error(e, message)
+        await _handle_empty_trash_error(e, message, lang)
 
 
-async def _execute_empty_trash(user_id: int) -> str:
+async def _execute_empty_trash(user_id: int, lang: str) -> str:
     """Execute empty trash using modern services."""
     credential_store = create_credential_store()
     delete_service = await DeleteService.create_for_user(user_id, credential_store)
 
     if delete_service is None:
-        return Messages.WENT_WRONG
+        return Messages.went_wrong(lang=lang)
 
     success = await delete_service.empty_trash()
-    return _format_empty_trash_result(success)
+    return _format_empty_trash_result(success, lang)
 
 
-def _format_empty_trash_result(success: bool) -> str:
+def _format_empty_trash_result(success: bool, lang: str) -> str:
     """Format empty trash operation result message."""
     if success:
-        return '✅ **Trash emptied successfully!**'
-    return '❌ **Failed to empty trash**'
+        return Messages.empty_trash(lang=lang)
+    return Messages.went_wrong(lang=lang)
 
 
-async def _handle_empty_trash_error(error: Exception, message) -> None:
+async def _handle_empty_trash_error(error: Exception, message, lang: str) -> None:
     """Handle errors during empty trash operation."""
     LOGGER.error(f'Empty trash error: {error}', exc_info=True)
-    await message.reply_text(Messages.WENT_WRONG, quote=True)
+    await message.reply_text(Messages.went_wrong(lang=lang), quote=True)

@@ -9,7 +9,7 @@ It manages API authentication and provides async wrappers for blocking calls.
 import asyncio
 import logging
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -144,7 +144,7 @@ class GoogleDriveClient:
         result = await self.execute_async(
             lambda: self._service.files().create(**request_kwargs).execute()
         )
-        return result  # type: ignore[no-any-return]
+        return cast(dict[str, Any], result)
 
     def _log_create_success(self, result: dict[str, Any], name: str, mime_type: str) -> None:
         """Log successful file creation."""
@@ -219,7 +219,7 @@ class GoogleDriveClient:
         result = await self.execute_async(
             lambda: self._service.files().update(**request_kwargs).execute()
         )
-        return result  # type: ignore[no-any-return]
+        return cast(dict[str, Any], result)
 
     def _log_update_success(self, result: dict[str, Any], file_id: str) -> None:
         """Log successful file update."""
@@ -273,7 +273,7 @@ class GoogleDriveClient:
         result = await self.execute_async(
             lambda: self._service.files().get(**request_kwargs).execute()
         )
-        return result  # type: ignore[no-any-return]
+        return cast(dict[str, Any], result)
 
     def _log_get_metadata_success(self, result: dict[str, Any], file_id: str) -> None:
         """Log successful metadata retrieval."""
@@ -442,7 +442,7 @@ class GoogleDriveClient:
         result = await self.execute_async(
             lambda: self._service.files().copy(**request_kwargs).execute()
         )
-        return result  # type: ignore[no-any-return]
+        return cast(dict[str, Any], result)
 
     def _log_copy_success(self, source_id: str, result: dict[str, Any]) -> None:
         """Log successful file copy."""

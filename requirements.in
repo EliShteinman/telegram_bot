@@ -23,3 +23,6 @@ wget
 
 # General utilities
 tenacity
+
+# Internationalization
+Babel

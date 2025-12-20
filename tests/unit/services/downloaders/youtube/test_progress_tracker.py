@@ -5,6 +5,7 @@ These tests verify progress tracking initialization, hook creation,
 callback invocation, and cleanup with 100% coverage.
 """
 
+import asyncio
 from unittest.mock import Mock
 
 import pytest
@@ -136,34 +137,90 @@ class TestYoutubeProgressTracker:
         mock_logger.warning.assert_called_once()
         assert 'Progress callback error' in mock_logger.warning.call_args[0][0]
 
-    def test_update_progress_with_callback(self, tracker):
-        """Test progress update with callback."""
+    def test_progress_hook_with_none_callback(self, tracker):
+        """Test progress hook with None callback."""
+        hook = tracker.create_progress_hook(None)
+        progress_dict = {
+            'status': 'downloading',
+            'downloaded_bytes': 1000,
+            'total_bytes': 5000,
+        }
+
+        # Should not raise an exception
+        hook(progress_dict)
+
+    def test_progress_hook_zero_total(self, tracker):
+        """Test progress hook with zero total."""
         calls = []
 
         def callback(current, total):
             calls.append((current, total))
 
-        progress_dict = {'downloaded_bytes': 1000, 'total_bytes': 5000}
+        hook = tracker.create_progress_hook(callback)
+        progress_dict = {
+            'status': 'downloading',
+            'downloaded_bytes': 1000,
+            'total_bytes': 0,
+        }
 
-        tracker._update_progress(progress_dict, callback)
+        hook(progress_dict)
+
+        assert len(calls) == 0
+
+    @pytest.mark.asyncio
+    async def test_progress_hook_with_async_callback(self):
+        """Test progress hook with async callback using run_coroutine_threadsafe."""
+        calls = []
+        event_loop = asyncio.get_running_loop()
+        tracker = YoutubeProgressTracker(event_loop=event_loop)
+
+        async def async_callback(current, total):
+            calls.append((current, total))
+
+        hook = tracker.create_progress_hook(async_callback)
+        progress_dict = {
+            'status': 'downloading',
+            'downloaded_bytes': 1000,
+            'total_bytes': 5000,
+        }
+
+        # Call the hook (synchronous) - this schedules the async callback
+        hook(progress_dict)
+
+        # Wait until the async callback has been executed or timeout
+        async def wait_for_call():
+            for _ in range(100):
+                if len(calls) >= 1:
+                    return
+                await asyncio.sleep(0.01)
+            raise TimeoutError("Async callback was not called in time")
+
+        await asyncio.wait_for(wait_for_call(), timeout=1.0)
 
         assert len(calls) == 1
+        assert calls[0] == (1000, 5000)
 
-    def test_update_progress_without_callback(self, tracker):
-        """Test progress update without callback."""
-        progress_dict = {'downloaded_bytes': 1000, 'total_bytes': 5000}
-
-        tracker._update_progress(progress_dict, None)
-
-    def test_update_progress_zero_total(self, tracker):
-        """Test progress update with zero total."""
+    def test_progress_hook_async_callback_no_event_loop(self, mock_logger):
+        """Test async callback handling when no event loop is provided."""
+        # Create tracker without event loop
+        tracker = YoutubeProgressTracker(event_loop=None)
+        tracker._logger = mock_logger
         calls = []
 
-        def callback(current, total):
+        async def async_callback(current, total):
             calls.append((current, total))
 
-        progress_dict = {'downloaded_bytes': 1000, 'total_bytes': 0}
+        hook = tracker.create_progress_hook(async_callback)
+        progress_dict = {
+            'status': 'downloading',
+            'downloaded_bytes': 1000,
+            'total_bytes': 5000,
+        }
 
-        tracker._update_progress(progress_dict, callback)
+        # Call hook without event loop
+        hook(progress_dict)
 
+        # Verify debug log was called
+        mock_logger.debug.assert_called_once()
+        assert 'No event loop provided' in mock_logger.debug.call_args[0][0]
         assert len(calls) == 0

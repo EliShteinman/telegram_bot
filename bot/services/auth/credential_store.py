@@ -8,6 +8,7 @@ It maintains backward compatibility with the existing database schema.
 
 import logging
 
+from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 
 from bot.core.exceptions import ValidationError
@@ -209,9 +210,7 @@ class CredentialStore:
 
     def _execute_refresh(self, credentials: Credentials) -> Credentials:
         """Execute the credential refresh operation."""
-        from google.auth.transport.requests import Request
-
-        request = Request()  # type: ignore[no-untyped-call]
+        request = Request()
         credentials.refresh(request)
         return credentials
 

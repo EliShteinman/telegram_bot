@@ -218,7 +218,7 @@ class TestDownloadManager:
 
         assert result.success is False
         assert (
-            Messages.DOWNLOAD_NO_DOWNLOADER_SUPPORT.format('https://unsupported.com/file')
+            Messages.download_no_downloader_support('https://unsupported.com/file')
             in result.error_message
         )
 
@@ -234,7 +234,7 @@ class TestDownloadManager:
 
         assert result.success is False
         assert (
-            Messages.DOWNLOAD_NO_DOWNLOADER_SUPPORT.format('https://example.com/file.pdf')
+            Messages.download_no_downloader_support('https://example.com/file.pdf')
             in result.error_message
         )
 
@@ -251,7 +251,7 @@ class TestDownloadManager:
         )
 
         assert result.success is False
-        assert Messages.DOWNLOAD_FAILED_ERROR.format('Network error') in result.error_message
+        assert Messages.download_failed_error('Network error') in result.error_message
 
     @pytest.mark.asyncio
     async def test_download_downloader_returns_failure(
@@ -424,7 +424,7 @@ class TestDownloadManager:
 
         assert result.success is False
         assert (
-            Messages.DOWNLOAD_NO_DOWNLOADER_SUPPORT.format('https://unsupported.com/file')
+            Messages.download_no_downloader_support('https://unsupported.com/file')
             in result.error_message
         )
 
@@ -435,4 +435,4 @@ class TestDownloadManager:
         result = manager_with_http_only._create_download_error(error)
 
         assert result.success is False
-        assert Messages.DOWNLOAD_FAILED_ERROR.format('Network failure') in result.error_message
+        assert Messages.download_failed_error('Network failure') in result.error_message

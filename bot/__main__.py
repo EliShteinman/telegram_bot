@@ -8,6 +8,7 @@ from pyrogram import Client
 from pyrogram.types import BotCommand
 
 from bot import API_HASH, APP_ID, BOT_TOKEN, DOWNLOAD_DIRECTORY
+from bot.core.messages import Messages
 
 # Logger for this module (configured by bot.core.logger)
 LOGGER = logging.getLogger(__name__)
@@ -45,18 +46,19 @@ async def main():
 
         # הגדרת רשימת הפקודות לבוט עם אובייקטי BotCommand
         commands = [
-            BotCommand('start', 'התחלת השימוש בבוט'),
-            BotCommand('help', 'מידע ועזרה'),
-            BotCommand('download', 'הורדת קבצים מקישורים ישירים'),
-            BotCommand('ytdl', 'הורדת סרטונים מיוטיוב'),
-            BotCommand('auth', 'אימות לחשבון Google Drive'),
-            BotCommand('revoke', 'ביטול הרשאה לחשבון Google Drive'),
-            BotCommand('setfolder', 'הגדרת תיקייה מותאמת אישית'),
-            BotCommand('delete', 'מחיקת קבצים ב-Google Drive'),
-            BotCommand('emptytrash', 'ריקון אשפת Google Drive'),
-            BotCommand('copy', 'שכפול קבצים ב-Google Drive'),
-            BotCommand('log', 'קבלת קובץ היומן'),
-            BotCommand('restart', 'הפעלה מחדש של הבוט'),
+            BotCommand('start', Messages.command_start_desc()),
+            BotCommand('help', Messages.command_help_desc()),
+            BotCommand('download', Messages.command_download_desc()),
+            BotCommand('ytdl', Messages.command_ytdl_desc()),
+            BotCommand('auth', Messages.command_auth_desc()),
+            BotCommand('revoke', Messages.command_revoke_desc()),
+            BotCommand('setfolder', Messages.command_setfolder_desc()),
+            BotCommand('delete', Messages.command_delete_desc()),
+            BotCommand('emptytrash', Messages.command_emptytrash_desc()),
+            BotCommand('copy', Messages.command_copy_desc()),
+            BotCommand('log', Messages.command_log_desc()),
+            BotCommand('restart', Messages.command_restart_desc()),
+            BotCommand('debug', Messages.command_debug_desc()),
         ]
         await app.set_bot_commands(commands)
         LOGGER.info('Bot commands configured successfully')

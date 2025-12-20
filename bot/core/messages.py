@@ -1,124 +1,593 @@
 """
 User-facing message strings for the Telegram bot.
 
-This module contains all user-facing messages, organized in a single Messages class.
-All strings are in Hebrew as per the bot's target audience.
+This module provides a static proxy interface to the i18n LocalizationService.
+All messages are retrieved dynamically from translation files (he.json, en.json).
+
+Migration Note:
+This module has been refactored to use the i18n system. All hardcoded strings have been
+moved to bot/resources/i18n/{lang}.json files. The Messages class now provides static
+methods that internally call the translator with appropriate keys.
+
+Usage:
+    # Old (deprecated): text = Messages.WELCOME_MSG
+    # New:               text = Messages.start_msg(user_name)
 """
 
-from bot.core.constants import BotCommands
+from bot.core.i18n import translator
 
 
 class Messages:
-    """User-facing message strings."""
+    """
+    Static proxy for i18n-backed message strings.
 
-    START_MSG = '**שלום {}.**\n__אני בוט להעלאת קבצים ל-Google Drive. תוכל להשתמש בי להעלאת כל קובץ / וידאו ל-Google Drive מקישור ישיר או מקבצי טלגרם.__\n__תוכל לדעת עוד מ /help.__'
+    All methods default to Hebrew (lang="he") but can accept lang parameter for
+    dynamic language selection. Variable substitution is handled via **kwargs.
+    """
 
-    HELP_MSG = [
-        '.',
-        '**בוט העלאה ל-Google Drive**\n__אני יכול להעלות קבצים מקישור ישיר או מקבצי טלגרם לחשבון Google Drive שלך. כל מה שאני צריך הוא אימות לחשבון Google Drive שלך ושליחת קישור להורדה ישירה או קובץ טלגרם.__\n\nיש לי עוד תכונות...! רוצה לדעת עליהן? פשוט עבור על המדריך הזה וקרא את ההודעות בעיון.',
-        f'**אימות Google Drive**\n__שלח את הפקודה /{BotCommands.Authorize[0]} ותקבל כתובת URL, בקר בכתובת ועקוב אחר השלבים ושלח את הקוד שהתקבל לכאן. השתמש ב-/{BotCommands.Revoke[0]} כדי לבטל את הרשאות חשבון Google Drive שלך הנוכחי.__\n\n**הערה: לא אגיב לאף פקודה או הודעה (למעט פקודת /{BotCommands.Authorize[0]}) עד שתאמת אותי.\nלכן, אימות הוא חובה!**',
-        f"**קישורים ישירים**\n__שלח לי קישור להורדה ישירה של קובץ ואני אוריד אותו לשרת שלי ואעלה אותו לחשבון Google Drive שלך. תוכל לשנות שמות קבצים לפני העלאה ל-Google Drive. פשוט שלח לי את ה-URL ושם הקובץ החדש מופרדים על ידי ' | '.__\n\n**__דוגמאות:__**\n```https://example.com/AFileWithDirectDownloadLink.mkv | שם קובץ חדש.mkv```\n\n**קבצי טלגרם**\n__כדי להעלות קבצי טלגרם לחשבון Google Drive שלך פשוט שלח לי את הקובץ ואני אוריד ואעלה אותו לחשבון Google Drive שלך. שים לב: הורדת קבצי טלגרם היא איטית. זה עלול לקחת זמן רב עבור קבצים גדולים.__\n\n**תמיכה ב-YouTube-DL**\n__הורד קבצים באמצעות youtube-dl.\nהשתמש ב-/{BotCommands.YtDl[0]} (קישור YouTube / קישור אתר נתמך YouTube-DL)__",
-        f'**תיקייה מותאמת אישית להעלאה**\n__רוצה להעלות בתיקייה מותאמת אישית או ב-__ **TeamDrive** __?\nהשתמש ב-/{BotCommands.SetFolder[0]} (כתובת URL של תיקייה) כדי להגדיר תיקיית העלאה מותאמת אישית.\nכל הקבצים מועלים לתיקייה המותאמת אישית שאתה מספק.__',
-        f'**מחיקת קבצי Google Drive**\n__מחיקת קבצי Google Drive. השתמש ב-/{BotCommands.Delete[0]} (כתובת URL של קובץ/תיקייה) כדי למחוק קובץ או השב /{BotCommands.Delete[0]} להודעת הבוט.\nתוכל גם לרוקן את קבצי האשפה באמצעות /{BotCommands.EmptyTrash[0]}\nהערה: הקבצים נמחקים לצמיתות. לא ניתן לבטל תהליך זה.\n\n**העתקת קבצי Google Drive**\n__כן, ניתן לשכפל או להעתיק קבצי Google Drive.\n__השתמש ב-/{BotCommands.Clone[0]} (מזהה קובץ / מזהה תיקייה או כתובת URL) כדי להעתיק קבצי Google Drive לחשבון Google Drive שלך.__',
-        '**כללים ואמצעי זהירות**\n__1. אל תעתיק קבצים/תיקיות גדולים של Google Drive. זה עלול לתקוע את הבוט והקבצים שלך עלולים להינזק.\n2. שלח בקשה אחת בכל פעם אחרת הבוט יעצור את כל התהליכים.\n3. אל תשלח קישורים איטיים, השתמש תחילה ב-@transload.\n4. אל תשתמש לרעה, תעמיס יתר על המידה או תנצל לרעה שירות חינמי זה.__',
-        # אל תסיר את זה ↓ אם אתה מכבד את המפתח.
-        '**פותח על ידי @viperadnan**',
-    ]
+    @staticmethod
+    def start_msg(user_name: str, lang: str = 'he') -> str:
+        """Get start message with user name."""
+        return translator.get('general.start_msg', lang=lang, user_name=user_name)
 
-    RATE_LIMIT_EXCEEDED_MESSAGE = (
-        '❗ **חרגת ממגבלת הקצב.**\n__מגבלת הקצב של המשתמש חרגה, נסה שוב אחרי 24 שעות.__'
-    )
+    @staticmethod
+    def help_msg(lang: str = 'he') -> list[str]:
+        """Get help message sections as list."""
+        from bot.core.constants import BotCommands
 
-    FILE_NOT_FOUND_MESSAGE = '❗ **קובץ/תיקייה לא נמצאו.**\n__מזהה קובץ - {} לא נמצא. ודא שהוא קיים ונגיש על ידי החשבון המחובר.__'
+        return [
+            '.',
+            translator.get('help.intro', lang=lang),
+            translator.get(
+                'help.auth_section',
+                lang=lang,
+                cmd_authorize=BotCommands.Authorize[0],
+                cmd_revoke=BotCommands.Revoke[0],
+                cmd_authorize2=BotCommands.Authorize[0],
+            ),
+            translator.get(
+                'help.direct_links_section', lang=lang, cmd_ytdl=BotCommands.YtDl[0]
+            ),
+            translator.get(
+                'help.custom_folder_section', lang=lang, cmd_setfolder=BotCommands.SetFolder[0]
+            ),
+            translator.get(
+                'help.delete_clone_section',
+                lang=lang,
+                cmd_delete=BotCommands.Delete[0],
+                cmd_delete2=BotCommands.Delete[0],
+                cmd_emptytrash=BotCommands.EmptyTrash[0],
+                cmd_clone=BotCommands.Clone[0],
+            ),
+            translator.get('help.rules_section', lang=lang),
+            translator.get('help.credits', lang=lang),
+        ]
 
-    INVALID_GDRIVE_URL = '❗ **כתובת URL של Google Drive לא חוקית**\nודא שכתובת ה-URL של Google Drive היא בפורמט חוקי.'
+    @staticmethod
+    def rate_limit_exceeded_message(lang: str = 'he') -> str:
+        """Get rate limit exceeded message."""
+        return translator.get('error.rate_limit_exceeded', lang=lang)
 
-    COPIED_SUCCESSFULLY = '✅ **הועתק בהצלחה.**\n[{}]({}) __({})__'
+    @staticmethod
+    def file_not_found_message(file_id: str, lang: str = 'he') -> str:
+        """Get file not found message."""
+        return translator.get('error.file_not_found', lang=lang, file_id=file_id)
 
-    NOT_AUTH = (
-        f'🔑 **לא אימתת אותי להעלאה לאף חשבון.**\n__שלח /{BotCommands.Authorize[0]} כדי לאמת.__'
-    )
+    @staticmethod
+    def invalid_gdrive_url(lang: str = 'he') -> str:
+        """Get invalid Google Drive URL message."""
+        return translator.get('error.invalid_gdrive_url', lang=lang)
 
-    DOWNLOADED_SUCCESSFULLY = '📤 **מעלה קובץ...**\n**שם קובץ:** `{}`\n**גודל:** `{}`'
+    @staticmethod
+    def copied_successfully(name: str, url: str, size: str, lang: str = 'he') -> str:
+        """Get copied successfully message."""
+        return translator.get('clone.copied_successfully', lang=lang, name=name, url=url, size=size)
 
-    UPLOADED_SUCCESSFULLY = '✅ **הועלה בהצלחה.**\n[{}]({}) __({})__'
+    @staticmethod
+    def not_auth(lang: str = 'he') -> str:
+        """Get not authorized message."""
+        from bot.core.constants import BotCommands
 
-    DOWNLOAD_ERROR = '❗**המוריד נכשל**\n{}\n__קישור - {}__'
+        return translator.get('auth.not_auth', lang=lang, command=BotCommands.Authorize[0])
 
-    DOWNLOADING = '📥 **מוריד קובץ...\nקישור:** `{}`'
+    @staticmethod
+    def downloaded_successfully(filename: str, size: str, lang: str = 'he') -> str:
+        """Get downloaded successfully message."""
+        return translator.get('download.downloaded_successfully', lang=lang, filename=filename, size=size)
 
-    ALREADY_AUTH = '🔒 **כבר מאומת לחשבון Google Drive שלך.**\n__השתמש ב-/revoke כדי לבטל את החשבון הנוכחי.__\n__שלח לי קישור ישיר או קובץ להעלאה ל-Google Drive__'
+    @staticmethod
+    def uploaded_successfully(name: str, url: str, size: str, lang: str = 'he') -> str:
+        """Get uploaded successfully message."""
+        return translator.get('upload.uploaded_successfully', lang=lang, name=name, url=url, size=size)
 
-    FLOW_IS_NONE = f'❗ **קוד לא חוקי**\n__הפעל קודם {BotCommands.Authorize[0]}.__'
+    @staticmethod
+    def download_error(error: str, link: str, lang: str = 'he') -> str:
+        """Get download error message."""
+        return translator.get('download.download_error', lang=lang, error=error, link=link)
 
-    AUTH_SUCCESSFULLY = '🔐 **אומת בהצלחה לחשבון Google Drive.**'
+    @staticmethod
+    def downloading(link: str, lang: str = 'he') -> str:
+        """Get downloading message."""
+        return translator.get('download.downloading', lang=lang, link=link)
 
-    INVALID_AUTH_CODE = '❗ **קוד לא חוקי**\n__הקוד ששלחת אינו חוקי או כבר היה בשימוש. צור קוד חדש דרך כתובת האימות__'
+    @staticmethod
+    def already_auth(lang: str = 'he') -> str:
+        """Get already authorized message."""
+        return translator.get('auth.already_auth', lang=lang)
 
-    AUTH_TEXT = '⛓️ **כדי לאמת את חשבון Google Drive שלך:**\n1. בקר ב[כתובת URL]({})\n2. אשר את האפליקציה.\n3. תועבר לעמוד ריק.\n4. **העתק את שורת הכתובת המלאה** (מתחילה ב-`http://localhost/...`) ושלח אותה לכאן.\n\n__דוגמה: http://localhost/?code=...&state=...__'
+    @staticmethod
+    def flow_is_none(lang: str = 'he') -> str:
+        """Get flow is none message."""
+        from bot.core.constants import BotCommands
 
-    DOWNLOAD_TG_FILE = '📥 **מוריד קובץ...**\n**שם קובץ:** `{}`\n**גודל:** `{}`\n**סוג MIME:** `{}`'
+        return translator.get('auth.flow_is_none', lang=lang, command=BotCommands.Authorize[0])
 
-    PARENT_SET_SUCCESS = '🆔✅ **נקבע בהצלחה קישור לתיקייה מותאמת אישית.**\n__מזהה התיקייה המותאמת אישית שלך - {}\nהשתמש ב-__ ```/{} clear``` __כדי לנקות אותו.__'
+    @staticmethod
+    def auth_successfully(lang: str = 'he') -> str:
+        """Get auth successfully message."""
+        return translator.get('auth.auth_successfully', lang=lang)
 
-    PARENT_CLEAR_SUCCESS = f'🆔🚮 **נוקה בהצלחה מזהה תיקייה מותאמת אישית.**\n__השתמש ב-__ ```/{BotCommands.SetFolder[0]} (קישור לתיקייה)``` __כדי להגדיר אותו מחדש__.'
+    @staticmethod
+    def invalid_auth_code(lang: str = 'he') -> str:
+        """Get invalid auth code message."""
+        return translator.get('auth.invalid_auth_code', lang=lang)
 
-    CURRENT_PARENT = '🆔 **מזהה התיקייה המותאמת אישית הנוכחי שלך - {}**\n__השתמש ב-__ ```/{} (קישור לתיקייה)``` __כדי לשנות אותו.__'
+    @staticmethod
+    def auth_text(url: str, lang: str = 'he') -> str:
+        """Get auth text message."""
+        return translator.get('auth.auth_text', lang=lang, url=url)
 
-    REVOKED = f'🔓 **בוטלה בהצלחה ההרשאה לחשבון הנוכחי.**\n__השתמש ב-/{BotCommands.Authorize[0]} כדי לאמת שוב ולהשתמש בבוט זה.__'
+    @staticmethod
+    def download_tg_file(filename: str, size: str, mime_type: str, lang: str = 'he') -> str:
+        """Get download Telegram file message."""
+        return translator.get(
+            'download.download_tg_file',
+            lang=lang,
+            filename=filename,
+            size=size,
+            mime_type=mime_type,
+        )
 
-    NOT_FOLDER_LINK = '❗ **קישור לתיקייה לא חוקי.**\n__הקישור ששלחת אינו שייך לתיקייה.__'
+    @staticmethod
+    def parent_set_success(folder_id: str, lang: str = 'he') -> str:
+        """Get parent set success message."""
+        from bot.core.constants import BotCommands
 
-    CLONING = '🗂️ **משכפל ל-Google Drive...**\n__קישור G-Drive - {}__'
+        return translator.get(
+            'folder.parent_set_success',
+            lang=lang,
+            folder_id=folder_id,
+            command=BotCommands.SetFolder[0],
+        )
 
-    PROVIDE_GDRIVE_URL = (
-        '**❗ ספק כתובת URL חוקית של Google Drive יחד עם הפקודה.**\n__שימוש - /{} (קישור GDrive)__'
-    )
+    @staticmethod
+    def parent_clear_success(lang: str = 'he') -> str:
+        """Get parent clear success message."""
+        from bot.core.constants import BotCommands
 
-    INSUFFICIENT_PERMISSONS = '❗ **אין לך הרשאות מספיקות לקובץ זה.**\n__מזהה קובץ - {}__'
+        return translator.get(
+            'folder.parent_clear_success', lang=lang, command=BotCommands.SetFolder[0]
+        )
 
-    DELETED_SUCCESSFULLY = '🗑️✅ **הקובץ נמחק בהצלחה.**\n__הקובץ נמחק לצמיתות!\nמזהה קובץ - {}__'
+    @staticmethod
+    def current_parent(folder_id: str, lang: str = 'he') -> str:
+        """Get current parent message."""
+        from bot.core.constants import BotCommands
 
-    WENT_WRONG = '⁉️ **שגיאה: משהו השתבש**\n__אנא נסה שוב מאוחר יותר.__'
+        return translator.get(
+            'folder.current_parent',
+            lang=lang,
+            folder_id=folder_id,
+            command=BotCommands.SetFolder[0],
+        )
 
-    EMPTY_TRASH = '🗑️🚮**האשפה רוקנה בהצלחה!**'
+    @staticmethod
+    def revoked(lang: str = 'he') -> str:
+        """Get revoked message."""
+        from bot.core.constants import BotCommands
 
-    PROVIDE_YTDL_LINK = '❗**ספק קישור חוקי הנתמך על ידי yt-dlp**'
+        return translator.get('auth.revoked', lang=lang, command=BotCommands.Authorize[0])
 
-    # ========== CLONE MESSAGES ==========
-    CLONE_SUCCESS = '✅ **שוכפל בהצלחה!**\n\n📄 **שם:** {}\n🆔 **מזהה:** {}'
-    CLONE_ERROR = '❌ **שגיאה בשכפול:** `{}`'
+    @staticmethod
+    def not_folder_link(lang: str = 'he') -> str:
+        """Get not folder link message."""
+        return translator.get('error.not_folder_link', lang=lang)
 
-    # ========== UPLOAD MESSAGES ==========
-    UPLOAD_SUCCESS = '✅ **הועלה בהצלחה ל-Google Drive!**\n\n**שם:** `{}`\n**מזהה:** `{}`{}\n**קישור:** {}'
-    UPLOAD_ERROR = '❌ **שגיאה בהעלאה:** `{}`'
-    UPLOAD_PROGRESS = '⬆️ **מעלה ל-Google Drive...**\n**קובץ:** `{}`\n**גודל:** `{}` / `{}`\n**מהירות:** `{}/s`\n**זמן נותר:** `{}`\n**התקדמות:** `{}%`\n`[{}]`'
-    UPLOAD_SIZE_INFO = '\n**גודל:** `{}`'
+    @staticmethod
+    def cloning(link: str, lang: str = 'he') -> str:
+        """Get cloning message."""
+        return translator.get('clone.cloning', lang=lang, link=link)
 
-    # ========== SERVICE ERROR MESSAGES (Internal) ==========
-    # These are for service-level errors that may be shown to users
+    @staticmethod
+    def provide_gdrive_url(command: str, lang: str = 'he') -> str:
+        """Get provide Google Drive URL message."""
+        return translator.get('error.provide_gdrive_url', lang=lang, command=command)
 
-    # Download errors
-    DOWNLOAD_NO_DOWNLOADER_SUPPORT = '❗ **לא נמצא מוריד תומך לכתובת URL זו:**\n`{}`'
-    DOWNLOAD_FAILED_ERROR = '❗ **ההורדה נכשלה:**\n`{}`'
-    DOWNLOAD_INVALID_URL = '❗ **כתובת URL לא חוקית:**\n`{}`'
-    DOWNLOAD_EMPTY_DESTINATION = '❗ **נתיב היעד לא יכול להיות ריק**'
+    @staticmethod
+    def insufficient_permissions(file_id: str, lang: str = 'he') -> str:
+        """Get insufficient permissions message."""
+        return translator.get('error.insufficient_permissions', lang=lang, file_id=file_id)
 
-    # Upload/Storage errors
-    UPLOAD_FILE_NOT_FOUND = '❗ **הקובץ לא נמצא:**\n`{}`'
-    UPLOAD_NOT_A_FILE = '❗ **הנתיב אינו קובץ:**\n`{}`'
-    UPLOAD_EMPTY_DISPLAY_NAME = '❗ **שם התצוגה לא יכול להיות ריק**'
-    UPLOAD_PERMISSION_DENIED = '⛔ **הגישה נדחתה. בדוק הרשאות תיקייה ומכסת API.**'
-    UPLOAD_FOLDER_NOT_FOUND = '❗ **תיקיית היעד לא נמצאה. אנא בדוק את מזהה התיקייה.**'
-    UPLOAD_RATE_LIMIT = '⏳ **חריגה ממגבלת קצב. אנא נסה שוב מאוחר יותר.**'
-    UPLOAD_SERVER_ERROR = '❗ **שגיאת שרת Google Drive. אנא נסה שוב מאוחר יותר.**'
-    UPLOAD_SERVICE_UNAVAILABLE = '❗ **שירות Google Drive אינו זמין. אנא נסה שוב מאוחר יותר.**'
-    UPLOAD_HTTP_ERROR = '❗ **ההעלאה נכשלה: HTTP `{}`**'
-    UPLOAD_NO_FILE_ID = '❗ **ההעלאה הושלמה אך לא התקבל מזהה קובץ**'
+    @staticmethod
+    def deleted_successfully(file_id: str, lang: str = 'he') -> str:
+        """Get deleted successfully message."""
+        return translator.get('delete.deleted_successfully', lang=lang, file_id=file_id)
 
-    # Delete errors
-    DELETE_INSUFFICIENT_PERMISSIONS = '⛔ **אין הרשאות מספיקות למחוק את הקובץ:**\n`{}`'
+    @staticmethod
+    def went_wrong(lang: str = 'he') -> str:
+        """Get went wrong message."""
+        return translator.get('error.went_wrong', lang=lang)
 
-    # Auth errors
-    OAUTH_FLOW_MISSING = '🔑 **לא נמצא תהליך אימות פעיל עבור המשתמש {}.**\n__אנא התחל מחדש את תהליך האימות.__'
-    OAUTH_REFRESH_TOKEN_MISSING = '🔑 **לא ניתן לרענן אישורים: אין אסימון רענון זמין.**\n__המשתמש חייב להתחבר מחדש.__'
+    @staticmethod
+    def empty_trash(lang: str = 'he') -> str:
+        """Get empty trash message."""
+        return translator.get('delete.empty_trash', lang=lang)
+
+    @staticmethod
+    def provide_ytdl_link(lang: str = 'he') -> str:
+        """Get provide yt-dlp link message."""
+        return translator.get('error.provide_ytdl_link', lang=lang)
+
+    @staticmethod
+    def clone_success(name: str, file_id: str, lang: str = 'he') -> str:
+        """Get clone success message."""
+        return translator.get('clone.clone_success', lang=lang, name=name, file_id=file_id)
+
+    @staticmethod
+    def clone_error(error: str, lang: str = 'he') -> str:
+        """Get clone error message."""
+        return translator.get('clone.clone_error', lang=lang, error=error)
+
+    @staticmethod
+    def upload_success(
+        name: str, file_id: str, size_info: str, link: str, lang: str = 'he'
+    ) -> str:
+        """Get upload success message."""
+        return translator.get(
+            'upload.upload_success',
+            lang=lang,
+            name=name,
+            file_id=file_id,
+            size_info=size_info,
+            link=link,
+        )
+
+    @staticmethod
+    def upload_error(error: str, lang: str = 'he') -> str:
+        """Get upload error message."""
+        return translator.get('upload.upload_error', lang=lang, error=error)
+
+    @staticmethod
+    def upload_progress(
+        filename: str,
+        current_size: str,
+        total_size: str,
+        speed: str,
+        eta: str,
+        percent: str,
+        progress_bar: str,
+        lang: str = 'he',
+    ) -> str:
+        """Get upload progress message."""
+        return translator.get(
+            'upload.upload_progress',
+            lang=lang,
+            filename=filename,
+            current_size=current_size,
+            total_size=total_size,
+            speed=speed,
+            eta=eta,
+            percent=percent,
+            progress_bar=progress_bar,
+        )
+
+    @staticmethod
+    def upload_size_info(size: str, lang: str = 'he') -> str:
+        """Get upload size info."""
+        return translator.get('upload.upload_size_info', lang=lang, size=size)
+
+    @staticmethod
+    def download_no_downloader_support(url: str, lang: str = 'he') -> str:
+        """Get download no downloader support message."""
+        return translator.get('download.no_downloader_support', lang=lang, url=url)
+
+    @staticmethod
+    def download_failed_error(error: str, lang: str = 'he') -> str:
+        """Get download failed error message."""
+        return translator.get('download.download_failed_error', lang=lang, error=error)
+
+    @staticmethod
+    def download_invalid_url(url: str, lang: str = 'he') -> str:
+        """Get download invalid URL message."""
+        return translator.get('download.invalid_url', lang=lang, url=url)
+
+    @staticmethod
+    def download_empty_destination(lang: str = 'he') -> str:
+        """Get download empty destination message."""
+        return translator.get('download.empty_destination', lang=lang)
+
+    @staticmethod
+    def upload_file_not_found(path: str, lang: str = 'he') -> str:
+        """Get upload file not found message."""
+        return translator.get('upload.file_not_found', lang=lang, path=path)
+
+    @staticmethod
+    def upload_not_a_file(path: str, lang: str = 'he') -> str:
+        """Get upload not a file message."""
+        return translator.get('upload.not_a_file', lang=lang, path=path)
+
+    @staticmethod
+    def upload_empty_display_name(lang: str = 'he') -> str:
+        """Get upload empty display name message."""
+        return translator.get('upload.empty_display_name', lang=lang)
+
+    @staticmethod
+    def upload_permission_denied(lang: str = 'he') -> str:
+        """Get upload permission denied message."""
+        return translator.get('upload.permission_denied', lang=lang)
+
+    @staticmethod
+    def upload_folder_not_found(lang: str = 'he') -> str:
+        """Get upload folder not found message."""
+        return translator.get('upload.folder_not_found', lang=lang)
+
+    @staticmethod
+    def upload_rate_limit(lang: str = 'he') -> str:
+        """Get upload rate limit message."""
+        return translator.get('upload.rate_limit', lang=lang)
+
+    @staticmethod
+    def upload_server_error(lang: str = 'he') -> str:
+        """Get upload server error message."""
+        return translator.get('upload.server_error', lang=lang)
+
+    @staticmethod
+    def upload_service_unavailable(lang: str = 'he') -> str:
+        """Get upload service unavailable message."""
+        return translator.get('upload.service_unavailable', lang=lang)
+
+    @staticmethod
+    def upload_http_error(status_code: str, lang: str = 'he') -> str:
+        """Get upload HTTP error message."""
+        return translator.get('upload.http_error', lang=lang, status_code=status_code)
+
+    @staticmethod
+    def upload_no_file_id(lang: str = 'he') -> str:
+        """Get upload no file ID message."""
+        return translator.get('upload.no_file_id', lang=lang)
+
+    @staticmethod
+    def delete_insufficient_permissions(path: str, lang: str = 'he') -> str:
+        """Get delete insufficient permissions message."""
+        return translator.get('delete.insufficient_permissions', lang=lang, path=path)
+
+    @staticmethod
+    def oauth_flow_missing(user_id: str, lang: str = 'he') -> str:
+        """Get OAuth flow missing message."""
+        return translator.get('auth.oauth_flow_missing', lang=lang, user_id=user_id)
+
+    @staticmethod
+    def oauth_refresh_token_missing(lang: str = 'he') -> str:
+        """Get OAuth refresh token missing message."""
+        return translator.get('auth.oauth_refresh_token_missing', lang=lang)
+
+    @staticmethod
+    def language_selection(current_lang: str, lang: str = 'he') -> str:
+        """Get language selection message."""
+        lang_display = 'עברית' if current_lang == 'he' else 'English'
+        return translator.get('language.selection', lang=lang, language=lang_display)
+
+    @staticmethod
+    def language_changed(lang: str = 'he') -> str:
+        """Get language changed confirmation message."""
+        return translator.get('language.language_changed', lang=lang)
+
+    @staticmethod
+    def command_start_desc(lang: str = 'he') -> str:
+        """Get start command description."""
+        return translator.get('commands.start_desc', lang=lang)
+
+    @staticmethod
+    def command_help_desc(lang: str = 'he') -> str:
+        """Get help command description."""
+        return translator.get('commands.help_desc', lang=lang)
+
+    @staticmethod
+    def command_download_desc(lang: str = 'he') -> str:
+        """Get download command description."""
+        return translator.get('commands.download_desc', lang=lang)
+
+    @staticmethod
+    def command_ytdl_desc(lang: str = 'he') -> str:
+        """Get ytdl command description."""
+        return translator.get('commands.ytdl_desc', lang=lang)
+
+    @staticmethod
+    def command_auth_desc(lang: str = 'he') -> str:
+        """Get auth command description."""
+        return translator.get('commands.auth_desc', lang=lang)
+
+    @staticmethod
+    def command_revoke_desc(lang: str = 'he') -> str:
+        """Get revoke command description."""
+        return translator.get('commands.revoke_desc', lang=lang)
+
+    @staticmethod
+    def command_setfolder_desc(lang: str = 'he') -> str:
+        """Get setfolder command description."""
+        return translator.get('commands.setfolder_desc', lang=lang)
+
+    @staticmethod
+    def command_delete_desc(lang: str = 'he') -> str:
+        """Get delete command description."""
+        return translator.get('commands.delete_desc', lang=lang)
+
+    @staticmethod
+    def command_emptytrash_desc(lang: str = 'he') -> str:
+        """Get emptytrash command description."""
+        return translator.get('commands.emptytrash_desc', lang=lang)
+
+    @staticmethod
+    def command_copy_desc(lang: str = 'he') -> str:
+        """Get copy command description."""
+        return translator.get('commands.copy_desc', lang=lang)
+
+    @staticmethod
+    def command_log_desc(lang: str = 'he') -> str:
+        """Get log command description."""
+        return translator.get('commands.log_desc', lang=lang)
+
+    @staticmethod
+    def command_restart_desc(lang: str = 'he') -> str:
+        """Get restart command description."""
+        return translator.get('commands.restart_desc', lang=lang)
+
+    @staticmethod
+    def command_debug_desc(lang: str = 'he') -> str:
+        """Get debug command description."""
+        return translator.get('commands.debug_desc', lang=lang)
+
+    @staticmethod
+    def download_progress_telegram(
+        filename: str,
+        current_size: str,
+        total_size: str,
+        speed: str,
+        eta: str,
+        percent: str,
+        progress_bar: str,
+        lang: str = 'he',
+    ) -> str:
+        """Get Telegram download progress message."""
+        return translator.get(
+            'download.download_progress_telegram',
+            lang=lang,
+            filename=filename,
+            current_size=current_size,
+            total_size=total_size,
+            speed=speed,
+            eta=eta,
+            percent=percent,
+            progress_bar=progress_bar,
+        )
+
+    @staticmethod
+    def download_progress_youtube(
+        format_type: str,
+        current_size: str,
+        total_size: str,
+        speed: str,
+        eta: str,
+        percent: str,
+        progress_bar: str,
+        lang: str = 'he',
+    ) -> str:
+        """Get YouTube download progress message."""
+        return translator.get(
+            'download.download_progress_youtube',
+            lang=lang,
+            format_type=format_type,
+            current_size=current_size,
+            total_size=total_size,
+            speed=speed,
+            eta=eta,
+            percent=percent,
+            progress_bar=progress_bar,
+        )
+
+    @staticmethod
+    def format_type_audio(lang: str = 'he') -> str:
+        """Get audio format type string."""
+        return translator.get('download.format_type_audio', lang=lang)
+
+    @staticmethod
+    def format_type_video(lang: str = 'he') -> str:
+        """Get video format type string."""
+        return translator.get('download.format_type_video', lang=lang)
+
+    # ========== ADMIN MESSAGES ==========
+
+    @staticmethod
+    def debug_status_active(lang: str = 'he') -> str:
+        """Get debug status active message."""
+        return translator.get('admin.debug_status_active', lang=lang)
+
+    @staticmethod
+    def debug_status_inactive(lang: str = 'he') -> str:
+        """Get debug status inactive message."""
+        return translator.get('admin.debug_status_inactive', lang=lang)
+
+    @staticmethod
+    def debug_toggle_enable(lang: str = 'he') -> str:
+        """Get debug toggle enable button text."""
+        return translator.get('admin.debug_toggle_enable', lang=lang)
+
+    @staticmethod
+    def debug_toggle_disable(lang: str = 'he') -> str:
+        """Get debug toggle disable button text."""
+        return translator.get('admin.debug_toggle_disable', lang=lang)
+
+    @staticmethod
+    def debug_toggled_on(lang: str = 'he') -> str:
+        """Get debug toggled on message."""
+        return translator.get('admin.debug_toggled_on', lang=lang)
+
+    @staticmethod
+    def debug_toggled_off(lang: str = 'he') -> str:
+        """Get debug toggled off message."""
+        return translator.get('admin.debug_toggled_off', lang=lang)
+
+    @staticmethod
+    def log_selection(lang: str = 'he') -> str:
+        """Get log file selection message."""
+        return translator.get('admin.log_selection', lang=lang)
+
+    @staticmethod
+    def log_app_button(lang: str = 'he') -> str:
+        """Get app log button text."""
+        return translator.get('admin.log_app_button', lang=lang)
+
+    @staticmethod
+    def log_error_button(lang: str = 'he') -> str:
+        """Get error log button text."""
+        return translator.get('admin.log_error_button', lang=lang)
+
+    @staticmethod
+    def log_not_found(log_file: str, lang: str = 'he') -> str:
+        """Get log not found message."""
+        return translator.get('admin.log_not_found', lang=lang, log_file=log_file)
+
+    @staticmethod
+    def log_sending(lang: str = 'he') -> str:
+        """Get log sending message."""
+        return translator.get('admin.log_sending', lang=lang)
+
+    @staticmethod
+    def log_sent_success(lang: str = 'he') -> str:
+        """Get log sent success message."""
+        return translator.get('admin.log_sent_success', lang=lang)
+
+    @staticmethod
+    def log_error(error: str, lang: str = 'he') -> str:
+        """Get log error message."""
+        return translator.get('admin.log_error', lang=lang, error=error)
+
+    @staticmethod
+    def restart_in_progress(lang: str = 'he') -> str:
+        """Get restart in progress message."""
+        return translator.get('admin.restart_in_progress', lang=lang)
+
+    @staticmethod
+    def restart_success(lang: str = 'he') -> str:
+        """Get restart success message."""
+        return translator.get('admin.restart_success', lang=lang)
+
+    @staticmethod
+    def restart_error(error: str, lang: str = 'he') -> str:
+        """Get restart error message."""
+        return translator.get('admin.restart_error', lang=lang, error=error)
+
+    @staticmethod
+    def debug_error(error: str, lang: str = 'he') -> str:
+        """Get debug error message."""
+        return translator.get('admin.debug_error', lang=lang, error=error)

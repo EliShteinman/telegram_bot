@@ -13,9 +13,10 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot import G_DRIVE_CLIENT_ID, G_DRIVE_CLIENT_SECRET
 from bot.core.constants import BotCommands
+from bot.core.context import get_user_lang
 from bot.core.messages import Messages
-from bot.services.auth import create_credential_store
 from bot.plugins.filters import CustomFilters
+from bot.services.auth import create_credential_store
 
 LOGGER = logging.getLogger(__name__)
 
@@ -72,6 +73,8 @@ async def _auth(client, message):
     If not, generates authorization URL and sends it to the user.
     """
     user_id = message.from_user.id
+    lang = get_user_lang(user_id)
+
     LOGGER.info(f'Authorization requested by user {user_id}')
     LOGGER.debug(f'_auth called: user_id={user_id}, command={message.command}')
 
@@ -89,10 +92,10 @@ async def _auth(client, message):
                 creds.refresh(Request())
                 await credential_store.save(user_id, creds)
                 LOGGER.info(f'Credentials refreshed successfully for user {user_id}')
-                await message.reply_text(Messages.ALREADY_AUTH, quote=True)
+                await message.reply_text(Messages.already_auth(lang=lang), quote=True)
             else:
                 LOGGER.debug('Credentials still valid, no refresh needed')
-                await message.reply_text(Messages.ALREADY_AUTH, quote=True)
+                await message.reply_text(Messages.already_auth(lang=lang), quote=True)
 
         except Exception as e:
             LOGGER.error(
@@ -119,7 +122,7 @@ async def _auth(client, message):
             LOGGER.debug(f'Auth URL: {auth_url[:50]}...')  # Log first 50 chars only
 
             await message.reply_text(
-                text=Messages.AUTH_TEXT.format(auth_url),
+                text=Messages.auth_text(auth_url, lang=lang),
                 quote=True,
                 reply_markup=InlineKeyboardMarkup(
                     [[InlineKeyboardButton('קישור הרשאה', url=auth_url)]]
@@ -148,6 +151,8 @@ async def _revoke(client, message):
     Clears user's credentials from database with comprehensive logging.
     """
     user_id = message.from_user.id
+    lang = get_user_lang(user_id)
+
     LOGGER.info(f'Revocation requested by user {user_id}')
     LOGGER.debug(f'_revoke called: user_id={user_id}')
 
@@ -157,10 +162,10 @@ async def _revoke(client, message):
         success = await credential_store.delete(user_id)
         if success:
             LOGGER.info(f'Authorization revoked successfully for user {user_id}')
-            await message.reply_text(Messages.REVOKED, quote=True)
+            await message.reply_text(Messages.revoked(lang=lang), quote=True)
         else:
             LOGGER.warning(f'No credentials found to revoke for user {user_id}')
-            await message.reply_text(Messages.REVOKED, quote=True)
+            await message.reply_text(Messages.revoked(lang=lang), quote=True)
 
     except Exception as e:
         LOGGER.error(
@@ -182,6 +187,7 @@ async def _token(client, message):
     """
 
     user_id = message.from_user.id
+    lang = get_user_lang(user_id)
     message_text = message.text.strip()
 
     # Debug log at entry point to verify message is received
@@ -253,7 +259,7 @@ async def _token(client, message):
 
                     if save_success:
                         LOGGER.info(f'Authorization successful for user {user_id}')
-                        await sent_message.edit(Messages.AUTH_SUCCESSFULLY)
+                        await sent_message.edit(Messages.auth_successfully(lang=lang))
                     else:
                         LOGGER.error(f'Failed to save credentials to DB for user {user_id}')
                         await sent_message.edit(
@@ -276,7 +282,7 @@ async def _token(client, message):
                             'code_length': len(code) if code else 0,
                         },
                     )
-                    await sent_message.edit(Messages.INVALID_AUTH_CODE)
+                    await sent_message.edit(Messages.invalid_auth_code(lang=lang))
 
                     # Clean up failed flow
                     if user_id in auth_states:
