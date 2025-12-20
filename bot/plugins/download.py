@@ -587,6 +587,13 @@ async def youtube_callback(client, callback_query: CallbackQuery):
                 progress_bar = create_progress_bar(percentage)
                 speed, eta = calculate_speed_and_eta(current, total, start_time, now)
 
+                # DEBUG: Log calculated progress stats
+                LOGGER.debug(
+                    f'YouTube download progress: {percentage}% '
+                    f'({humanbytes(current)}/{humanbytes(total)}) '
+                    f'Speed: {humanbytes(speed)}/s, ETA: {time_formatter(int(eta))}'
+                )
+
                 format_type = (
                     Messages.format_type_audio(lang=lang)
                     if audio_only
@@ -606,6 +613,7 @@ async def youtube_callback(client, callback_query: CallbackQuery):
                             lang=lang,
                         )
                     )
+                    LOGGER.debug('YouTube download UI update successful')
                 except Exception as e:
                     LOGGER.warning(f'Error updating YouTube download progress: {e}')
 

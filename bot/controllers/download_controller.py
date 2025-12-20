@@ -226,23 +226,37 @@ class ProgressTracker:
         self._start_time = time()
         self._file_size = os.path.getsize(file_path)
         self._pending_tasks: set[asyncio.Task] = set()
+        # Capture event loop for thread-safe async dispatch
+        try:
+            self._event_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            # Fallback: if no loop is running, try to get the event loop
+            self._event_loop = asyncio.get_event_loop()
+            self._logger.warning(
+                'ProgressTracker initialized without running event loop. UI updates may fail.'
+            )
 
     def create_callback(self) -> Callable[[int, int], None]:
         """Create progress callback function."""
 
         def progress_callback(current: int, total: int) -> None:
-            """Synchronous wrapper that schedules async update."""
-            import asyncio
+            """
+            Synchronous wrapper that schedules async update.
 
+            Thread-safe: Can be called from any thread (including thread pool executors).
+            Uses run_coroutine_threadsafe to dispatch to the main event loop.
+            """
             try:
-                loop = asyncio.get_running_loop()
-                task = loop.create_task(self._update_progress(current, total))
-                # Track task to prevent garbage collection
-                self._pending_tasks.add(task)
-                task.add_done_callback(self._pending_tasks.discard)
-            except RuntimeError:
-                # No event loop running, skip update
-                pass
+                # Schedule async update in event loop from any thread
+                _ = asyncio.run_coroutine_threadsafe(
+                    self._update_progress(current, total), self._event_loop
+                )
+                # Note: We don't wait for the future to complete (fire-and-forget)
+                # This prevents blocking the upload thread
+            except Exception as e:
+                self._logger.warning(
+                    f'Failed to schedule progress update from thread: {e}', exc_info=True
+                )
 
         return progress_callback
 
