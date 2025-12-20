@@ -4,7 +4,6 @@ Migrated from deprecated oauth2client to modern google-auth libraries
 """
 
 import html
-import logging
 
 from google.auth.transport.requests import Request
 from google_auth_oauthlib.flow import Flow
@@ -14,11 +13,10 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from bot import G_DRIVE_CLIENT_ID, G_DRIVE_CLIENT_SECRET
 from bot.core.constants import BotCommands
 from bot.core.context import get_user_lang
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.plugins.filters import CustomFilters
 from bot.services.auth import create_credential_store
-
-LOGGER = logging.getLogger(__name__)
 
 # OAuth2 configuration
 OAUTH_SCOPE = ['https://www.googleapis.com/auth/drive']

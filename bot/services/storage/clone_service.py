@@ -5,19 +5,17 @@ This service handles the complex logic of recursively cloning entire folder
 structures with all their contents.
 """
 
-import logging
 from typing import TYPE_CHECKING, Any, Optional
 
 from googleapiclient.errors import HttpError
 
 from bot.core.exceptions import ValidationError
+from bot.core.logger import LOGGER
 from bot.domain.models import DriveFile
 from bot.services.storage.google_drive_client import GoogleDriveClient
 
 if TYPE_CHECKING:
     from bot.services.auth.credential_store import CredentialStore
-
-LOGGER = logging.getLogger(__name__)
 
 # Google Drive folder MIME type
 FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder'

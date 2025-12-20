@@ -1,6 +1,5 @@
 import asyncio
 import html
-import logging
 import mimetypes  # הוספת ספריה לזיהוי סוגי קבצים
 import os
 import uuid
@@ -16,6 +15,7 @@ from bot.controllers.download_controller import DownloadController
 from bot.core.constants import BotCommands
 from bot.core.context import get_user_lang
 from bot.core.formatting import humanbytes, time_formatter
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.core.progress import calculate_percentage, calculate_speed_and_eta, create_progress_bar
 from bot.core.validators import safe_filename
@@ -24,8 +24,6 @@ from bot.plugins.filters import CustomFilters
 from bot.repositories.parent_folder_repository import ParentFolderRepository
 from bot.services.downloaders import DownloadManager, HttpDownloader, YoutubeDownloader
 from bot.services.downloaders.youtube_downloader import get_youtube_formats
-
-LOGGER = logging.getLogger(__name__)
 
 
 def _get_controller() -> DownloadController:

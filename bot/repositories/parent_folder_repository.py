@@ -10,9 +10,8 @@ import logging
 from sqlalchemy.exc import NoResultFound, SQLAlchemyError
 from sqlalchemy.orm import Session, scoped_session
 
+from bot.core.logger import LOGGER
 from bot.helpers.sql_helper import ParentID
-
-LOGGER = logging.getLogger(__name__)
 
 
 class ParentFolderRepository:

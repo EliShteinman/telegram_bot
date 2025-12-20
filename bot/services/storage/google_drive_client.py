@@ -7,7 +7,6 @@ It manages API authentication and provides async wrappers for blocking calls.
 """
 
 import asyncio
-import logging
 from collections.abc import Callable
 from typing import Any, TypeVar, cast
 
@@ -15,7 +14,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
-LOGGER = logging.getLogger(__name__)
+from bot.core.logger import LOGGER
 
 T = TypeVar('T')
 

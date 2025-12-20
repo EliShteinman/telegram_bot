@@ -5,12 +5,9 @@ This module provides helpers to retrieve user context information
 without repeating boilerplate code across plugins.
 """
 
-import logging
-
+from bot.core.logger import LOGGER
 from bot.helpers.sql_helper import SESSION
 from bot.repositories.user_repository import UserRepository
-
-LOGGER = logging.getLogger(__name__)
 
 
 def get_user_lang(user_id: int, default: str = 'he') -> str:

@@ -1,5 +1,4 @@
 import asyncio
-import logging
 import os
 import signal
 import sys
@@ -8,10 +7,8 @@ from pyrogram import Client
 from pyrogram.types import BotCommand
 
 from bot import API_HASH, APP_ID, BOT_TOKEN, DOWNLOAD_DIRECTORY
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
-
-# Logger for this module (configured by bot.core.logger)
-LOGGER = logging.getLogger(__name__)
 
 
 # Handle process termination signals

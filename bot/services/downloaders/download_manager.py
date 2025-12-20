@@ -8,11 +8,10 @@ downloader based on URL type at runtime.
 import logging
 from collections.abc import Callable
 
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.domain.models import DownloadResult
 from bot.interfaces.downloader import IDownloader
-
-LOGGER = logging.getLogger(__name__)
 
 
 class DownloadManager:

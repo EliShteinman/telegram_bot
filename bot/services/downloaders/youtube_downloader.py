@@ -7,9 +7,8 @@ This module will be removed in a future version.
 
 import logging
 
+from bot.core.logger import LOGGER
 from bot.services.downloaders.youtube import YoutubeDownloader
-
-LOGGER = logging.getLogger(__name__)
 
 
 async def get_youtube_formats(

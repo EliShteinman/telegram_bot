@@ -1,9 +1,8 @@
-import logging
-
 from pyrogram import Client, filters
 
 from bot.core.constants import BotCommands
 from bot.core.context import get_user_lang
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.core.validators import extract_id_from_gdrive_url
 
@@ -12,8 +11,6 @@ from bot.plugins.filters import CustomFilters
 from bot.repositories import ParentFolderRepository
 from bot.services.auth import create_credential_store
 from bot.services.storage.google_drive_client import GoogleDriveClient
-
-LOGGER = logging.getLogger(__name__)
 
 FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder'
 

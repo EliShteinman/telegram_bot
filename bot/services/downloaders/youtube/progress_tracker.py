@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-LOGGER = logging.getLogger(__name__)
+from bot.core.logger import LOGGER
 
 
 class YoutubeProgressTracker:

@@ -6,15 +6,12 @@ decoupling the business logic from the database implementation.
 It maintains backward compatibility with the existing database schema.
 """
 
-import logging
-
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 
 from bot.core.exceptions import ValidationError
+from bot.core.logger import LOGGER
 from bot.repositories.credential_repository import CredentialRepository
-
-LOGGER = logging.getLogger(__name__)
 
 
 class CredentialStore:

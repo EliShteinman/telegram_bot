@@ -6,7 +6,6 @@ business logic to AdminController.
 """
 
 import html
-import logging
 from pathlib import Path
 
 from pyrogram import Client, filters
@@ -16,10 +15,8 @@ from bot import DOWNLOAD_DIRECTORY, SUDO_USERS
 from bot.controllers.admin_controller import AdminController
 from bot.core.config import settings
 from bot.core.context import get_user_lang
-from bot.core.logger import is_debug_enabled, set_logging_level
+from bot.core.logger import LOGGER, is_debug_enabled, set_logging_level
 from bot.core.messages import Messages
-
-LOGGER = logging.getLogger(__name__)
 
 # Initialize controller
 _admin_controller = AdminController(
