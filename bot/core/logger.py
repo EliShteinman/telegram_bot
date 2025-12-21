@@ -148,7 +148,7 @@ def is_debug_enabled() -> bool:
     """
     if _console_handler is None:
         raise RuntimeError('Logging system not initialized. Call setup_logging() first.')
-    
+
     return _console_handler.level == logging.DEBUG
 
 

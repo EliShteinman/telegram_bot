@@ -54,7 +54,11 @@ class TestStartHandler:
     @patch('bot.plugins.help.get_user_lang')
     @patch('bot.plugins.help.Messages.start_msg')
     async def test_sends_start_message(
-        self, mock_start_msg: Mock, mock_get_lang: Mock, mock_client: AsyncMock, mock_message: AsyncMock
+        self,
+        mock_start_msg: Mock,
+        mock_get_lang: Mock,
+        mock_client: AsyncMock,
+        mock_message: AsyncMock,
     ) -> None:
         """Test that handler sends start message."""
         from bot.plugins.help import _start
@@ -74,7 +78,11 @@ class TestStartHandler:
     @patch('bot.plugins.help.get_user_lang')
     @patch('bot.plugins.help.Messages.start_msg')
     async def test_uses_user_language(
-        self, mock_start_msg: Mock, mock_get_lang: Mock, mock_client: AsyncMock, mock_message: AsyncMock
+        self,
+        mock_start_msg: Mock,
+        mock_get_lang: Mock,
+        mock_client: AsyncMock,
+        mock_message: AsyncMock,
     ) -> None:
         """Test that handler uses user's language preference."""
         from bot.plugins.help import _start
@@ -96,7 +104,11 @@ class TestHelpHandler:
     @patch('bot.plugins.help.get_user_lang')
     @patch('bot.plugins.help.Messages.help_msg')
     async def test_sends_help_message_with_navigation(
-        self, mock_help_msg: Mock, mock_get_lang: Mock, mock_client: AsyncMock, mock_message: AsyncMock
+        self,
+        mock_help_msg: Mock,
+        mock_get_lang: Mock,
+        mock_client: AsyncMock,
+        mock_message: AsyncMock,
     ) -> None:
         """Test that handler sends help message with navigation buttons."""
         from bot.plugins.help import _help
@@ -115,7 +127,11 @@ class TestHelpHandler:
     @patch('bot.plugins.help.get_user_lang')
     @patch('bot.plugins.help.Messages.help_msg')
     async def test_shows_first_help_section(
-        self, mock_help_msg: Mock, mock_get_lang: Mock, mock_client: AsyncMock, mock_message: AsyncMock
+        self,
+        mock_help_msg: Mock,
+        mock_get_lang: Mock,
+        mock_client: AsyncMock,
+        mock_message: AsyncMock,
     ) -> None:
         """Test that handler shows first help section (index 1)."""
         from bot.plugins.help import _help

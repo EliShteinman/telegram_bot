@@ -68,7 +68,9 @@ def _extract_url_from_reply(message) -> str | None:
 
 async def _send_missing_link_error(message, lang: str) -> None:
     """Send error message when link is missing."""
-    await message.reply_text(Messages.provide_gdrive_url(BotCommands.Delete[0], lang=lang), quote=True)
+    await message.reply_text(
+        Messages.provide_gdrive_url(BotCommands.Delete[0], lang=lang), quote=True
+    )
 
 
 async def _perform_delete_operation(user_id: int, link: str, message, lang: str) -> None:

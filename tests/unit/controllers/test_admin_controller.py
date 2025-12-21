@@ -39,13 +39,9 @@ def download_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def admin_controller(
-    mock_settings: Mock, download_dir: Path, mock_logger: Mock
-) -> AdminController:
+def admin_controller(mock_settings: Mock, download_dir: Path, mock_logger: Mock) -> AdminController:
     """Create AdminController instance for testing."""
-    return AdminController(
-        settings=mock_settings, download_dir=download_dir, logger=mock_logger
-    )
+    return AdminController(settings=mock_settings, download_dir=download_dir, logger=mock_logger)
 
 
 class TestAdminControllerInitialization:
@@ -279,9 +275,7 @@ class TestExecuteRestart:
 
         admin_controller.execute_restart(user_id)
 
-        mock_execl.assert_called_once_with(
-            '/usr/bin/python', '/usr/bin/python', '-m', 'bot'
-        )
+        mock_execl.assert_called_once_with('/usr/bin/python', '/usr/bin/python', '-m', 'bot')
 
     @patch('bot.controllers.admin_controller.execl')
     def test_logs_restart_with_user_id(

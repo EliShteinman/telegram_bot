@@ -38,17 +38,13 @@ def controller(mock_parent_repo: Mock, mock_logger: Mock) -> DownloadController:
 class TestControllerInitialization:
     """Test DownloadController initialization."""
 
-    def test_initializes_with_parent_repo(
-        self, mock_parent_repo: Mock, mock_logger: Mock
-    ) -> None:
+    def test_initializes_with_parent_repo(self, mock_parent_repo: Mock, mock_logger: Mock) -> None:
         """Test that controller initializes with parent repository."""
         controller = DownloadController(parent_repo=mock_parent_repo, logger=mock_logger)
 
         assert controller._parent_repo is mock_parent_repo
 
-    def test_initializes_with_logger(
-        self, mock_parent_repo: Mock, mock_logger: Mock
-    ) -> None:
+    def test_initializes_with_logger(self, mock_parent_repo: Mock, mock_logger: Mock) -> None:
         """Test that controller initializes with logger."""
         controller = DownloadController(parent_repo=mock_parent_repo, logger=mock_logger)
 
@@ -160,14 +156,10 @@ class TestHandleClone:
         assert result == 'Invalid Google Drive URL'
 
     @pytest.mark.asyncio
-    async def test_executes_clone_for_valid_link(
-        self, controller: DownloadController
-    ) -> None:
+    async def test_executes_clone_for_valid_link(self, controller: DownloadController) -> None:
         """Test that executes clone for valid link."""
         with patch.object(controller, '_validate_gdrive_link', return_value=True):
-            with patch.object(
-                controller, '_execute_clone', new_callable=AsyncMock
-            ) as mock_execute:
+            with patch.object(controller, '_execute_clone', new_callable=AsyncMock) as mock_execute:
                 mock_execute.return_value = 'Success'
 
                 result = await controller.handle_clone(
@@ -175,9 +167,7 @@ class TestHandleClone:
                 )
 
                 assert result == 'Success'
-                mock_execute.assert_called_once_with(
-                    12345, 'https://drive.google.com/file/d/123'
-                )
+                mock_execute.assert_called_once_with(12345, 'https://drive.google.com/file/d/123')
 
 
 class TestFormatUploadResult:
@@ -200,9 +190,7 @@ class TestFormatUploadResult:
 
     def test_formats_failed_upload(self, controller: DownloadController) -> None:
         """Test that formats failed upload result."""
-        result = UploadResult(
-            success=False, error_message='Permission denied', uploaded_size=0
-        )
+        result = UploadResult(success=False, error_message='Permission denied', uploaded_size=0)
 
         with patch.object(controller, '_format_upload_failure', return_value='Upload failed'):
             formatted = controller._format_upload_result(result)
@@ -307,9 +295,7 @@ class TestGetSizeInfo:
 
         assert size_info == 'Size: 5.0 MB'
 
-    def test_returns_empty_string_when_size_missing(
-        self, controller: DownloadController
-    ) -> None:
+    def test_returns_empty_string_when_size_missing(self, controller: DownloadController) -> None:
         """Test that returns empty string when size is None."""
         result = UploadResult(success=True, file_id='file123', uploaded_size=None)
 
@@ -378,7 +364,9 @@ class TestHandleUpload:
         """Test that returns error when upload service creation fails."""
         mock_message.return_value = 'Something went wrong'
 
-        with patch.object(controller, '_create_upload_service', new_callable=AsyncMock) as mock_create:
+        with patch.object(
+            controller, '_create_upload_service', new_callable=AsyncMock
+        ) as mock_create:
             mock_create.return_value = None
 
             result = await controller.handle_upload(
@@ -399,8 +387,12 @@ class TestHandleUpload:
         mock_service = Mock()
         mock_message = Mock()
 
-        with patch.object(controller, '_create_upload_service', new_callable=AsyncMock) as mock_create:
-            with patch.object(controller, '_execute_upload', new_callable=AsyncMock) as mock_execute:
+        with patch.object(
+            controller, '_create_upload_service', new_callable=AsyncMock
+        ) as mock_create:
+            with patch.object(
+                controller, '_execute_upload', new_callable=AsyncMock
+            ) as mock_execute:
                 mock_create.return_value = mock_service
                 mock_execute.return_value = 'Upload successful'
 
@@ -449,9 +441,7 @@ class TestProgressTracker:
 
     @patch('bot.controllers.download_controller.os.path.getsize')
     @patch('bot.controllers.download_controller.asyncio.get_running_loop')
-    def test_creates_callable_callback(
-        self, mock_get_loop: Mock, mock_getsize: Mock
-    ) -> None:
+    def test_creates_callable_callback(self, mock_get_loop: Mock, mock_getsize: Mock) -> None:
         """Test that create_callback returns callable."""
         from bot.controllers.download_controller import ProgressTracker
 
@@ -498,8 +488,13 @@ class TestIntegrationScenarios:
     ) -> None:
         """Test error handling in clone operation."""
         with patch.object(controller, '_validate_gdrive_link', return_value=True):
-            with patch.object(controller, '_create_clone_service', new_callable=AsyncMock) as mock_create:
-                with patch('bot.controllers.download_controller.Messages.clone_error', return_value='Clone error: Test error'):
+            with patch.object(
+                controller, '_create_clone_service', new_callable=AsyncMock
+            ) as mock_create:
+                with patch(
+                    'bot.controllers.download_controller.Messages.clone_error',
+                    return_value='Clone error: Test error',
+                ):
                     mock_create.side_effect = Exception('Test error')
 
                     result = await controller.handle_clone(

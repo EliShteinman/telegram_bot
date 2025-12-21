@@ -26,6 +26,7 @@ async def _set_parent(client, message):
     user_id = message.from_user.id
     lang = get_user_lang(user_id)
     from bot.helpers.sql_helper import SESSION
+
     parent_repo = ParentFolderRepository(SESSION)
 
     if not _has_command_argument(message):
@@ -56,7 +57,9 @@ def _is_clear_command(link: str) -> bool:
     return link.lower() == 'clear'
 
 
-async def _show_current_parent(user_id: int, parent_repo: ParentFolderRepository, message, lang: str) -> None:
+async def _show_current_parent(
+    user_id: int, parent_repo: ParentFolderRepository, message, lang: str
+) -> None:
     """Display current parent folder setting."""
     parent_id = parent_repo.get(user_id)
     display_id = parent_id if parent_id else 'not set'
@@ -66,7 +69,9 @@ async def _show_current_parent(user_id: int, parent_repo: ParentFolderRepository
     )
 
 
-async def _handle_clear_parent(user_id: int, parent_repo: ParentFolderRepository, message, lang: str) -> None:
+async def _handle_clear_parent(
+    user_id: int, parent_repo: ParentFolderRepository, message, lang: str
+) -> None:
     """Clear parent folder setting."""
     parent_repo.delete(user_id)
     await message.reply_text(Messages.parent_clear_success(lang=lang), quote=True)
@@ -88,7 +93,9 @@ async def _handle_set_parent(
         await _handle_set_parent_error(e, sent_message, lang)
 
 
-async def _execute_set_parent(user_id: int, link: str, parent_repo: ParentFolderRepository, lang: str) -> str:
+async def _execute_set_parent(
+    user_id: int, link: str, parent_repo: ParentFolderRepository, lang: str
+) -> str:
     """Execute set parent folder using modern services."""
     file_id = extract_id_from_gdrive_url(link)
     is_valid_folder = await _check_if_folder(user_id, file_id)

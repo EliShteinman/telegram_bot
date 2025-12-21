@@ -5,7 +5,6 @@ These tests verify that DownloadResult correctly models download outcomes
 and enforces business rules about success/failure consistency.
 """
 
-
 import pytest
 from pydantic import ValidationError
 

@@ -193,7 +193,7 @@ class TestYoutubeProgressTracker:
                 if len(calls) >= 1:
                     return
                 await asyncio.sleep(0.01)
-            raise TimeoutError("Async callback was not called in time")
+            raise TimeoutError('Async callback was not called in time')
 
         await asyncio.wait_for(wait_for_call(), timeout=1.0)
 

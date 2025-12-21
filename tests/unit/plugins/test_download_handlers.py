@@ -94,7 +94,9 @@ class TestDownloadHandler:
 
         await _download(mock_client, mock_message)
 
-        mock_controller.handle_clone.assert_called_once_with(12345, 'https://drive.google.com/file/d/abc123')
+        mock_controller.handle_clone.assert_called_once_with(
+            12345, 'https://drive.google.com/file/d/abc123'
+        )
         sent_message.edit.assert_called_with('Clone successful')
 
     @pytest.mark.asyncio
@@ -175,7 +177,9 @@ class TestDownloadHandler:
         sent_message = AsyncMock()
         mock_message.reply_text = AsyncMock(return_value=sent_message)
 
-        with patch('bot.plugins.download.mimetypes.guess_type', return_value=('application/pdf', None)):
+        with patch(
+            'bot.plugins.download.mimetypes.guess_type', return_value=('application/pdf', None)
+        ):
             with patch('bot.plugins.download.Messages'):
                 await _download(mock_client, mock_message)
 
