@@ -204,7 +204,7 @@ class Settings(BaseSettings):
             return []
         
         # If empty string or None, return empty list
-        if not v or not str(v).strip():
+        if v is None or (isinstance(v, str) and not v.strip()):
             return []
 
         try:
