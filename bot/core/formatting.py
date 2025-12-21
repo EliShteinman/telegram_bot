@@ -6,15 +6,15 @@ into human-readable formats suitable for display in Telegram messages.
 """
 
 import math
-from typing import SupportsFloat, SupportsInt
+from typing import SupportsFloat, SupportsIndex, SupportsInt
 
 
-def humanbytes(size: object) -> str:
+def humanbytes(size: str | int | float | SupportsFloat | SupportsIndex) -> str:
     """
     Convert bytes to human-readable format (KB, MB, GB, etc.).
 
     Args:
-        size: Size in bytes (accepts any type, returns '0 B' for invalid values)
+        size: Size in bytes (accepts numeric types or strings)
 
     Returns:
         Formatted string with size and appropriate unit
@@ -41,10 +41,8 @@ def humanbytes(size: object) -> str:
     return f'{size_value:.2f} {units[unit_index]}'
 
 
-def _parse_size(size: object) -> float | None:
+def _parse_size(size: str | int | float | SupportsFloat | SupportsIndex) -> float | None:
     """Parse size to float, return None if invalid."""
-    if not isinstance(size, (str, int, float, SupportsFloat)):
-        return None
     try:
         return float(size)
     except (ValueError, TypeError):
@@ -64,12 +62,12 @@ def _calculate_size_value(size: float, unit_index: int) -> float:
     return float(size / (1024**unit_index))
 
 
-def time_formatter(seconds: object) -> str:
+def time_formatter(seconds: str | int | float | SupportsInt | SupportsIndex) -> str:
     """
     Convert seconds to human-readable time format (HH:MM:SS or Dd HH:MM:SS).
 
     Args:
-        seconds: Number of seconds (accepts any type, returns '00:00' for invalid values)
+        seconds: Number of seconds (accepts numeric types or strings)
 
     Returns:
         Formatted time string
@@ -90,10 +88,8 @@ def time_formatter(seconds: object) -> str:
     return _format_time_components(time_components)
 
 
-def _parse_seconds(seconds: object) -> int | None:
+def _parse_seconds(seconds: str | int | float | SupportsInt | SupportsIndex) -> int | None:
     """Parse seconds to int, return None if invalid."""
-    if not isinstance(seconds, (str, int, float, SupportsInt)):
-        return None
     try:
         return int(seconds)
     except (ValueError, TypeError):
