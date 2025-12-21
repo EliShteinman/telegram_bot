@@ -44,8 +44,12 @@ class TestInitialization:
 
     def test_raises_error_if_session_is_none(self):
         """Should raise ValueError if session is None."""
+        from typing import cast
+
+        from sqlalchemy.orm import Session
+
         with pytest.raises(ValueError, match='session cannot be None'):
-            UserRepository(None)
+            UserRepository(cast(Session, None))
 
 
 class TestGetOrCreate:

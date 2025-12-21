@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 from pyrogram import Client, filters
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -31,10 +33,7 @@ async def _help(client, message):
     )
 
 
-help_callback_filter = filters.create(lambda _, __, query: query.data.startswith('help+'))
-
-
-@Client.on_callback_query(help_callback_filter)
+@Client.on_callback_query(cast(Any, filters.create(lambda _, __, q: q.data.startswith('help+'))))
 async def help_answer(c, callback_query):
     user_id = callback_query.from_user.id
     lang = get_user_lang(user_id)

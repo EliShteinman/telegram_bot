@@ -41,7 +41,7 @@ class TestBaseDomainModel:
         model = SampleModel(id=1, name='Test')
 
         with pytest.raises(ValidationError) as exc_info:
-            model.id = 2  # type: ignore
+            model.id = 2
 
         assert 'frozen' in str(exc_info.value).lower()
 

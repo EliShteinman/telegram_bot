@@ -126,7 +126,7 @@ class TestDriveFile:
         file = DriveFile(id='123', name='test.txt', mime_type='text/plain')
 
         with pytest.raises(ValidationError):
-            file.name = 'new_name.txt'  # type: ignore
+            file.name = 'new_name.txt'
 
     def test_serialization(self):
         """Test that DriveFile can be serialized to dict."""

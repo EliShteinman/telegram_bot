@@ -120,7 +120,7 @@ class TestDownloadResult:
         result = DownloadResult(success=True, file_path=test_file)
 
         with pytest.raises(ValidationError):
-            result.success = False  # type: ignore
+            result.success = False
 
     def test_serialization(self, tmp_path):
         """Test that DownloadResult can be serialized."""

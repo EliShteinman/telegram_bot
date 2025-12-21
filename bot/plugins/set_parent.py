@@ -49,7 +49,7 @@ def _has_command_argument(message) -> bool:
 
 def _extract_link_from_command(message) -> str:
     """Extract link/command from message."""
-    return message.command[1]
+    return str(message.command[1])
 
 
 def _is_clear_command(link: str) -> bool:

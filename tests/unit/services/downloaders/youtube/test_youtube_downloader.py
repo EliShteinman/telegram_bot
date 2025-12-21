@@ -275,7 +275,7 @@ class TestYoutubeDownloader:
 
     def test_is_valid_url_none(self, downloader):
         """Test _is_valid_url with None."""
-        assert downloader._is_valid_url(None) is False  # type: ignore
+        assert downloader._is_valid_url(None) is False
 
     def test_is_youtube_url_youtube(self, downloader):
         """Test _is_youtube_url with YouTube URL."""

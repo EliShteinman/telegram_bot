@@ -261,7 +261,6 @@ class TestDownloadHandler:
         mock_rate_limit.return_value = 'Please wait 60 seconds'
 
         flood_wait_error = FloodWait(value=60)
-        flood_wait_error.x = 60
         mock_manager = AsyncMock()
         mock_manager.download = AsyncMock(side_effect=flood_wait_error)
         mock_download_manager_class.return_value = mock_manager
@@ -415,7 +414,6 @@ class TestTelegramFileHandler:
         mock_message.photo = None
 
         flood_wait_error = FloodWait(value=30)
-        flood_wait_error.x = 30
         mock_message.download = AsyncMock(side_effect=flood_wait_error)
         sent_message = AsyncMock()
         mock_message.reply_text = AsyncMock(return_value=sent_message)

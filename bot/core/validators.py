@@ -9,12 +9,12 @@ import re
 from urllib import parse as urlparse
 
 
-def is_gdrive_link(url: str) -> bool:
+def is_gdrive_link(url: object) -> bool:
     """
     Check if a URL is a valid Google Drive link.
 
     Args:
-        url: The URL to check
+        url: The URL to check (accepts any type, returns False for non-strings)
 
     Returns:
         True if the URL is a Google Drive link, False otherwise
@@ -29,10 +29,10 @@ def is_gdrive_link(url: str) -> bool:
         return False
 
     patterns = _get_gdrive_patterns()
-    return _matches_any_pattern(url, patterns)
+    return _matches_any_pattern(str(url), patterns)
 
 
-def _is_valid_url_input(url: str) -> bool:
+def _is_valid_url_input(url: object) -> bool:
     """Validate that URL input is a non-empty string."""
     return isinstance(url, str) and bool(url)
 

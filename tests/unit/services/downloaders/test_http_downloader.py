@@ -85,11 +85,11 @@ class TestHttpDownloader:
 
     def test_supports_none_url(self, downloader):
         """Test that None URLs are not supported."""
-        assert downloader.supports(None) is False  # type: ignore
+        assert downloader.supports(None) is False
 
     def test_supports_invalid_url_type(self, downloader):
         """Test that non-string URLs are not supported."""
-        assert downloader.supports(123) is False  # type: ignore
+        assert downloader.supports(123) is False
 
     def test_is_valid_url_valid_string(self, downloader):
         """Test URL validation with valid string."""
@@ -101,7 +101,7 @@ class TestHttpDownloader:
 
     def test_is_valid_url_none(self, downloader):
         """Test URL validation with None."""
-        assert downloader._is_valid_url(None) is False  # type: ignore
+        assert downloader._is_valid_url(None) is False
 
     def test_is_http_url_http(self, downloader):
         """Test HTTP URL detection for http://."""

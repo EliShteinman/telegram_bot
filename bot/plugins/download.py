@@ -69,7 +69,7 @@ async def _download(client, message):
                 else:
                     link = link.strip()
                     filename = safe_filename(os.path.basename(link))
-                    dl_path = DOWNLOAD_DIRECTORY
+                    dl_path = str(DOWNLOAD_DIRECTORY)
 
                 LOGGER.info(f'Download:{user_id}: {link}')
                 await sent_message.edit(Messages.downloading(link, lang=lang))
@@ -124,8 +124,8 @@ async def _download(client, message):
                     error_msg = download_result.error_message or 'Unknown error'
                     await sent_message.edit(Messages.download_error(error_msg, link, lang=lang))
             except FloodWait as e:
-                await sent_message.edit(Messages.rate_limit_wait(e.x, lang=lang))
-                await asyncio.sleep(e.x)
+                await sent_message.edit(Messages.rate_limit_wait(e.value, lang=lang))
+                await asyncio.sleep(e.value)
             except Exception as e:
                 LOGGER.error(f'Download error: {e}')
                 await sent_message.edit(Messages.unexpected_error(html.escape(str(e)), lang=lang))
@@ -241,12 +241,16 @@ async def _telegram_file(client: Client, message) -> None:
                 ext = '.mp3' if 'mpeg' in mime_type else '.m4a'
             else:
                 # נסה לזהות מה-MIME type
-                ext = mimetypes.guess_extension(mime_type) if mime_type else ''
-                if not ext:
-                    ext = '.bin'  # ברירת מחדל אם לא הצלחנו לזהות
+                ext_guess = mimetypes.guess_extension(mime_type) if mime_type else None
+                ext = ext_guess if ext_guess else '.bin'  # ברירת מחדל אם לא הצלחנו לזהות
 
             original_filename = f'{media_type}_{timestamp}_{user_id}{ext}'
             LOGGER.info(f'Generated dynamic filename for user {user_id}: {original_filename}')
+
+        # Ensure original_filename is never None at this point
+        if not original_filename:
+            timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S-%f')
+            original_filename = f'{media_type}_{timestamp}_{user_id}.bin'
 
         # יצירת שם קובץ ייחודי מקומי כדי למנוע התנגשויות (race conditions)
         file_extension = os.path.splitext(original_filename)[1] or ''
@@ -334,11 +338,11 @@ async def _telegram_file(client: Client, message) -> None:
 
     except FloodWait as e:
         LOGGER.warning(
-            f'FloodWait encountered for user {user_id}: waiting {e.x} seconds',
-            extra={'user_id': user_id, 'wait_time': e.x},
+            f'FloodWait encountered for user {user_id}: waiting {e.value} seconds',
+            extra={'user_id': user_id, 'wait_time': e.value},
         )
-        await sent_message.edit(Messages.rate_limit_wait(e.x, lang=lang))
-        await asyncio.sleep(e.x)
+        await sent_message.edit(Messages.rate_limit_wait(e.value, lang=lang))
+        await asyncio.sleep(e.value)
     except RPCError as e:
         LOGGER.error(
             f'RPC error for user {user_id}: {e}',
@@ -508,13 +512,18 @@ async def _ytdl(client, message):
 # טיפול בלחיצות על כפתורים
 @Client.on_callback_query(filters.regex(r'^ytdl_'))
 async def youtube_callback(client, callback_query: CallbackQuery):
-    data = callback_query.data.split('_')
+    callback_data = (
+        callback_query.data.decode('utf-8')
+        if isinstance(callback_query.data, bytes)
+        else callback_query.data
+    )
+    data = callback_data.split('_')
 
     # בדיקה אם זה כפתור מיוחד
     if data[1] in ['best', 'audio', 'cancel']:
         cb_type = data[1]
         user_id = int(data[2])
-        format_id = 'best' if cb_type == 'best' else data[3] if len(data) > 3 else 'best'
+        format_id: str = 'best' if cb_type == 'best' else data[3] if len(data) > 3 else 'best'
     else:  # פורמט רגיל
         cb_type = 'normal'
         user_id = int(data[1])
@@ -624,10 +633,10 @@ async def youtube_callback(client, callback_query: CallbackQuery):
                     LOGGER.warning(f'Error updating YouTube download progress: {e}')
 
         # הורדת הסרטון עם הפורמט שנבחר
-        youtube_downloader = YoutubeDownloader(download_dir=DOWNLOAD_DIRECTORY)
+        youtube_downloader = YoutubeDownloader(download_dir=str(DOWNLOAD_DIRECTORY))
         download_result = await youtube_downloader.download(
-            url=link,
-            destination=DOWNLOAD_DIRECTORY,
+            url=str(link) if link else '',
+            destination=str(DOWNLOAD_DIRECTORY),
             progress_callback=youtube_progress_callback,
             audio_only=audio_only,
             format_id=format_id,

@@ -117,8 +117,10 @@ class TestYoutubeFormatQuery:
 
     def test_enrich_formats_missing_keys(self, query):
         """Test format enrichment with missing keys."""
+        from typing import Any
+
         formats = [{'format_id': '18'}]
-        info_dict = {}
+        info_dict: dict[str, Any] = {}
 
         query._enrich_formats_with_metadata(formats, info_dict)
 

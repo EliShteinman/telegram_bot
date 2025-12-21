@@ -49,7 +49,7 @@ async def _send_missing_link_error(message, lang: str) -> None:
 
 def _extract_link_from_command(message) -> str:
     """Extract and clean link from command."""
-    return message.command[1].strip()
+    return str(message.command[1]).strip()
 
 
 def _is_valid_gdrive_link(link: str) -> bool:

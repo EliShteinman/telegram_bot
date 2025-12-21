@@ -107,7 +107,9 @@ class TestYoutubeProgressTracker:
 
     def test_extract_progress_values_missing(self, tracker):
         """Test progress value extraction with missing values."""
-        progress_dict = {}
+        from typing import Any
+
+        progress_dict: dict[str, Any] = {}
 
         current, total = tracker._extract_progress_values(progress_dict)
 

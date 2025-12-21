@@ -201,7 +201,7 @@ class TestDownloadManager:
     async def test_download_none_url(self, manager_with_http_only):
         """Test download with None URL raises ValueError."""
         with pytest.raises(ValueError) as exc_info:
-            await manager_with_http_only.download(url=None, destination='/tmp')  # type: ignore
+            await manager_with_http_only.download(url=None, destination='/tmp')
 
         assert 'URL must be a non-empty string' in str(exc_info.value)
 
@@ -376,7 +376,7 @@ class TestDownloadManager:
     def test_validate_url_none(self, manager_with_http_only):
         """Test URL validation with None."""
         with pytest.raises(ValueError) as exc_info:
-            manager_with_http_only._validate_url(None)  # type: ignore
+            manager_with_http_only._validate_url(None)
 
         assert 'URL must be a non-empty string' in str(exc_info.value)
 
