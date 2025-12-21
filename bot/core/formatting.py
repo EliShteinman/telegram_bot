@@ -9,7 +9,7 @@ import math
 from typing import SupportsFloat, SupportsIndex, SupportsInt
 
 
-def humanbytes(size: str | int | float | SupportsFloat | SupportsIndex) -> str:
+def humanbytes(size: str | SupportsFloat | SupportsIndex) -> str:
     """
     Convert bytes to human-readable format (KB, MB, GB, etc.).
 
@@ -41,7 +41,7 @@ def humanbytes(size: str | int | float | SupportsFloat | SupportsIndex) -> str:
     return f'{size_value:.2f} {units[unit_index]}'
 
 
-def _parse_size(size: str | int | float | SupportsFloat | SupportsIndex) -> float | None:
+def _parse_size(size: str | SupportsFloat | SupportsIndex) -> float | None:
     """Parse size to float, return None if invalid."""
     try:
         return float(size)
@@ -62,7 +62,7 @@ def _calculate_size_value(size: float, unit_index: int) -> float:
     return float(size / (1024**unit_index))
 
 
-def time_formatter(seconds: str | int | float | SupportsInt | SupportsIndex) -> str:
+def time_formatter(seconds: str | SupportsInt | SupportsIndex) -> str:
     """
     Convert seconds to human-readable time format (HH:MM:SS or Dd HH:MM:SS).
 
@@ -88,7 +88,7 @@ def time_formatter(seconds: str | int | float | SupportsInt | SupportsIndex) -> 
     return _format_time_components(time_components)
 
 
-def _parse_seconds(seconds: str | int | float | SupportsInt | SupportsIndex) -> int | None:
+def _parse_seconds(seconds: str | SupportsInt | SupportsIndex) -> int | None:
     """Parse seconds to int, return None if invalid."""
     try:
         return int(seconds)
