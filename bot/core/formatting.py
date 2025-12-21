@@ -6,7 +6,7 @@ into human-readable formats suitable for display in Telegram messages.
 """
 
 import math
-from typing import SupportsFloat, SupportsIndex, SupportsInt
+from typing import SupportsFloat, SupportsInt
 
 
 def humanbytes(size: object) -> str:
@@ -43,7 +43,7 @@ def humanbytes(size: object) -> str:
 
 def _parse_size(size: object) -> float | None:
     """Parse size to float, return None if invalid."""
-    if not isinstance(size, (str, int, float, SupportsFloat, SupportsIndex)):
+    if not isinstance(size, (str, int, float, SupportsFloat)):
         return None
     try:
         return float(size)
@@ -92,7 +92,7 @@ def time_formatter(seconds: object) -> str:
 
 def _parse_seconds(seconds: object) -> int | None:
     """Parse seconds to int, return None if invalid."""
-    if not isinstance(seconds, (str, int, float, SupportsInt, SupportsIndex)):
+    if not isinstance(seconds, (str, int, float, SupportsInt)):
         return None
     try:
         return int(seconds)
