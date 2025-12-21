@@ -4,9 +4,7 @@ Unit tests for bot.plugins.filters module.
 Tests for custom Pyrogram filters used in message handlers.
 """
 
-from unittest.mock import MagicMock, Mock, patch
-
-import pytest
+from unittest.mock import Mock, patch
 
 from bot.plugins.filters import CustomFilters, _check_user_has_credentials
 

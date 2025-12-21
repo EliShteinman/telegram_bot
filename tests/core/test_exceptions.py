@@ -73,14 +73,18 @@ class TestAuthenticationExceptions:
         """Test that TokenExchangeError is an AuthenticationError."""
         assert issubclass(TokenExchangeError, AuthenticationError)
 
-    def test_authentication_errors_caught_by_base_class(self) -> None:
-        """Test that specific auth errors can be caught as AuthenticationError."""
+    def test_oauth_flow_missing_error_caught_by_auth_error(self) -> None:
+        """Test that OAuthFlowMissingError can be caught as AuthenticationError."""
         with pytest.raises(AuthenticationError):
             raise OAuthFlowMissingError('No OAuth flow')
 
+    def test_refresh_token_missing_error_caught_by_auth_error(self) -> None:
+        """Test that RefreshTokenMissingError can be caught as AuthenticationError."""
         with pytest.raises(AuthenticationError):
             raise RefreshTokenMissingError('No refresh token')
 
+    def test_token_exchange_error_caught_by_auth_error(self) -> None:
+        """Test that TokenExchangeError can be caught as AuthenticationError."""
         with pytest.raises(AuthenticationError):
             raise TokenExchangeError('Token exchange failed')
 
@@ -125,14 +129,18 @@ class TestStorageExceptions:
         """Test that DriveAPIError is a StorageError."""
         assert issubclass(DriveAPIError, StorageError)
 
-    def test_storage_errors_caught_by_base_class(self) -> None:
-        """Test that specific storage errors can be caught as StorageError."""
+    def test_drive_upload_error_caught_by_storage_error(self) -> None:
+        """Test that DriveUploadError can be caught as StorageError."""
         with pytest.raises(StorageError):
             raise DriveUploadError('Upload failed')
 
+    def test_drive_permission_error_caught_by_storage_error(self) -> None:
+        """Test that DrivePermissionError can be caught as StorageError."""
         with pytest.raises(StorageError):
             raise DrivePermissionError('Permission denied')
 
+    def test_drive_rate_limit_error_caught_by_storage_error(self) -> None:
+        """Test that DriveRateLimitError can be caught as StorageError."""
         with pytest.raises(StorageError):
             raise DriveRateLimitError('Rate limit exceeded')
 
@@ -156,14 +164,18 @@ class TestDownloadExceptions:
         """Test that DownloadTimeoutError is a DownloadError."""
         assert issubclass(DownloadTimeoutError, DownloadError)
 
-    def test_download_errors_caught_by_base_class(self) -> None:
-        """Test that specific download errors can be caught as DownloadError."""
+    def test_unsupported_url_error_caught_by_download_error(self) -> None:
+        """Test that UnsupportedURLError can be caught as DownloadError."""
         with pytest.raises(DownloadError):
             raise UnsupportedURLError('Unsupported URL')
 
+    def test_network_error_caught_by_download_error(self) -> None:
+        """Test that NetworkError can be caught as DownloadError."""
         with pytest.raises(DownloadError):
             raise NetworkError('Network failure')
 
+    def test_download_timeout_error_caught_by_download_error(self) -> None:
+        """Test that DownloadTimeoutError can be caught as DownloadError."""
         with pytest.raises(DownloadError):
             raise DownloadTimeoutError('Timeout exceeded')
 
@@ -187,14 +199,18 @@ class TestValidationExceptions:
         """Test that InvalidGoogleDriveURLError is a ValidationError."""
         assert issubclass(InvalidGoogleDriveURLError, ValidationError)
 
-    def test_validation_errors_caught_by_base_class(self) -> None:
-        """Test that specific validation errors can be caught as ValidationError."""
+    def test_invalid_file_path_error_caught_by_validation_error(self) -> None:
+        """Test that InvalidFilePathError can be caught as ValidationError."""
         with pytest.raises(ValidationError):
             raise InvalidFilePathError('Invalid path')
 
+    def test_invalid_url_error_caught_by_validation_error(self) -> None:
+        """Test that InvalidURLError can be caught as ValidationError."""
         with pytest.raises(ValidationError):
             raise InvalidURLError('Invalid URL')
 
+    def test_invalid_google_drive_url_error_caught_by_validation_error(self) -> None:
+        """Test that InvalidGoogleDriveURLError can be caught as ValidationError."""
         with pytest.raises(ValidationError):
             raise InvalidGoogleDriveURLError('Invalid Google Drive URL')
 
@@ -214,11 +230,13 @@ class TestRepositoryExceptions:
         """Test that SerializationError is a RepositoryError."""
         assert issubclass(SerializationError, RepositoryError)
 
-    def test_repository_errors_caught_by_base_class(self) -> None:
-        """Test that specific repository errors can be caught as RepositoryError."""
+    def test_database_connection_error_caught_by_repository_error(self) -> None:
+        """Test that DatabaseConnectionError can be caught as RepositoryError."""
         with pytest.raises(RepositoryError):
             raise DatabaseConnectionError('Connection failed')
 
+    def test_serialization_error_caught_by_repository_error(self) -> None:
+        """Test that SerializationError can be caught as RepositoryError."""
         with pytest.raises(RepositoryError):
             raise SerializationError('Serialization failed')
 
