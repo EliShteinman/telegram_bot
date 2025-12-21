@@ -521,6 +521,9 @@ async def youtube_callback(client, callback_query: CallbackQuery):
         user_id = int(data[1])
         format_id = data[2] if len(data) > 2 else 'best'
 
+    # Get user language early for error messages
+    lang = get_user_lang(user_id)
+
     # בדיקה שהמשתמש הוא מי שהתחיל את ההורדה
     if callback_query.from_user.id != user_id:
         await callback_query.answer(Messages.not_your_video(lang=lang), show_alert=True)
@@ -572,7 +575,6 @@ async def youtube_callback(client, callback_query: CallbackQuery):
         # יצירת משתנים לעדכוני התקדמות
         start_time = time()
         last_update_time = time()
-        lang = get_user_lang(user_id)
 
         # פונקציית callback לעדכוני התקדמות
         async def youtube_progress_callback(current, total):
