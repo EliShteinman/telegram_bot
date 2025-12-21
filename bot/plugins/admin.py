@@ -27,18 +27,23 @@ _admin_controller = AdminController(
 
 
 @Client.on_message(
-    filters.private & filters.incoming & filters.command(['log', 'logs']) & filters.user(SUDO_USERS),
+    filters.private
+    & filters.incoming
+    & filters.command(['log', 'logs'])
+    & filters.user(SUDO_USERS),
     group=2,
 )
 async def send_log_handler(client: Client, message: Message) -> None:
     """Handler for /log command - shows log selection menu."""
     lang = get_user_lang(message.from_user.id)
-    
+
     keyboard = InlineKeyboardMarkup(
         [
             [
                 InlineKeyboardButton(Messages.log_app_button(lang=lang), callback_data='log_app'),
-                InlineKeyboardButton(Messages.log_error_button(lang=lang), callback_data='log_errors'),
+                InlineKeyboardButton(
+                    Messages.log_error_button(lang=lang), callback_data='log_errors'
+                ),
             ]
         ]
     )
@@ -57,6 +62,8 @@ log_callback_filter = filters.create(lambda _, __, query: query.data.startswith(
 @Client.on_callback_query(log_callback_filter & filters.user(SUDO_USERS))
 async def handle_log_selection(client: Client, callback_query) -> None:
     """Handle log file selection callback."""
+    import asyncio
+
     lang = get_user_lang(callback_query.from_user.id)
     log_type = callback_query.data.split('_')[1]  # 'app' or 'errors'
     log_file = 'logs/app.log' if log_type == 'app' else 'logs/errors.log'
@@ -64,21 +71,21 @@ async def handle_log_selection(client: Client, callback_query) -> None:
     # Answer callback to remove loading state
     await callback_query.answer()
 
-    # Check if log file exists
-    if not Path(log_file).exists():
+    # Check if log file exists (wrapped in executor to avoid blocking)
+    log_path = Path(log_file)
+    if not await asyncio.to_thread(log_path.exists):
         await callback_query.message.edit_text(Messages.log_not_found(log_file, lang=lang))
         return
 
     try:
-        # Send the log file
+        # Send the log file (Pyrogram accepts path string, no need to open file)
         status_msg = await callback_query.message.edit_text(Messages.log_sending(lang=lang))
-        with open(log_file, 'rb') as f:
-            await client.send_document(
-                callback_query.message.chat.id,
-                document=f,
-                file_name=Path(log_file).name,
-                reply_to_message_id=callback_query.message.id,
-            )
+        await client.send_document(
+            callback_query.message.chat.id,
+            document=str(log_path),
+            file_name=log_path.name,
+            reply_to_message_id=callback_query.message.id,
+        )
         await status_msg.edit(Messages.log_sent_success(lang=lang))
         LOGGER.info(
             f'Log file sent: {log_type} to user {callback_query.from_user.id}',
@@ -127,14 +134,22 @@ async def debug_status_handler(client: Client, message: Message) -> None:
     """Handler for /debug command - shows debug status with toggle button."""
     lang = get_user_lang(message.from_user.id)
     debug_enabled = is_debug_enabled()
-    
-    status_text = Messages.debug_status_active(lang=lang) if debug_enabled else Messages.debug_status_inactive(lang=lang)
-    button_text = Messages.debug_toggle_disable(lang=lang) if debug_enabled else Messages.debug_toggle_enable(lang=lang)
-    
+
+    status_text = (
+        Messages.debug_status_active(lang=lang)
+        if debug_enabled
+        else Messages.debug_status_inactive(lang=lang)
+    )
+    button_text = (
+        Messages.debug_toggle_disable(lang=lang)
+        if debug_enabled
+        else Messages.debug_toggle_enable(lang=lang)
+    )
+
     keyboard = InlineKeyboardMarkup(
         [[InlineKeyboardButton(button_text, callback_data='debug_toggle')]]
     )
-    
+
     await message.reply_text(status_text, quote=True, reply_markup=keyboard)
 
 
@@ -146,26 +161,34 @@ debug_callback_filter = filters.create(lambda _, __, query: query.data == 'debug
 async def handle_debug_toggle(client: Client, callback_query) -> None:
     """Handle debug toggle callback."""
     lang = get_user_lang(callback_query.from_user.id)
-    
+
     # Answer callback to remove loading state
     await callback_query.answer()
-    
+
     try:
         # Toggle debug mode
         current_state = is_debug_enabled()
         new_state = not current_state
         set_logging_level(debug=new_state)
-        
+
         # Update message with new status
-        status_text = Messages.debug_status_active(lang=lang) if new_state else Messages.debug_status_inactive(lang=lang)
-        button_text = Messages.debug_toggle_disable(lang=lang) if new_state else Messages.debug_toggle_enable(lang=lang)
-        
+        status_text = (
+            Messages.debug_status_active(lang=lang)
+            if new_state
+            else Messages.debug_status_inactive(lang=lang)
+        )
+        button_text = (
+            Messages.debug_toggle_disable(lang=lang)
+            if new_state
+            else Messages.debug_toggle_enable(lang=lang)
+        )
+
         keyboard = InlineKeyboardMarkup(
             [[InlineKeyboardButton(button_text, callback_data='debug_toggle')]]
         )
-        
+
         await callback_query.message.edit_text(status_text, reply_markup=keyboard)
-        
+
         # Log the change
         action = 'enabled' if new_state else 'disabled'
         LOGGER.info(

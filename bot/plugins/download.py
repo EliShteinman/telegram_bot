@@ -87,7 +87,7 @@ async def _download(client, message):
                 if download_result.success:
                     file_path = str(download_result.file_path)
                     display_name = download_result.display_name or os.path.basename(file_path)
-                    file_size = os.path.getsize(file_path)
+                    file_size = await asyncio.to_thread(os.path.getsize, file_path)
                     await sent_message.edit(
                         Messages.downloaded_successfully(
                             display_name, humanbytes(file_size), lang=lang
@@ -119,7 +119,7 @@ async def _download(client, message):
 
                     # Delete file after successful upload
                     LOGGER.info(f'Deleting temporary file: {file_path}')
-                    os.remove(file_path)
+                    await asyncio.to_thread(os.remove, file_path)
                 else:
                     error_msg = download_result.error_message or 'Unknown error'
                     await sent_message.edit(Messages.download_error(error_msg, link, lang=lang))
@@ -309,10 +309,9 @@ async def _telegram_file(client: Client, message) -> None:
         )
         LOGGER.info(f'Download completed: {file_path}')
 
+        file_size = await asyncio.to_thread(os.path.getsize, file_path)
         await sent_message.edit(
-            Messages.downloaded_successfully(
-                original_filename, humanbytes(os.path.getsize(file_path)), lang=lang
-            )
+            Messages.downloaded_successfully(original_filename, humanbytes(file_size), lang=lang)
         )
 
         # העלאה ל-Google Drive עם שם התצוגה המקורי
@@ -330,7 +329,7 @@ async def _telegram_file(client: Client, message) -> None:
 
         # מחיקת הקובץ המקומי
         LOGGER.debug(f'Deleting local file: {file_path}')
-        os.remove(file_path)
+        await asyncio.to_thread(os.remove, file_path)
         LOGGER.debug(f'Local file deleted: {file_path}')
 
     except FloodWait as e:
@@ -541,7 +540,9 @@ async def youtube_callback(client, callback_query: CallbackQuery):
     # עדכון הודעה
     await callback_query.message.edit(
         Messages.starting_download_format(
-            Messages.format_type_audio(lang=lang) if audio_only else Messages.format_type_video(lang=lang),
+            Messages.format_type_audio(lang=lang)
+            if audio_only
+            else Messages.format_type_video(lang=lang),
             lang=lang,
         )
     )
@@ -645,8 +646,8 @@ async def youtube_callback(client, callback_query: CallbackQuery):
             await callback_query.message.edit(msg)
 
             # Delete local file
-            os.remove(file_path)
             LOGGER.info(f'Deleting temporary file: {file_path}')
+            await asyncio.to_thread(os.remove, file_path)
         else:
             error_msg = download_result.error_message or 'Unknown error'
             await callback_query.message.edit(Messages.youtube_download_error(error_msg, lang=lang))
