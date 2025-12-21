@@ -24,8 +24,5 @@ wget
 # General utilities
 tenacity
 
-# Async I/O
-aiofiles
-
 # Internationalization
 Babel

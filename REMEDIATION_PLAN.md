@@ -240,7 +240,7 @@ This plan converts **every single failure (❌)** from the Audit Report into act
 
 ### File: `bot/plugins/download.py` ✅
 - [x] Replace blocking `os.path.getsize()` with async equivalent or run in executor
-- [x] Replace blocking `os.makedirs()` with async equivalent or run in executor
+- [x] Confirm no blocking `os.makedirs()` usage (none found in this file; no changes required)
 - [x] Replace blocking `os.remove()` with async operation (use `asyncio.to_thread(os.remove, path)` or `await loop.run_in_executor(None, os.remove, path)`)
 
 **Status:** Phase 2.2 completed for `bot/plugins/admin.py` and `bot/plugins/download.py`. Added `aiofiles` dependency to requirements. Remaining work: `bot/core/i18n.py` (deferred to future phase).

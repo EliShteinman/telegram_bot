@@ -646,8 +646,8 @@ async def youtube_callback(client, callback_query: CallbackQuery):
             await callback_query.message.edit(msg)
 
             # Delete local file
-            LOGGER.info(f'Deleting temporary file: {file_path}')
             await asyncio.to_thread(os.remove, file_path)
+            LOGGER.info(f'Deleted temporary file: {file_path}')
         else:
             error_msg = download_result.error_message or 'Unknown error'
             await callback_query.message.edit(Messages.youtube_download_error(error_msg, lang=lang))

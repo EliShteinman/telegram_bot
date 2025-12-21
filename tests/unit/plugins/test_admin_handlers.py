@@ -185,10 +185,12 @@ class TestHandleLogSelection:
             mock_path.return_value = mock_path_instance
 
             # Mock asyncio.to_thread to return True for exists check
-            async def mock_to_thread(func, *args):
-                if func == mock_path_instance.exists:
+            async def mock_to_thread(func, *args, **kwargs):
+                if func is mock_path_instance.exists:
                     return True
-                return func(*args)
+                raise AssertionError(
+                    f'Unexpected function passed to asyncio.to_thread in test: {func!r}'
+                )
 
             # Simulate error in send_document
             mock_client.send_document.side_effect = Exception('Send error')
@@ -229,7 +231,11 @@ class TestRestartHandler:
     @patch('bot.plugins.admin.get_user_lang')
     @patch('bot.plugins.admin._execute_restart')
     async def test_calls_execute_restart(
-        self, mock_execute: AsyncMock, mock_get_lang: Mock, mock_client: AsyncMock, mock_message: AsyncMock
+        self,
+        mock_execute: AsyncMock,
+        mock_get_lang: Mock,
+        mock_client: AsyncMock,
+        mock_message: AsyncMock,
     ) -> None:
         """Test that handler calls execute restart."""
         from bot.plugins.admin import restart_handler
@@ -297,9 +303,7 @@ class TestExecuteRestart:
 
     @pytest.mark.asyncio
     @patch('bot.plugins.admin._admin_controller')
-    async def test_raises_error_when_prepare_fails(
-        self, mock_controller: Mock
-    ) -> None:
+    async def test_raises_error_when_prepare_fails(self, mock_controller: Mock) -> None:
         """Test that raises error when preparation fails."""
         from bot.plugins.admin import _execute_restart
 
@@ -318,9 +322,7 @@ class TestHandleRestartError:
     @pytest.mark.asyncio
     @patch('bot.plugins.admin._admin_controller')
     @patch('bot.plugins.admin.Messages.restart_error')
-    async def test_logs_and_shows_error(
-        self, mock_error_msg: Mock, mock_controller: Mock
-    ) -> None:
+    async def test_logs_and_shows_error(self, mock_error_msg: Mock, mock_controller: Mock) -> None:
         """Test that logs error and shows error message."""
         from bot.plugins.admin import _handle_restart_error
 

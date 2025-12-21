@@ -5,6 +5,7 @@ Registers Pyrogram handlers for admin-only commands and delegates
 business logic to AdminController.
 """
 
+import asyncio
 import html
 from pathlib import Path
 
@@ -62,8 +63,6 @@ log_callback_filter = filters.create(lambda _, __, query: query.data.startswith(
 @Client.on_callback_query(log_callback_filter & filters.user(SUDO_USERS))
 async def handle_log_selection(client: Client, callback_query) -> None:
     """Handle log file selection callback."""
-    import asyncio
-
     lang = get_user_lang(callback_query.from_user.id)
     log_type = callback_query.data.split('_')[1]  # 'app' or 'errors'
     log_file = 'logs/app.log' if log_type == 'app' else 'logs/errors.log'
