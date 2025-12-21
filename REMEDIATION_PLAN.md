@@ -198,12 +198,12 @@ This plan converts **every single failure (❌)** from the Audit Report into act
 
 **Violation:** Multiple files lack dedicated test files.
 
-### Core Layer (5 missing)
-- [ ] Create `tests/core/test_constants.py` for `bot/core/constants.py`
-- [ ] Create `tests/core/test_context.py` for `bot/core/context.py`
-- [ ] Create `tests/core/test_exceptions.py` for `bot/core/exceptions.py`
-- [ ] Create `tests/core/test_messages.py` for `bot/core/messages.py`
-- [ ] Create `tests/unit/test_init.py` for `bot/__init__.py`
+### Core Layer (5 missing) ✅ **COMPLETED**
+- [x] Create `tests/core/test_constants.py` for `bot/core/constants.py`
+- [x] Create `tests/core/test_context.py` for `bot/core/context.py`
+- [x] Create `tests/core/test_exceptions.py` for `bot/core/exceptions.py`
+- [x] Create `tests/core/test_messages.py` for `bot/core/messages.py`
+- [x] Create `tests/unit/test_init.py` for `bot/__init__.py`
 
 ### Controllers Layer (2 missing)
 - [ ] Create `tests/unit/controllers/test_admin_controller.py` for `bot/controllers/admin_controller.py`
