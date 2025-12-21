@@ -5,6 +5,8 @@ This repository manages user preferences and settings in the database,
 following the Repository pattern for clean separation of concerns.
 """
 
+from typing import cast
+
 from sqlalchemy.orm import Session, scoped_session
 
 from bot.core.logger import LOGGER
@@ -136,7 +138,7 @@ class UserRepository:
     def _get_user(self, user_id: int) -> User | None:
         """Query user from database."""
         LOGGER.debug(f'Querying user: {user_id}')
-        return self._session.query(User).filter(User.chat_id == user_id).first()
+        return cast(User | None, self._session.query(User).filter(User.chat_id == user_id).first())  # type: ignore[redundant-cast]
 
     # ========== CREATE OPERATIONS ==========
 

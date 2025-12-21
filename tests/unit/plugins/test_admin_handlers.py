@@ -181,7 +181,7 @@ class TestHandleLogSelection:
             mock_path_instance = Mock()
             mock_path_instance.exists = Mock(return_value=True)
             mock_path_instance.name = 'app.log'
-            mock_path_instance.__str__ = Mock(return_value='logs/app.log')
+            mock_path_instance.configure_mock(**{'__str__.return_value': 'logs/app.log'})
             mock_path.return_value = mock_path_instance
 
             # Mock asyncio.to_thread to return True for exists check

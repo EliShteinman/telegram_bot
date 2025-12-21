@@ -106,7 +106,9 @@ class TestYoutubeFormatQuery:
 
     def test_enrich_formats_with_metadata(self, query):
         """Test format enrichment."""
-        formats = [{'format_id': '18'}]
+        from typing import Any
+
+        formats: list[dict[str, Any]] = [{'format_id': '18'}]
         info_dict = {'title': 'Test', 'duration': 120, 'thumbnail': 'https://...'}
 
         query._enrich_formats_with_metadata(formats, info_dict)
@@ -119,7 +121,7 @@ class TestYoutubeFormatQuery:
         """Test format enrichment with missing keys."""
         from typing import Any
 
-        formats = [{'format_id': '18'}]
+        formats: list[dict[str, Any]] = [{'format_id': '18'}]
         info_dict: dict[str, Any] = {}
 
         query._enrich_formats_with_metadata(formats, info_dict)

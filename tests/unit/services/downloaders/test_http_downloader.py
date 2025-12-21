@@ -7,6 +7,7 @@ validation, and error handling with comprehensive mocking.
 
 import os
 import tempfile
+from email.message import Message
 from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
@@ -406,8 +407,9 @@ class TestHttpDownloader:
         """Test wget download handles HTTP errors."""
         mock_response = Mock()
         mock_response.code = 404
+        headers = Message()
         mock_wget.side_effect = HTTPError(
-            'https://example.com/file.pdf', 404, 'Not Found', {}, None
+            'https://example.com/file.pdf', 404, 'Not Found', headers, None
         )
 
         result = await downloader._download_with_wget(

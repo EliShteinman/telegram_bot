@@ -64,8 +64,8 @@ class Settings(BaseSettings):
     )
 
     # Authorization
-    SUDO_USERS: str = Field(
-        default='',
+    SUDO_USERS: list[int] = Field(
+        default_factory=list,
         description='Space-separated list of authorized Telegram user IDs',
     )
 
@@ -191,15 +191,24 @@ class Settings(BaseSettings):
         path = Path(v)
         return path
 
-    @field_validator('SUDO_USERS')
+    @field_validator('SUDO_USERS', mode='before')
     @classmethod
-    def validate_sudo_users(cls, v: str) -> list[int]:
+    def validate_sudo_users(cls, v: str | list[int] | dict) -> list[int]:
         """Parse and validate SUDO_USERS as list of integers."""
-        if not v or not v.strip():
+        # If already a list, return as-is
+        if isinstance(v, list):
+            return v
+        
+        # If empty dict (Pydantic sends this when no env var), return empty list
+        if isinstance(v, dict):
+            return []
+        
+        # If empty string or None, return empty list
+        if not v or not str(v).strip():
             return []
 
         try:
-            user_ids = [int(x.strip()) for x in v.split() if x.strip()]
+            user_ids = [int(x.strip()) for x in str(v).split() if x.strip()]
             # Remove duplicates while preserving order
             seen = set()
             unique_ids = []

@@ -146,7 +146,7 @@ class TestDownloadResult:
             DownloadResult(
                 success=True,
                 file_path=test_file,
-                extra_field='not_allowed',  # type: ignore
+                extra_field='not_allowed',  # type: ignore[call-arg]
             )
 
     def test_common_error_scenarios(self):

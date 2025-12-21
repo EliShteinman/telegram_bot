@@ -31,7 +31,7 @@ _admin_controller = AdminController(
     filters.private
     & filters.incoming
     & filters.command(['log', 'logs'])
-    & filters.user(SUDO_USERS),
+    & filters.user(SUDO_USERS),  # type: ignore[arg-type]
     group=2,
 )
 async def send_log_handler(client: Client, message: Message) -> None:
@@ -60,7 +60,7 @@ async def send_log_handler(client: Client, message: Message) -> None:
 log_callback_filter = filters.create(lambda _, __, query: query.data.startswith('log_'))
 
 
-@Client.on_callback_query(log_callback_filter & filters.user(SUDO_USERS))
+@Client.on_callback_query(log_callback_filter & filters.user(SUDO_USERS))  # type: ignore[arg-type]
 async def handle_log_selection(client: Client, callback_query) -> None:
     """Handle log file selection callback."""
     lang = get_user_lang(callback_query.from_user.id)
@@ -96,7 +96,7 @@ async def handle_log_selection(client: Client, callback_query) -> None:
 
 
 @Client.on_message(
-    filters.private & filters.incoming & filters.command(['restart']) & filters.user(SUDO_USERS),
+    filters.private & filters.incoming & filters.command(['restart']) & filters.user(SUDO_USERS),  # type: ignore[arg-type]
     group=2,
 )
 async def restart_handler(client: Client, message: Message) -> None:
@@ -126,7 +126,7 @@ async def _handle_restart_error(status_msg: Message, error: Exception, lang: str
 
 
 @Client.on_message(
-    filters.private & filters.incoming & filters.command(['debug']) & filters.user(SUDO_USERS),
+    filters.private & filters.incoming & filters.command(['debug']) & filters.user(SUDO_USERS),  # type: ignore[arg-type]
     group=2,
 )
 async def debug_status_handler(client: Client, message: Message) -> None:
@@ -156,7 +156,7 @@ async def debug_status_handler(client: Client, message: Message) -> None:
 debug_callback_filter = filters.create(lambda _, __, query: query.data == 'debug_toggle')
 
 
-@Client.on_callback_query(debug_callback_filter & filters.user(SUDO_USERS))
+@Client.on_callback_query(debug_callback_filter & filters.user(SUDO_USERS))  # type: ignore[arg-type]
 async def handle_debug_toggle(client: Client, callback_query) -> None:
     """Handle debug toggle callback."""
     lang = get_user_lang(callback_query.from_user.id)
