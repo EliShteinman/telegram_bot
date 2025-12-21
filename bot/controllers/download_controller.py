@@ -18,6 +18,7 @@ from typing import Any
 
 from bot.core.context import get_user_lang
 from bot.core.formatting import humanbytes, time_formatter
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.core.progress import calculate_percentage, calculate_speed_and_eta, create_progress_bar
 from bot.core.validators import extract_id_from_gdrive_url, is_gdrive_link
@@ -26,8 +27,6 @@ from bot.repositories.parent_folder_repository import ParentFolderRepository
 from bot.services.auth import create_credential_store
 from bot.services.storage.clone_service import CloneService
 from bot.services.storage.upload_service import UploadService
-
-LOGGER = logging.getLogger(__name__)
 
 
 class DownloadController:

@@ -8,7 +8,6 @@ result formatting.
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
 from mimetypes import guess_type
 from pathlib import Path
@@ -18,14 +17,13 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 from bot.core.exceptions import DriveUploadError, ValidationError
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.domain.models import UploadResult
 from bot.services.storage.google_drive_client import GoogleDriveClient
 
 if TYPE_CHECKING:
     from bot.services.auth.credential_store import CredentialStore
-
-LOGGER = logging.getLogger(__name__)
 
 # Type alias for progress callback: (bytes_uploaded, total_bytes) -> None
 ProgressCallback = Callable[[int, int], None]

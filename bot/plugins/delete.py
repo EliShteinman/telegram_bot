@@ -1,16 +1,13 @@
-import logging
-
 from pyrogram import Client, filters
 
 from bot.core.constants import BotCommands
 from bot.core.context import get_user_lang
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.core.validators import extract_id_from_gdrive_url
 from bot.plugins.filters import CustomFilters
 from bot.services.auth import create_credential_store
 from bot.services.storage.delete_service import DeleteService
-
-LOGGER = logging.getLogger(__name__)
 
 
 @Client.on_message(
@@ -76,7 +73,7 @@ async def _send_missing_link_error(message, lang: str) -> None:
 
 async def _perform_delete_operation(user_id: int, link: str, message, lang: str) -> None:
     """Execute the delete operation with proper error handling."""
-    sent_message = await message.reply_text('🕵️**Checking Link...**', quote=True)
+    sent_message = await message.reply_text(Messages.checking_link(lang=lang), quote=True)
     LOGGER.info(f'Delete:{user_id}: {link}')
 
     try:

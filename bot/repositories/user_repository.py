@@ -5,13 +5,10 @@ This repository manages user preferences and settings in the database,
 following the Repository pattern for clean separation of concerns.
 """
 
-import logging
-
 from sqlalchemy.orm import Session, scoped_session
 
+from bot.core.logger import LOGGER
 from bot.helpers.sql_helper import User
-
-LOGGER = logging.getLogger(__name__)
 
 
 class UserRepository:

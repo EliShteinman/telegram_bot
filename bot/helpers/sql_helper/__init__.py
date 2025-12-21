@@ -1,4 +1,3 @@
-import logging
 from typing import Any
 
 from sqlalchemy import BigInteger, Column, LargeBinary, String, create_engine
@@ -6,8 +5,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import Mapped, mapped_column, scoped_session, sessionmaker
 
 from bot import DATABASE_URL
-
-LOGGER = logging.getLogger(__name__)
+from bot.core.logger import LOGGER
 
 # Create BASE first
 BASE: Any = declarative_base()

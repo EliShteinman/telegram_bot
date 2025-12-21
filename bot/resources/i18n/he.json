@@ -58,7 +58,23 @@
     "no_downloader_support": "❗ **לא נמצא מוריד תומך לכתובת URL זו:**\n`{url}`",
     "download_failed_error": "❗ **ההורדה נכשלה:**\n`{error}`",
     "invalid_url": "❗ **כתובת URL לא חוקית:**\n`{url}`",
-    "empty_destination": "❗ **נתיב היעד לא יכול להיות ריק**"
+    "empty_destination": "❗ **נתיב היעד לא יכול להיות ריק**",
+    "checking_link": "🕵️**בודק קישור...**",
+    "checking_file": "🕵️**בודק קובץ...**",
+    "rate_limit_wait": "**⚠️ הגבלת קצב: המתן {seconds} שניות**",
+    "unexpected_error": "**❌ שגיאה לא צפויה:** `{error}`",
+    "generic_error": "**❌ שגיאה:** `{error}`",
+    "cancel_button": "❌ ביטול",
+    "video_found": "**🎞️ נמצא סרטון:**\n\n**כותרת:** `{title}`\n**משך:** `{duration}`\n\n**בחר פורמט להורדה:**",
+    "not_your_video": "⛔ זה לא הסרטון שלך",
+    "starting_download_format": "**⏳ מתחיל להוריד...**\n**פורמט:** `{format}`",
+    "youtube_download_error": "**❌ שגיאה בהורדה:** `{error}`",
+    "unsupported_file_type": "**❌ סוג קובץ לא נתמך**",
+    "youtube_info_failed": "**❌ לא הצלחתי לקבל מידע על הסרטון**",
+    "best_quality_auto": "✨ איכות מיטבית אוטומטית",
+    "download_cancelled": "**❌ ההורדה בוטלה**",
+    "request_cancelled": "הבקשה בוטלה",
+    "youtube_link_not_found": "**❌ לא נמצא קישור יוטיוב**"
   },
   "upload": {
     "started": "התחיל העלאה ל-Google Drive...",
@@ -92,7 +108,13 @@
     "auth_text": "⛓️ **כדי לאמת את חשבון Google Drive שלך:**\n1. בקר ב[כתובת URL]({url})\n2. אשר את האפליקציה.\n3. תועבר לעמוד ריק.\n4. **העתק את שורת הכתובת המלאה** (מתחילה ב-`http://localhost/...`) ושלח אותה לכאן.\n\n__דוגמה: http://localhost/?code=...&state=...__",
     "revoked": "🔓 **בוטלה בהצלחה ההרשאה לחשבון הנוכחי.**\n__השתמש ב-/{command} כדי לאמת שוב ולהשתמש בבוט זה.__",
     "oauth_flow_missing": "🔑 **לא נמצא תהליך אימות פעיל עבור המשתמש {user_id}.**\n__אנא התחל מחדש את תהליך האימות.__",
-    "oauth_refresh_token_missing": "🔑 **לא ניתן לרענן אישורים: אין אסימון רענון זמין.**\n__המשתמש חייב להתחבר מחדש.__"
+    "oauth_refresh_token_missing": "🔑 **לא ניתן לרענן אישורים: אין אסימון רענון זמין.**\n__המשתמש חייב להתחבר מחדש.__",
+    "error_refresh_credentials": "**שגיאה בעדכון אישורים:** `{error}`\nאנא נסה להרשות מחדש עם /{command}",
+    "auth_link_button": "קישור הרשאה",
+    "checking_code": "🕵️**בודק את הקוד שהתקבל...**",
+    "auth_save_failed": "✅ **אימות הצליח אך שמירת האישורים נכשלה.**\nאנא נסה שוב או פנה לתמיכה.",
+    "session_expired": "❌ **תקופת האימות פגה.**\nהבוט עשוי להיות אותחל מחדש או שהזמן עבר.\nאנא התחל את תהליך האימות מחדש עם /{command}",
+    "error_processing_code": "❌ **שגיאה בעיבוד קוד האימות.**\nאנא נסה שוב עם /{command}"
   },
   "language": {
     "changed": "השפה שונתה ל-{language}.",

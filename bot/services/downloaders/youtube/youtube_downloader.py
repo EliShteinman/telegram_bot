@@ -18,14 +18,13 @@ import yt_dlp
 from yt_dlp.utils import DownloadError
 
 from bot.core.exceptions import InvalidURLError, ValidationError
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.domain.models import DownloadResult
 from bot.services.downloaders.youtube.format_query import YoutubeFormatQuery
 from bot.services.downloaders.youtube.metadata_extractor import YoutubeMetadataExtractor
 from bot.services.downloaders.youtube.options_builder import YoutubeOptionsBuilder
 from bot.services.downloaders.youtube.progress_tracker import YoutubeProgressTracker
-
-LOGGER = logging.getLogger(__name__)
 
 
 class YoutubeDownloader:

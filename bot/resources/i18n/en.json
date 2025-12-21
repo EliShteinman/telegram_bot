@@ -58,7 +58,23 @@
     "no_downloader_support": "❗ **No supporting downloader found for this URL:**\n`{url}`",
     "download_failed_error": "❗ **Download failed:**\n`{error}`",
     "invalid_url": "❗ **Invalid URL:**\n`{url}`",
-    "empty_destination": "❗ **Destination path cannot be empty**"
+    "empty_destination": "❗ **Destination path cannot be empty**",
+    "checking_link": "🕵️**Checking link...**",
+    "checking_file": "🕵️**Checking file...**",
+    "rate_limit_wait": "**⚠️ Rate limit: Wait {seconds} seconds**",
+    "unexpected_error": "**❌ Unexpected error:** `{error}`",
+    "generic_error": "**❌ Error:** `{error}`",
+    "cancel_button": "❌ Cancel",
+    "video_found": "**🎞️ Video found:**\n\n**Title:** `{title}`\n**Duration:** `{duration}`\n\n**Select format to download:**",
+    "not_your_video": "⛔ This is not your video",
+    "starting_download_format": "**⏳ Starting download...**\n**Format:** `{format}`",
+    "youtube_download_error": "**❌ Download error:** `{error}`",
+    "unsupported_file_type": "**❌ Unsupported file type**",
+    "youtube_info_failed": "**❌ Failed to get video information**",
+    "best_quality_auto": "✨ Best quality (automatic)",
+    "download_cancelled": "**❌ Download cancelled**",
+    "request_cancelled": "Request cancelled",
+    "youtube_link_not_found": "**❌ YouTube link not found**"
   },
   "upload": {
     "started": "Starting upload to Google Drive...",
@@ -92,7 +108,13 @@
     "auth_text": "⛓️ **To authorize your Google Drive account:**\n1. Visit [URL]({url})\n2. Authorize the application.\n3. You will be redirected to an empty page.\n4. **Copy the full address bar** (starting with `http://localhost/...`) and send it here.\n\n__Example: http://localhost/?code=...&state=...__",
     "revoked": "🔓 **Authorization revoked successfully for the current account.**\n__Use /{command} to authorize again and use this bot.__",
     "oauth_flow_missing": "🔑 **No active authentication process found for user {user_id}.**\n__Please restart the authentication process.__",
-    "oauth_refresh_token_missing": "🔑 **Cannot refresh credentials: no refresh token available.**\n__User must log in again.__"
+    "oauth_refresh_token_missing": "🔑 **Cannot refresh credentials: no refresh token available.**\n__User must log in again.__",
+    "error_refresh_credentials": "**Error updating credentials:** `{error}`\nPlease try to authorize again with /{command}",
+    "auth_link_button": "Authorization Link",
+    "checking_code": "🕵️**Checking received code...**",
+    "auth_save_failed": "✅ **Authentication succeeded but saving credentials failed.**\nPlease try again or contact support.",
+    "session_expired": "❌ **Authentication session expired.**\nThe bot may have been restarted or time has passed.\nPlease start the authentication process again with /{command}",
+    "error_processing_code": "❌ **Error processing authentication code.**\nPlease try again with /{command}"
   },
   "language": {
     "changed": "Language changed to {language}.",

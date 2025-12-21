@@ -14,9 +14,8 @@ from typing import cast
 from google.oauth2.credentials import Credentials
 from sqlalchemy.orm import Session, scoped_session
 
+from bot.core.logger import LOGGER
 from bot.helpers.sql_helper import GDriveCreds
-
-LOGGER = logging.getLogger(__name__)
 
 
 class CredentialRepository:

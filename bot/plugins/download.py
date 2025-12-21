@@ -1,6 +1,5 @@
 import asyncio
 import html
-import logging
 import mimetypes  # הוספת ספריה לזיהוי סוגי קבצים
 import os
 import uuid
@@ -16,6 +15,7 @@ from bot.controllers.download_controller import DownloadController
 from bot.core.constants import BotCommands
 from bot.core.context import get_user_lang
 from bot.core.formatting import humanbytes, time_formatter
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.core.progress import calculate_percentage, calculate_speed_and_eta, create_progress_bar
 from bot.core.validators import safe_filename
@@ -24,8 +24,6 @@ from bot.plugins.filters import CustomFilters
 from bot.repositories.parent_folder_repository import ParentFolderRepository
 from bot.services.downloaders import DownloadManager, HttpDownloader, YoutubeDownloader
 from bot.services.downloaders.youtube_downloader import get_youtube_formats
-
-LOGGER = logging.getLogger(__name__)
 
 
 def _get_controller() -> DownloadController:
@@ -47,7 +45,7 @@ async def _download(client, message):
     lang = get_user_lang(user_id)
 
     if not message.media:
-        sent_message = await message.reply_text('🕵️**בודק קישור...**', quote=True)
+        sent_message = await message.reply_text(Messages.checking_link(lang=lang), quote=True)
         link = message.command[1] if message.command else message.text
         if 'drive.google.com' in link:
             await sent_message.edit(Messages.cloning(link, lang=lang))
@@ -126,11 +124,11 @@ async def _download(client, message):
                     error_msg = download_result.error_message or 'Unknown error'
                     await sent_message.edit(Messages.download_error(error_msg, link, lang=lang))
             except FloodWait as e:
-                await sent_message.edit(f'**⚠️ הגבלת קצב: המתן {e.x} שניות**')
+                await sent_message.edit(Messages.rate_limit_wait(e.x, lang=lang))
                 await asyncio.sleep(e.x)
             except Exception as e:
                 LOGGER.error(f'Download error: {e}')
-                await sent_message.edit(f'**❌ שגיאה לא צפויה:** `{html.escape(str(e))}`')
+                await sent_message.edit(Messages.unexpected_error(html.escape(str(e)), lang=lang))
 
 
 @Client.on_message(
@@ -150,7 +148,7 @@ async def _telegram_file(client: Client, message) -> None:
     lang = get_user_lang(user_id)
 
     LOGGER.debug(f'_telegram_file called: user_id={user_id}, message_id={message.id}')
-    sent_message = await message.reply_text('🕵️**בודק קובץ...**', quote=True)
+    sent_message = await message.reply_text(Messages.checking_file(lang=lang), quote=True)
 
     try:
         # בדיקת סוג הקובץ וזיהוי סוג המדיה
@@ -173,7 +171,7 @@ async def _telegram_file(client: Client, message) -> None:
             if not hasattr(file, 'mime_type') or not file.mime_type:
                 file.mime_type = 'image/jpeg'
         else:
-            await sent_message.edit('**❌ סוג קובץ לא נתמך**')
+            await sent_message.edit(Messages.unsupported_file_type(lang=lang))
             return
 
         # DEBUG: Log raw file attributes from Telegram API
@@ -340,7 +338,7 @@ async def _telegram_file(client: Client, message) -> None:
             f'FloodWait encountered for user {user_id}: waiting {e.x} seconds',
             extra={'user_id': user_id, 'wait_time': e.x},
         )
-        await sent_message.edit(f'**⚠️ הגבלת קצב: המתן {e.x} שניות**')
+        await sent_message.edit(Messages.rate_limit_wait(e.x, lang=lang))
         await asyncio.sleep(e.x)
     except RPCError as e:
         LOGGER.error(
@@ -358,7 +356,7 @@ async def _telegram_file(client: Client, message) -> None:
                 'filename': original_filename if 'original_filename' in locals() else 'unknown',
             },
         )
-        await sent_message.edit(f'**❌ שגיאה:** `{html.escape(str(e))}`')
+        await sent_message.edit(Messages.generic_error(html.escape(str(e)), lang=lang))
 
 
 @Client.on_message(
@@ -387,13 +385,13 @@ async def _ytdl(client, message):
                 await message.reply_text(Messages.provide_ytdl_link(lang=lang), quote=True)
                 return
 
-        sent_message = await message.reply_text('🕵️**בודק קישור...**', quote=True)
+        sent_message = await message.reply_text(Messages.checking_link(lang=lang), quote=True)
 
         try:
             # קבל את הפורמטים הזמינים ללא הורדה
             formats = await get_youtube_formats(link, sent_message)
             if not formats:
-                await sent_message.edit('**❌ לא הצלחתי לקבל מידע על הסרטון**')
+                await sent_message.edit(Messages.youtube_info_failed(lang=lang))
                 return
 
             # בנה תפריט פורמטים
@@ -475,7 +473,7 @@ async def _ytdl(client, message):
             keyboard.append(
                 [
                     InlineKeyboardButton(
-                        text='✨ איכות מיטבית אוטומטית',
+                        text=Messages.best_quality_auto(lang=lang),
                         callback_data=f'ytdl_best_{user_id}_best_{message.id}',
                     )
                 ]
@@ -485,23 +483,25 @@ async def _ytdl(client, message):
             keyboard.append(
                 [
                     InlineKeyboardButton(
-                        text='❌ ביטול', callback_data=f'ytdl_cancel_{user_id}_{message.id}'
+                        text=Messages.cancel_button(lang=lang),
+                        callback_data=f'ytdl_cancel_{user_id}_{message.id}',
                     )
                 ]
             )
 
             # עדכון ההודעה עם כפתורים
             await sent_message.edit(
-                f'**🎞️ נמצא סרטון:**\n\n'
-                f'**כותרת:** `{formats[0].get("title", "לא זמין")}`\n'
-                f'**משך:** `{time_formatter(formats[0].get("duration", 0))}`\n\n'
-                f'**בחר פורמט להורדה:**',
+                Messages.video_found(
+                    formats[0].get('title', 'N/A'),
+                    time_formatter(formats[0].get('duration', 0)),
+                    lang=lang,
+                ),
                 reply_markup=InlineKeyboardMarkup(keyboard),
             )
 
         except Exception as e:
             LOGGER.error(f'Error fetching YouTube video info: {e}')
-            await sent_message.edit(f'**❌ שגיאה:** `{str(e)}`')
+            await sent_message.edit(Messages.generic_error(str(e), lang=lang))
     else:
         await message.reply_text(Messages.provide_ytdl_link(lang=lang), quote=True)
 
@@ -521,15 +521,18 @@ async def youtube_callback(client, callback_query: CallbackQuery):
         user_id = int(data[1])
         format_id = data[2] if len(data) > 2 else 'best'
 
+    # Get user language early for error messages
+    lang = get_user_lang(user_id)
+
     # בדיקה שהמשתמש הוא מי שהתחיל את ההורדה
     if callback_query.from_user.id != user_id:
-        await callback_query.answer('⛔ זה לא הסרטון שלך', show_alert=True)
+        await callback_query.answer(Messages.not_your_video(lang=lang), show_alert=True)
         return
 
     # בדיקה אם זה ביטול
     if cb_type == 'cancel':
-        await callback_query.message.edit('**❌ ההורדה בוטלה**')
-        await callback_query.answer('הבקשה בוטלה')
+        await callback_query.message.edit(Messages.download_cancelled(lang=lang))
+        await callback_query.answer(Messages.request_cancelled(lang=lang))
         return
 
     # מצב שמע בלבד
@@ -537,7 +540,10 @@ async def youtube_callback(client, callback_query: CallbackQuery):
 
     # עדכון הודעה
     await callback_query.message.edit(
-        f'**⏳ מתחיל להוריד...**\n**פורמט:** `{"🎵 שמע בלבד" if audio_only else "🎬 וידאו"}`'
+        Messages.starting_download_format(
+            Messages.format_type_audio(lang=lang) if audio_only else Messages.format_type_video(lang=lang),
+            lang=lang,
+        )
     )
 
     # הורדת הסרטון בפורמט הנבחר
@@ -559,7 +565,7 @@ async def youtube_callback(client, callback_query: CallbackQuery):
                     link = words[1]  # אם לא מצאנו קישור יוטיוב, קח את המילה השנייה כברירת מחדל
             else:
                 # אם אין הודעת מקור, נצטרך להתמודד עם זה
-                await callback_query.message.edit('**❌ לא נמצא קישור יוטיוב**')
+                await callback_query.message.edit(Messages.youtube_link_not_found(lang=lang))
                 return
         else:
             link = callback_query.message.reply_to_message.text.split(' ')[1]
@@ -569,7 +575,6 @@ async def youtube_callback(client, callback_query: CallbackQuery):
         # יצירת משתנים לעדכוני התקדמות
         start_time = time()
         last_update_time = time()
-        lang = get_user_lang(user_id)
 
         # פונקציית callback לעדכוני התקדמות
         async def youtube_progress_callback(current, total):
@@ -644,8 +649,8 @@ async def youtube_callback(client, callback_query: CallbackQuery):
             LOGGER.info(f'Deleting temporary file: {file_path}')
         else:
             error_msg = download_result.error_message or 'Unknown error'
-            await callback_query.message.edit(f'**❌ שגיאה בהורדה:** `{error_msg}`')
+            await callback_query.message.edit(Messages.youtube_download_error(error_msg, lang=lang))
 
     except Exception as e:
         LOGGER.error(f'YouTube download error: {e}')
-        await callback_query.message.edit(f'**❌ שגיאה בהורדה:** `{str(e)}`')
+        await callback_query.message.edit(Messages.youtube_download_error(str(e), lang=lang))

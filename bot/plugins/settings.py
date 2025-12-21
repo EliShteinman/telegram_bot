@@ -5,7 +5,6 @@ This plugin provides commands for users to manage their settings,
 including language selection and other preferences.
 """
 
-import logging
 from typing import Any, cast
 
 from pyrogram import Client, filters
@@ -13,12 +12,11 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.core.constants import BotCommands
 from bot.core.i18n import translator
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.helpers.sql_helper import SESSION
 from bot.plugins.filters import CustomFilters
 from bot.repositories import UserRepository
-
-LOGGER = logging.getLogger(__name__)
 
 
 @Client.on_message(

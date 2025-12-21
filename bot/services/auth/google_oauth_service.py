@@ -6,7 +6,6 @@ implementation previously found in plugins. It provides a clean, testable
 interface for authentication operations.
 """
 
-import logging
 from typing import cast
 
 from google.auth.transport.requests import Request
@@ -15,9 +14,8 @@ from google_auth_oauthlib.flow import Flow
 
 from bot.core.config import settings
 from bot.core.exceptions import OAuthFlowMissingError, RefreshTokenMissingError
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
-
-LOGGER = logging.getLogger(__name__)
 
 
 class GoogleOAuthService:

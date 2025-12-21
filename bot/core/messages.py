@@ -307,6 +307,86 @@ class Messages:
         return translator.get('download.empty_destination', lang=lang)
 
     @staticmethod
+    def checking_link(lang: str = 'he') -> str:
+        """Get checking link message."""
+        return translator.get('download.checking_link', lang=lang)
+
+    @staticmethod
+    def checking_file(lang: str = 'he') -> str:
+        """Get checking file message."""
+        return translator.get('download.checking_file', lang=lang)
+
+    @staticmethod
+    def rate_limit_wait(seconds: int, lang: str = 'he') -> str:
+        """Get rate limit wait message."""
+        return translator.get('download.rate_limit_wait', lang=lang, seconds=seconds)
+
+    @staticmethod
+    def unexpected_error(error: str, lang: str = 'he') -> str:
+        """Get unexpected error message."""
+        return translator.get('download.unexpected_error', lang=lang, error=error)
+
+    @staticmethod
+    def generic_error(error: str, lang: str = 'he') -> str:
+        """Get generic error message."""
+        return translator.get('download.generic_error', lang=lang, error=error)
+
+    @staticmethod
+    def cancel_button(lang: str = 'he') -> str:
+        """Get cancel button text."""
+        return translator.get('download.cancel_button', lang=lang)
+
+    @staticmethod
+    def video_found(title: str, duration: str, lang: str = 'he') -> str:
+        """Get video found message."""
+        return translator.get('download.video_found', lang=lang, title=title, duration=duration)
+
+    @staticmethod
+    def not_your_video(lang: str = 'he') -> str:
+        """Get not your video message."""
+        return translator.get('download.not_your_video', lang=lang)
+
+    @staticmethod
+    def starting_download_format(format_type: str, lang: str = 'he') -> str:
+        """Get starting download format message."""
+        return translator.get('download.starting_download_format', lang=lang, format=format_type)
+
+    @staticmethod
+    def youtube_download_error(error: str, lang: str = 'he') -> str:
+        """Get YouTube download error message."""
+        return translator.get('download.youtube_download_error', lang=lang, error=error)
+
+    @staticmethod
+    def unsupported_file_type(lang: str = 'he') -> str:
+        """Get unsupported file type message."""
+        return translator.get('download.unsupported_file_type', lang=lang)
+
+    @staticmethod
+    def youtube_info_failed(lang: str = 'he') -> str:
+        """Get YouTube info failed message."""
+        return translator.get('download.youtube_info_failed', lang=lang)
+
+    @staticmethod
+    def best_quality_auto(lang: str = 'he') -> str:
+        """Get best quality automatic button text."""
+        return translator.get('download.best_quality_auto', lang=lang)
+
+    @staticmethod
+    def download_cancelled(lang: str = 'he') -> str:
+        """Get download cancelled message."""
+        return translator.get('download.download_cancelled', lang=lang)
+
+    @staticmethod
+    def request_cancelled(lang: str = 'he') -> str:
+        """Get request cancelled message."""
+        return translator.get('download.request_cancelled', lang=lang)
+
+    @staticmethod
+    def youtube_link_not_found(lang: str = 'he') -> str:
+        """Get YouTube link not found message."""
+        return translator.get('download.youtube_link_not_found', lang=lang)
+
+    @staticmethod
     def upload_file_not_found(path: str, lang: str = 'he') -> str:
         """Get upload file not found message."""
         return translator.get('upload.file_not_found', lang=lang, path=path)
@@ -370,6 +450,36 @@ class Messages:
     def oauth_refresh_token_missing(lang: str = 'he') -> str:
         """Get OAuth refresh token missing message."""
         return translator.get('auth.oauth_refresh_token_missing', lang=lang)
+
+    @staticmethod
+    def error_refresh_credentials(error: str, command: str, lang: str = 'he') -> str:
+        """Get error refreshing credentials message."""
+        return translator.get('auth.error_refresh_credentials', lang=lang, error=error, command=command)
+
+    @staticmethod
+    def auth_link_button(lang: str = 'he') -> str:
+        """Get authorization link button text."""
+        return translator.get('auth.auth_link_button', lang=lang)
+
+    @staticmethod
+    def checking_code(lang: str = 'he') -> str:
+        """Get checking code message."""
+        return translator.get('auth.checking_code', lang=lang)
+
+    @staticmethod
+    def auth_save_failed(lang: str = 'he') -> str:
+        """Get auth save failed message."""
+        return translator.get('auth.auth_save_failed', lang=lang)
+
+    @staticmethod
+    def session_expired(command: str, lang: str = 'he') -> str:
+        """Get session expired message."""
+        return translator.get('auth.session_expired', lang=lang, command=command)
+
+    @staticmethod
+    def error_processing_code(command: str, lang: str = 'he') -> str:
+        """Get error processing code message."""
+        return translator.get('auth.error_processing_code', lang=lang, command=command)
 
     @staticmethod
     def language_selection(current_lang: str, lang: str = 'he') -> str:

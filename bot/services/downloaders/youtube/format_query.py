@@ -12,9 +12,8 @@ from typing import Any, cast
 
 import yt_dlp
 
+from bot.core.logger import LOGGER
 from bot.services.downloaders.youtube.options_builder import YoutubeOptionsBuilder
-
-LOGGER = logging.getLogger(__name__)
 
 
 class YoutubeFormatQuery:

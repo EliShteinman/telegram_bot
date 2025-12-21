@@ -13,8 +13,7 @@ from pathlib import Path
 from sys import executable
 
 from bot.core.config import Settings
-
-LOGGER = logging.getLogger(__name__)
+from bot.core.logger import LOGGER
 
 
 class AdminController:

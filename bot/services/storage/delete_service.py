@@ -5,19 +5,17 @@ This service provides business logic for deleting files and managing trash,
 with proper error handling and user-friendly result formatting.
 """
 
-import logging
 from typing import TYPE_CHECKING, Any, Optional
 
 from googleapiclient.errors import HttpError
 
 from bot.core.exceptions import DrivePermissionError, ValidationError
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
 from bot.services.storage.google_drive_client import GoogleDriveClient
 
 if TYPE_CHECKING:
     from bot.services.auth.credential_store import CredentialStore
-
-LOGGER = logging.getLogger(__name__)
 
 
 class DeleteService:

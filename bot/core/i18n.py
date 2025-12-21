@@ -12,11 +12,10 @@ Architecture:
 """
 
 import json
-import logging
 from pathlib import Path
 from typing import Any
 
-LOGGER = logging.getLogger(__name__)
+from bot.core.logger import LOGGER
 
 
 class LocalizationService:

@@ -1,5 +1,4 @@
 import asyncio
-import logging
 import os
 import signal
 import sys
@@ -8,10 +7,8 @@ from pyrogram import Client
 from pyrogram.types import BotCommand
 
 from bot import API_HASH, APP_ID, BOT_TOKEN, DOWNLOAD_DIRECTORY
+from bot.core.logger import LOGGER
 from bot.core.messages import Messages
-
-# Logger for this module (configured by bot.core.logger)
-LOGGER = logging.getLogger(__name__)
 
 
 # Handle process termination signals
@@ -23,7 +20,7 @@ def signal_handler(sig, frame):
 signal.signal(signal.SIGINT, signal_handler)
 signal.signal(signal.SIGTERM, signal_handler)
 
-# וידוא שתיקיית ההורדות קיימת
+# Ensure download directory exists
 if not os.path.isdir(DOWNLOAD_DIRECTORY):
     os.makedirs(DOWNLOAD_DIRECTORY)
 
@@ -41,10 +38,10 @@ async def main():
             workdir=DOWNLOAD_DIRECTORY,
         )
 
-        # התחלת הלקוח
+        # Start the client
         await app.start()
 
-        # הגדרת רשימת הפקודות לבוט עם אובייקטי BotCommand
+        # Set bot command list with BotCommand objects
         commands = [
             BotCommand('start', Messages.command_start_desc()),
             BotCommand('help', Messages.command_help_desc()),
@@ -64,7 +61,7 @@ async def main():
         LOGGER.info('Bot commands configured successfully')
         LOGGER.info('Starting the bot')
 
-        # החזקת הבוט פעיל עד לקבלת אות סיום
+        # Keep bot active until termination signal received
         await asyncio.get_running_loop().create_future()
         await app.stop()
     except Exception as e:
