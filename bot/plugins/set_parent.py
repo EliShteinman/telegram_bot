@@ -77,7 +77,7 @@ async def _handle_set_parent(
     user_id: int, link: str, parent_repo: ParentFolderRepository, message, lang: str
 ) -> None:
     """Handle setting new parent folder."""
-    sent_message = await message.reply_text('🕵️**בודק את הקישור...**', quote=True)
+    sent_message = await message.reply_text(Messages.checking_link(lang=lang), quote=True)
 
     try:
         result_message = await _execute_set_parent(user_id, link, parent_repo, lang)

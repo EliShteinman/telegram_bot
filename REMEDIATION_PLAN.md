@@ -144,47 +144,47 @@ This plan converts **every single failure (❌)** from the Audit Report into act
 
 ---
 
-## 1.4 i18n Completion
+## 1.4 i18n Completion ✅ **COMPLETED**
 
 **Violation:** 5 files contain hardcoded strings not in i18n resources.
 
 ### File: `bot/__main__.py`
-- [ ] Extract Hebrew comment `"וידוא שתיקיית ההורדות קיימת"` to i18n or translate to English comment
-- [ ] Extract Hebrew comment `"התחלת הלקוח"` to i18n or translate to English comment
-- [ ] Extract Hebrew comment `"הגדרת רשימת הפקודות"` to i18n or translate to English comment
-- [ ] Extract Hebrew comment `"החזקת הבוט פעיל"` to i18n or translate to English comment
+- [x] Extract Hebrew comment `"וידוא שתיקיית ההורדות קיימת"` to i18n or translate to English comment
+- [x] Extract Hebrew comment `"התחלת הלקוח"` to i18n or translate to English comment
+- [x] Extract Hebrew comment `"הגדרת רשימת הפקודות"` to i18n or translate to English comment
+- [x] Extract Hebrew comment `"החזקת הבוט פעיל"` to i18n or translate to English comment
 
 ### File: `bot/plugins/authorize.py`
-- [ ] Extract hardcoded message `"שגיאה בעדכון אישורים"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"אנא נסה להרשות מחדש"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded button text `"קישור הרשאה"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"בודק את הקוד שהתקבל"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"אימות הצליח אך שמירת האישורים נכשלה"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"תקופת האימות פגה"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"שגיאה בעיבוד קוד האימות"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"שגיאה בעדכון אישורים"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"אנא נסה להרשות מחדש"` to i18n JSON and use Messages class
+- [x] Extract hardcoded button text `"קישור הרשאה"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"בודק את הקוד שהתקבל"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"אימות הצליח אך שמירת האישורים נכשלה"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"תקופת האימות פגה"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"שגיאה בעיבוד קוד האימות"` to i18n JSON and use Messages class
 
 ### File: `bot/plugins/download.py`
-- [ ] Extract hardcoded message `"בודק קישור"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"סוג קובץ לא נתמך"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"בודק קובץ"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"הגבלת קצב: המתן X שניות"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"שגיאה לא צפויה"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"נמצא סרטון"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"בחר פורמט להורדה"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"איכות מיטבית אוטומטית"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"ביטול"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"ההורדה בוטלה"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"זה לא הסרטון שלך"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"מתחיל להוריד"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"שמע בלבד"` / `"וידאו"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"לא נמצא קישור יוטיוב"` to i18n JSON and use Messages class
-- [ ] Extract hardcoded message `"שגיאה בהורדה"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"בודק קישור"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"סוג קובץ לא נתמך"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"בודק קובץ"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"הגבלת קצב: המתן X שניות"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"שגיאה לא צפויה"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"נמצא סרטון"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"בחר פורמט להורדה"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"איכות מיטבית אוטומטית"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"ביטול"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"ההורדה בוטלה"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"זה לא הסרטון שלך"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"מתחיל להוריד"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"שמע בלבד"` / `"וידאו"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"לא נמצא קישור יוטיוב"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"שגיאה בהורדה"` to i18n JSON and use Messages class
 
 ### File: `bot/plugins/delete.py`
-- [ ] Extract hardcoded message `"🕵️**Checking Link...**"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"🕵️**Checking Link...**"` to i18n JSON and use Messages class
 
 ### File: `bot/plugins/set_parent.py`
-- [ ] Extract hardcoded message `"🕵️**בודק את הקישור...**"` to i18n JSON and use Messages class
+- [x] Extract hardcoded message `"🕵️**בודק את הקישור...**"` to i18n JSON and use Messages class
 
 ---
 

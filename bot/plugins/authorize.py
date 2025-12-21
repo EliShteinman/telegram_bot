@@ -102,8 +102,9 @@ async def _auth(client, message):
                 extra={'user_id': user_id, 'error_type': type(e).__name__},
             )
             await message.reply_text(
-                f'**שגיאה בעדכון אישורים:** `{html.escape(str(e))}`\n'
-                f'אנא נסה להרשות מחדש עם /{BotCommands.Authorize[0]}',
+                Messages.error_refresh_credentials(
+                    html.escape(str(e)), BotCommands.Authorize[0], lang=lang
+                ),
                 quote=True,
             )
     else:
@@ -123,7 +124,7 @@ async def _auth(client, message):
                 text=Messages.auth_text(auth_url, lang=lang),
                 quote=True,
                 reply_markup=InlineKeyboardMarkup(
-                    [[InlineKeyboardButton('קישור הרשאה', url=auth_url)]]
+                    [[InlineKeyboardButton(Messages.auth_link_button(lang=lang), url=auth_url)]]
                 ),
             )
 
@@ -133,7 +134,9 @@ async def _auth(client, message):
                 exc_info=True,
                 extra={'user_id': user_id, 'error_type': type(e).__name__},
             )
-            await message.reply_text(f'**שגיאה:** `{html.escape(str(e))}`', quote=True)
+            await message.reply_text(
+                Messages.generic_error(html.escape(str(e)), lang=lang), quote=True
+            )
 
 
 @Client.on_message(
@@ -171,7 +174,7 @@ async def _revoke(client, message):
             exc_info=True,
             extra={'user_id': user_id, 'error_type': type(e).__name__},
         )
-        await message.reply_text(f'**שגיאה:** ```{e}```', quote=True)
+        await message.reply_text(Messages.generic_error(str(e), lang=lang), quote=True)
 
 
 @Client.on_message(filters.private & filters.incoming & filters.text & ~CustomFilters.auth_users)
@@ -209,7 +212,7 @@ async def _token(client, message):
             else:
                 LOGGER.debug('Detected auth code (URL fragment or raw code)')
 
-            sent_message = await message.reply_text('🕵️**בודק את הקוד שהתקבל...**', quote=True)
+            sent_message = await message.reply_text(Messages.checking_code(lang=lang), quote=True)
 
             # Retrieve user-specific flow from auth states
             user_flow = auth_states.get(user_id)
@@ -260,10 +263,7 @@ async def _token(client, message):
                         await sent_message.edit(Messages.auth_successfully(lang=lang))
                     else:
                         LOGGER.error(f'Failed to save credentials to DB for user {user_id}')
-                        await sent_message.edit(
-                            '✅ **אימות הצליח אך שמירת האישורים נכשלה.**\n'
-                            'אנא נסה שוב או פנה לתמיכה.'
-                        )
+                        await sent_message.edit(Messages.auth_save_failed(lang=lang))
 
                     # Clean up: remove flow from memory after successful exchange
                     del auth_states[user_id]
@@ -293,10 +293,7 @@ async def _token(client, message):
                     'Session may have expired or bot was restarted.'
                 )
                 await message.reply_text(
-                    f'❌ **תקופת האימות פגה.**\n'
-                    f'הבוט עשוי להיות אותחל מחדש או שהזמן עבר.\n'
-                    f'אנא התחל את תהליך האימות מחדש עם /{BotCommands.Authorize[0]}',
-                    quote=True,
+                    Messages.session_expired(BotCommands.Authorize[0], lang=lang), quote=True
                 )
 
     except Exception as e:
@@ -309,6 +306,5 @@ async def _token(client, message):
         # Only reply if it looks like they were trying to auth
         if 'code=' in message_text or len(message_text) > 50:
             await message.reply_text(
-                f'❌ **שגיאה בעיבוד קוד האימות.**\nאנא נסה שוב עם /{BotCommands.Authorize[0]}',
-                quote=True,
+                Messages.error_processing_code(BotCommands.Authorize[0], lang=lang), quote=True
             )
