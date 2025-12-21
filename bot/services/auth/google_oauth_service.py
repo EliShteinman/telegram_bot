@@ -114,8 +114,6 @@ class GoogleOAuthService:
 
     def _fetch_token_from_flow(self, flow: Flow, authorization_response: str) -> Credentials:
         """Fetch token from authorization response."""
-        from typing import cast
-
         LOGGER.debug('Fetching token from authorization response')
         flow.fetch_token(authorization_response=authorization_response)
         return cast(Credentials, flow.credentials)
