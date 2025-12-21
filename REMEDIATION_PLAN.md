@@ -205,19 +205,20 @@ This plan converts **every single failure (❌)** from the Audit Report into act
 - [x] Create `tests/core/test_messages.py` for `bot/core/messages.py`
 - [x] Create `tests/unit/test_init.py` for `bot/__init__.py`
 
-### Controllers Layer (2 missing)
-- [ ] Create `tests/unit/controllers/test_admin_controller.py` for `bot/controllers/admin_controller.py`
-- [ ] Create `tests/unit/controllers/test_download_controller.py` for `bot/controllers/download_controller.py`
+### Controllers Layer (2 missing) ✅ **COMPLETED**
+- [x] Create `tests/unit/controllers/test_admin_controller.py` for `bot/controllers/admin_controller.py`
+- [x] Create `tests/unit/controllers/test_download_controller.py` for `bot/controllers/download_controller.py`
 
-### Plugins Layer (8 missing)
-- [ ] Create `tests/unit/plugins/test_admin.py` for `bot/plugins/admin.py`
+### Plugins Layer (8 missing) - **Batch B Complete (4/8)**
+- [x] Create `tests/unit/plugins/test_admin_handlers.py` for `bot/plugins/admin.py`
 - [ ] Create `tests/unit/plugins/test_authorize.py` for `bot/plugins/authorize.py`
 - [ ] Create `tests/unit/plugins/test_copy.py` for `bot/plugins/copy.py`
 - [ ] Create `tests/unit/plugins/test_delete.py` for `bot/plugins/delete.py`
 - [ ] Create `tests/unit/plugins/test_download.py` for `bot/plugins/download.py`
-- [ ] Create `tests/unit/plugins/test_help.py` for `bot/plugins/help.py`
+- [x] Create `tests/unit/plugins/test_help_handlers.py` for `bot/plugins/help.py`
 - [ ] Create `tests/unit/plugins/test_set_parent.py` for `bot/plugins/set_parent.py`
-- [ ] Create `tests/unit/plugins/test_settings.py` for `bot/plugins/settings.py`
+- [x] Create `tests/unit/plugins/test_settings_handlers.py` for `bot/plugins/settings.py`
+- [x] Expand `tests/unit/plugins/test_filters.py` (comprehensive coverage added)
 
 ---
 
