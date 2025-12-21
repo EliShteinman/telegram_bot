@@ -66,7 +66,7 @@ class Settings(BaseSettings):
     # Authorization
     SUDO_USERS: list[int] = Field(
         default_factory=list,
-        description='Space-separated list of authorized Telegram user IDs',
+        description='List of authorized Telegram user IDs parsed from a space-separated environment variable',
     )
 
     # Application Settings
