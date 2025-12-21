@@ -6,6 +6,7 @@ file names, and URLs to ensure data integrity and security.
 """
 
 import re
+from typing import TypeGuard
 from urllib import parse as urlparse
 
 
@@ -29,10 +30,10 @@ def is_gdrive_link(url: object) -> bool:
         return False
 
     patterns = _get_gdrive_patterns()
-    return _matches_any_pattern(str(url), patterns)
+    return _matches_any_pattern(url, patterns)
 
 
-def _is_valid_url_input(url: object) -> bool:
+def _is_valid_url_input(url: object) -> TypeGuard[str]:
     """Validate that URL input is a non-empty string."""
     return isinstance(url, str) and bool(url)
 
