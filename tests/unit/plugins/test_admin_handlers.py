@@ -178,9 +178,22 @@ class TestHandleLogSelection:
         mock_callback_query.data = 'log_app'
 
         with patch('bot.plugins.admin.Path') as mock_path:
-            mock_path.return_value.exists.return_value = True
-            with patch('builtins.open', side_effect=Exception('File error')):
-                with patch('bot.plugins.admin.Messages'):
+            mock_path_instance = Mock()
+            mock_path_instance.exists = Mock(return_value=True)
+            mock_path_instance.name = 'app.log'
+            mock_path_instance.__str__ = Mock(return_value='logs/app.log')
+            mock_path.return_value = mock_path_instance
+
+            # Mock asyncio.to_thread to return True for exists check
+            async def mock_to_thread(func, *args):
+                if func == mock_path_instance.exists:
+                    return True
+                return func(*args)
+
+            # Simulate error in send_document
+            mock_client.send_document.side_effect = Exception('Send error')
+            with patch('bot.plugins.admin.Messages'):
+                with patch('asyncio.to_thread', side_effect=mock_to_thread):
                     await handle_log_selection(mock_client, mock_callback_query)
 
         mock_logger.error.assert_called_once()
