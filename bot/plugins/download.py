@@ -247,11 +247,6 @@ async def _telegram_file(client: Client, message) -> None:
             original_filename = f'{media_type}_{timestamp}_{user_id}{ext}'
             LOGGER.info(f'Generated dynamic filename for user {user_id}: {original_filename}')
 
-        # Ensure original_filename is never None at this point
-        if not original_filename:
-            timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S-%f')
-            original_filename = f'{media_type}_{timestamp}_{user_id}.bin'
-
         # יצירת שם קובץ ייחודי מקומי כדי למנוע התנגשויות (race conditions)
         file_extension = os.path.splitext(original_filename)[1] or ''
         unique_local_filename = f'{uuid.uuid4().hex}{file_extension}'
@@ -512,11 +507,7 @@ async def _ytdl(client, message):
 # טיפול בלחיצות על כפתורים
 @Client.on_callback_query(filters.regex(r'^ytdl_'))
 async def youtube_callback(client, callback_query: CallbackQuery):
-    callback_data = (
-        callback_query.data.decode('utf-8')
-        if isinstance(callback_query.data, bytes)
-        else callback_query.data
-    )
+    callback_data = callback_query.data
     data = callback_data.split('_')
 
     # בדיקה אם זה כפתור מיוחד
