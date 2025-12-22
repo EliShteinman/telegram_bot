@@ -49,9 +49,8 @@ class TestBaseExceptionHierarchy:
 
     def test_bot_error_can_be_raised_and_caught(self) -> None:
         """Test that BotError can be raised and caught."""
-        with pytest.raises(BotError) as exc_info:
+        with pytest.raises(BotError, match='Test error'):
             raise BotError('Test error')
-        assert str(exc_info.value) == 'Test error'
 
 
 class TestAuthenticationExceptions:
@@ -247,26 +246,36 @@ class TestExceptionChaining:
     def test_exception_can_be_raised_with_cause(self) -> None:
         """Test that exceptions support 'from' syntax for chaining."""
         original_error = ValueError('Original error')
+        caught_exception = None
 
-        with pytest.raises(BotError) as exc_info:
+        try:
             try:
                 raise original_error
             except ValueError as e:
                 raise BotError('Wrapped error') from e
+        except BotError as bot_error:
+            caught_exception = bot_error
 
-        assert exc_info.value.__cause__ is original_error
+        assert caught_exception is not None
+        assert isinstance(caught_exception, BotError)
+        assert caught_exception.__cause__ is original_error
 
     def test_storage_error_preserves_original_exception(self) -> None:
         """Test that StorageError can wrap and preserve original exceptions."""
         original_error = ConnectionError('Network issue')
+        caught_exception = None
 
-        with pytest.raises(DriveUploadError) as exc_info:
+        try:
             try:
                 raise original_error
             except ConnectionError as e:
                 raise DriveUploadError('Upload failed') from e
+        except DriveUploadError as upload_error:
+            caught_exception = upload_error
 
-        assert exc_info.value.__cause__ is original_error
+        assert caught_exception is not None
+        assert isinstance(caught_exception, DriveUploadError)
+        assert caught_exception.__cause__ is original_error
 
 
 class TestExceptionMessages:
