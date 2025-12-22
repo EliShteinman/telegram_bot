@@ -234,6 +234,7 @@ This plan converts **every single failure (❌)** from the Audit Report into act
 - [ ] Replace blocking `file_path.open('r', encoding='utf-8')` with `aiofiles.open()`
 - [ ] Make `_load_translations()` an async method
 
+
 ### File: `bot/plugins/admin.py` ✅
 - [x] Replace blocking `with open(log_file, 'rb') as f:` with path-based send_document
 - [x] Ensure file reading is non-blocking in async handler
