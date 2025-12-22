@@ -564,6 +564,11 @@ async def youtube_callback(client, callback_query: CallbackQuery):
                         break
                 if not link and len(words) > 1:
                     link = words[1]  # אם לא מצאנו קישור יוטיוב, קח את המילה השנייה כברירת מחדל
+
+                # Explicit validation: ensure link was found
+                if not link:
+                    await callback_query.message.edit(Messages.youtube_link_not_found(lang=lang))
+                    return
             else:
                 # אם אין הודעת מקור, נצטרך להתמודד עם זה
                 await callback_query.message.edit(Messages.youtube_link_not_found(lang=lang))
@@ -626,7 +631,7 @@ async def youtube_callback(client, callback_query: CallbackQuery):
         # הורדת הסרטון עם הפורמט שנבחר
         youtube_downloader = YoutubeDownloader(download_dir=str(DOWNLOAD_DIRECTORY))
         download_result = await youtube_downloader.download(
-            url=str(link) if link else '',
+            url=str(link),
             destination=str(DOWNLOAD_DIRECTORY),
             progress_callback=youtube_progress_callback,
             audio_only=audio_only,
