@@ -7,6 +7,7 @@ validation, and error handling with comprehensive mocking.
 
 import os
 import tempfile
+from email.message import Message
 from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
@@ -85,11 +86,11 @@ class TestHttpDownloader:
 
     def test_supports_none_url(self, downloader):
         """Test that None URLs are not supported."""
-        assert downloader.supports(None) is False  # type: ignore
+        assert downloader.supports(None) is False
 
     def test_supports_invalid_url_type(self, downloader):
         """Test that non-string URLs are not supported."""
-        assert downloader.supports(123) is False  # type: ignore
+        assert downloader.supports(123) is False
 
     def test_is_valid_url_valid_string(self, downloader):
         """Test URL validation with valid string."""
@@ -101,7 +102,7 @@ class TestHttpDownloader:
 
     def test_is_valid_url_none(self, downloader):
         """Test URL validation with None."""
-        assert downloader._is_valid_url(None) is False  # type: ignore
+        assert downloader._is_valid_url(None) is False
 
     def test_is_http_url_http(self, downloader):
         """Test HTTP URL detection for http://."""
@@ -406,8 +407,9 @@ class TestHttpDownloader:
         """Test wget download handles HTTP errors."""
         mock_response = Mock()
         mock_response.code = 404
+        headers = Message()
         mock_wget.side_effect = HTTPError(
-            'https://example.com/file.pdf', 404, 'Not Found', {}, None
+            'https://example.com/file.pdf', 404, 'Not Found', headers, None
         )
 
         result = await downloader._download_with_wget(

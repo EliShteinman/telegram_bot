@@ -194,7 +194,11 @@ class TestTokenHandler:
     @patch('bot.plugins.authorize.get_user_lang')
     @patch('bot.plugins.authorize.auth_states')
     async def test_ignores_short_messages(
-        self, mock_states: Mock, mock_get_lang: Mock, mock_client: AsyncMock, mock_message: AsyncMock
+        self,
+        mock_states: Mock,
+        mock_get_lang: Mock,
+        mock_client: AsyncMock,
+        mock_message: AsyncMock,
     ) -> None:
         """Test that handler ignores messages shorter than 20 characters."""
         from bot.plugins.authorize import _token
@@ -287,7 +291,9 @@ class TestCreateFlow:
 
     @patch('bot.plugins.authorize.Flow.from_client_config')
     @patch('bot.plugins.authorize.LOGGER')
-    def test_creates_oauth_flow_with_correct_config(self, mock_logger: Mock, mock_flow_class: Mock) -> None:
+    def test_creates_oauth_flow_with_correct_config(
+        self, mock_logger: Mock, mock_flow_class: Mock
+    ) -> None:
         """Test that create_flow creates OAuth flow with correct configuration."""
         from bot.plugins.authorize import create_flow
 

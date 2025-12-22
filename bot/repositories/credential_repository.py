@@ -138,7 +138,7 @@ class CredentialRepository:
 
     def _get_or_create_entry(self, user_id: int) -> GDriveCreds:
         """Get existing entry or create new one."""
-        entry = self._session.query(GDriveCreds).get(user_id)
+        entry = cast(GDriveCreds | None, self._session.query(GDriveCreds).get(user_id))
         if not entry:
             self._logger.debug(f'Creating new entry for user {user_id}')
             entry = GDriveCreds(user_id)

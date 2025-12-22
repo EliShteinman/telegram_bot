@@ -107,7 +107,9 @@ class TestYoutubeProgressTracker:
 
     def test_extract_progress_values_missing(self, tracker):
         """Test progress value extraction with missing values."""
-        progress_dict = {}
+        from typing import Any
+
+        progress_dict: dict[str, Any] = {}
 
         current, total = tracker._extract_progress_values(progress_dict)
 
@@ -193,7 +195,7 @@ class TestYoutubeProgressTracker:
                 if len(calls) >= 1:
                     return
                 await asyncio.sleep(0.01)
-            raise TimeoutError("Async callback was not called in time")
+            raise TimeoutError('Async callback was not called in time')
 
         await asyncio.wait_for(wait_for_call(), timeout=1.0)
 

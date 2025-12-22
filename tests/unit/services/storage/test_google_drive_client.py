@@ -55,7 +55,7 @@ class TestGoogleDriveClient:
     def test_initialization_none_credentials(self):
         """Test that initialization fails with None credentials."""
         with pytest.raises(ValueError) as exc_info:
-            GoogleDriveClient(credentials=None)  # type: ignore
+            GoogleDriveClient(credentials=None)  # type: ignore[arg-type]
 
         assert 'credentials cannot be None' in str(exc_info.value)
 

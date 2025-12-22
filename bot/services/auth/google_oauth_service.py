@@ -116,7 +116,7 @@ class GoogleOAuthService:
         """Fetch token from authorization response."""
         LOGGER.debug('Fetching token from authorization response')
         flow.fetch_token(authorization_response=authorization_response)
-        return flow.credentials
+        return cast(Credentials, flow.credentials)
 
     def _log_exchange_success(self, user_id: int, credentials: Credentials) -> None:
         """Log successful token exchange."""
@@ -215,7 +215,7 @@ class GoogleOAuthService:
         LOGGER.debug(f'OAuth2 flow created: scopes={settings.OAUTH_SCOPE}')
         return flow
 
-    def _build_client_config(self) -> dict[str, dict[str, str]]:
+    def _build_client_config(self) -> dict[str, dict[str, str | list[str]]]:
         """Build client configuration from settings."""
         return {
             'web': {
@@ -227,7 +227,9 @@ class GoogleOAuthService:
             }
         }
 
-    def _build_flow_from_config(self, client_config: dict[str, dict[str, str]]) -> Flow:
+    def _build_flow_from_config(
+        self, client_config: dict[str, dict[str, str | list[str]]]
+    ) -> Flow:
         """Build Flow instance from client configuration."""
         return Flow.from_client_config(
             client_config=client_config,

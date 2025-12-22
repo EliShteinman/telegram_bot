@@ -6,15 +6,16 @@ file names, and URLs to ensure data integrity and security.
 """
 
 import re
+from typing import TypeGuard
 from urllib import parse as urlparse
 
 
-def is_gdrive_link(url: str) -> bool:
+def is_gdrive_link(url: object) -> bool:
     """
     Check if a URL is a valid Google Drive link.
 
     Args:
-        url: The URL to check
+        url: The URL to check (accepts any type, returns False for non-strings)
 
     Returns:
         True if the URL is a Google Drive link, False otherwise
@@ -32,7 +33,7 @@ def is_gdrive_link(url: str) -> bool:
     return _matches_any_pattern(url, patterns)
 
 
-def _is_valid_url_input(url: str) -> bool:
+def _is_valid_url_input(url: object) -> TypeGuard[str]:
     """Validate that URL input is a non-empty string."""
     return isinstance(url, str) and bool(url)
 

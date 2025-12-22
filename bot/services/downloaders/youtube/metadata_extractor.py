@@ -5,6 +5,8 @@ This class handles extraction of video titles from yt-dlp metadata
 and formats them into safe, user-friendly display names.
 """
 
+from typing import Any
+
 from bot.core.validators import safe_filename
 
 
@@ -21,27 +23,28 @@ class YoutubeMetadataExtractor:
         - Uncle Bob Compliance (all methods ≤10 lines)
     """
 
-    def extract_display_name(self, metadata: dict, audio_only: bool) -> str:
+    def extract_display_name(self, metadata: dict[str, Any], audio_only: bool) -> str:
         """Extract display name from metadata with appropriate file extension."""
         raw_title = self._extract_raw_title(metadata)
         return self._format_display_name(raw_title, audio_only)
 
-    def _extract_raw_title(self, metadata: dict) -> str:
+    def _extract_raw_title(self, metadata: dict[str, Any]) -> str:
         """Extract raw title from metadata."""
         if not metadata:
             return 'video'
         if self._is_playlist_metadata(metadata):
             return self._get_playlist_title(metadata)
-        return metadata.get('title', 'video')
+        return str(metadata.get('title', 'video'))
 
-    def _is_playlist_metadata(self, metadata: dict) -> bool:
+    def _is_playlist_metadata(self, metadata: dict[str, Any]) -> bool:
         """Check if metadata represents a playlist."""
         return 'entries' in metadata and bool(metadata['entries'])
 
-    def _get_playlist_title(self, metadata: dict) -> str:
+    def _get_playlist_title(self, metadata: dict[str, Any]) -> str:
         """Extract title from playlist metadata."""
         first_entry = metadata['entries'][0]
-        return first_entry.get('title', 'video') if first_entry else 'video'
+        title: str = str(first_entry.get('title', 'video')) if first_entry else 'video'
+        return title
 
     def _format_display_name(self, raw_title: str, audio_only: bool) -> str:
         """Format raw title into display name with extension."""

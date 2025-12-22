@@ -23,6 +23,7 @@ class TestBotPackageExports:
         """Test that LOGGER is exported."""
         assert hasattr(bot, 'LOGGER')
         from bot.core.logger import LOGGER
+
         assert bot.LOGGER is LOGGER
 
     def test_bot_token_exported(self) -> None:
@@ -217,21 +218,25 @@ class TestBotPackageBackwardCompatibility:
     def test_can_import_bot_token_directly(self) -> None:
         """Test that BOT_TOKEN can be imported directly from bot."""
         from bot import BOT_TOKEN
+
         assert BOT_TOKEN is not None
 
     def test_can_import_logger_directly(self) -> None:
         """Test that LOGGER can be imported directly from bot."""
         from bot import LOGGER
+
         assert LOGGER is not None
 
     def test_can_import_settings_directly(self) -> None:
         """Test that settings can be imported directly from bot."""
         from bot import settings as imported_settings
+
         assert imported_settings is not None
 
     def test_can_import_app_id_directly(self) -> None:
         """Test that APP_ID can be imported directly from bot."""
         from bot import APP_ID
+
         assert APP_ID is not None
 
     def test_can_import_all_values_together(self) -> None:

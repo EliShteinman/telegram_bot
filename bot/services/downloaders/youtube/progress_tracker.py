@@ -30,7 +30,10 @@ class YoutubeProgressTracker:
     """
 
     def __init__(
-        self, logger: logging.Logger = LOGGER, *, event_loop: asyncio.AbstractEventLoop | None = None
+        self,
+        logger: logging.Logger = LOGGER,
+        *,
+        event_loop: asyncio.AbstractEventLoop | None = None,
     ) -> None:
         """
         Initialize progress tracker.
@@ -70,6 +73,7 @@ class YoutubeProgressTracker:
         Note: The hook must be synchronous as required by yt-dlp.
         If the callback is async, it will be scheduled as a task without blocking.
         """
+
         def hook(progress_dict: dict) -> None:
             if progress_dict['status'] == 'downloading':
                 current, total = self._extract_progress_values(progress_dict)

@@ -35,7 +35,7 @@ async def main():
             api_id=APP_ID,
             api_hash=API_HASH,
             plugins=plugins,
-            workdir=DOWNLOAD_DIRECTORY,
+            workdir=str(DOWNLOAD_DIRECTORY),
         )
 
         # Start the client

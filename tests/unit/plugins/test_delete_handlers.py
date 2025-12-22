@@ -296,10 +296,14 @@ class TestPerformDeleteOperation:
         sent_message = AsyncMock()
         mock_message.reply_text = AsyncMock(return_value=sent_message)
 
-        await _perform_delete_operation(12345, 'https://drive.google.com/file/d/abc123', mock_message, 'he')
+        await _perform_delete_operation(
+            12345, 'https://drive.google.com/file/d/abc123', mock_message, 'he'
+        )
 
         mock_message.reply_text.assert_called_once_with('Checking...', quote=True)
-        mock_logger.info.assert_called_once_with('Delete:12345: https://drive.google.com/file/d/abc123')
+        mock_logger.info.assert_called_once_with(
+            'Delete:12345: https://drive.google.com/file/d/abc123'
+        )
         sent_message.edit.assert_called_once_with('Deleted successfully')
 
     @pytest.mark.asyncio
@@ -324,7 +328,9 @@ class TestPerformDeleteOperation:
         sent_message = AsyncMock()
         mock_message.reply_text = AsyncMock(return_value=sent_message)
 
-        await _perform_delete_operation(12345, 'https://drive.google.com/file/d/abc123', mock_message, 'en')
+        await _perform_delete_operation(
+            12345, 'https://drive.google.com/file/d/abc123', mock_message, 'en'
+        )
 
         mock_handle_error.assert_called_once_with(test_error, sent_message, 'en')
 
@@ -419,7 +425,9 @@ class TestHandleDeleteError:
     @pytest.mark.asyncio
     @patch('bot.plugins.delete.LOGGER')
     @patch('bot.plugins.delete.Messages.went_wrong')
-    async def test_logs_error_and_updates_message(self, mock_went_wrong: Mock, mock_logger: Mock) -> None:
+    async def test_logs_error_and_updates_message(
+        self, mock_went_wrong: Mock, mock_logger: Mock
+    ) -> None:
         """Test that logs error and updates message."""
         from bot.plugins.delete import _handle_delete_error
 
@@ -592,7 +600,9 @@ class TestHandleEmptyTrashError:
 
         await _handle_empty_trash_error(test_error, mock_message, 'he')
 
-        mock_logger.error.assert_called_once_with('Empty trash error: Empty trash failed', exc_info=True)
+        mock_logger.error.assert_called_once_with(
+            'Empty trash error: Empty trash failed', exc_info=True
+        )
         mock_message.reply_text.assert_called_once_with('Something went wrong', quote=True)
         mock_went_wrong.assert_called_once_with(lang='he')
 

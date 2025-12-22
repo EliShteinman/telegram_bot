@@ -41,7 +41,7 @@ class TestBaseDomainModel:
         model = SampleModel(id=1, name='Test')
 
         with pytest.raises(ValidationError) as exc_info:
-            model.id = 2  # type: ignore
+            model.id = 2
 
         assert 'frozen' in str(exc_info.value).lower()
 
@@ -62,7 +62,7 @@ class TestBaseDomainModel:
     def test_extra_fields_forbidden(self):
         """Test that extra fields are not allowed (strict schema)."""
         with pytest.raises(ValidationError) as exc_info:
-            SampleModel(id=1, name='Test', unknown_field='value')  # type: ignore
+            SampleModel(id=1, name='Test', unknown_field='value')  # type: ignore[call-arg]
 
         assert 'extra' in str(exc_info.value).lower() or 'unexpected' in str(exc_info.value).lower()
 
@@ -78,7 +78,7 @@ class TestBaseDomainModel:
         """Test that models can be created from dict."""
         data = {'id': 1, 'name': 'Test', 'value': 3.14}
 
-        model = SampleModel(**data)
+        model = SampleModel(**data)  # type: ignore[arg-type]
 
         assert model.id == 1
         assert model.name == 'Test'

@@ -45,9 +45,7 @@ class Messages:
                 cmd_revoke=BotCommands.Revoke[0],
                 cmd_authorize2=BotCommands.Authorize[0],
             ),
-            translator.get(
-                'help.direct_links_section', lang=lang, cmd_ytdl=BotCommands.YtDl[0]
-            ),
+            translator.get('help.direct_links_section', lang=lang, cmd_ytdl=BotCommands.YtDl[0]),
             translator.get(
                 'help.custom_folder_section', lang=lang, cmd_setfolder=BotCommands.SetFolder[0]
             ),
@@ -93,12 +91,16 @@ class Messages:
     @staticmethod
     def downloaded_successfully(filename: str, size: str, lang: str = 'he') -> str:
         """Get downloaded successfully message."""
-        return translator.get('download.downloaded_successfully', lang=lang, filename=filename, size=size)
+        return translator.get(
+            'download.downloaded_successfully', lang=lang, filename=filename, size=size
+        )
 
     @staticmethod
     def uploaded_successfully(name: str, url: str, size: str, lang: str = 'he') -> str:
         """Get uploaded successfully message."""
-        return translator.get('upload.uploaded_successfully', lang=lang, name=name, url=url, size=size)
+        return translator.get(
+            'upload.uploaded_successfully', lang=lang, name=name, url=url, size=size
+        )
 
     @staticmethod
     def download_error(error: str, link: str, lang: str = 'he') -> str:
@@ -239,9 +241,7 @@ class Messages:
         return translator.get('clone.clone_error', lang=lang, error=error)
 
     @staticmethod
-    def upload_success(
-        name: str, file_id: str, size_info: str, link: str, lang: str = 'he'
-    ) -> str:
+    def upload_success(name: str, file_id: str, size_info: str, link: str, lang: str = 'he') -> str:
         """Get upload success message."""
         return translator.get(
             'upload.upload_success',
@@ -454,7 +454,9 @@ class Messages:
     @staticmethod
     def error_refresh_credentials(error: str, command: str, lang: str = 'he') -> str:
         """Get error refreshing credentials message."""
-        return translator.get('auth.error_refresh_credentials', lang=lang, error=error, command=command)
+        return translator.get(
+            'auth.error_refresh_credentials', lang=lang, error=error, command=command
+        )
 
     @staticmethod
     def auth_link_button(lang: str = 'he') -> str:

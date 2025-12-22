@@ -5,6 +5,8 @@ This module provides helpers to retrieve user context information
 without repeating boilerplate code across plugins.
 """
 
+from typing import cast
+
 from bot.core.logger import LOGGER
 from bot.helpers.sql_helper import SESSION
 from bot.repositories.user_repository import UserRepository
@@ -42,7 +44,7 @@ def get_user_lang(user_id: int, default: str = 'he') -> str:
         user_repo = UserRepository(SESSION)
         user = user_repo.get_or_create(user_id, default_lang=default)
 
-        lang = user.language
+        lang = cast(str, user.language)  # type: ignore[redundant-cast]
 
         LOGGER.debug(
             f'Retrieved language for user {user_id}: {lang}',

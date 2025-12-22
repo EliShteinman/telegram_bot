@@ -76,7 +76,7 @@ class TestCredentialStore:
     async def test_save_none_credentials(self, store):
         """Test that save rejects None credentials."""
         with pytest.raises(ValidationError) as exc_info:
-            await store.save(user_id=123, credentials=None)  # type: ignore
+            await store.save(user_id=123, credentials=None)
 
         assert 'credentials cannot be None' in str(exc_info.value)
 

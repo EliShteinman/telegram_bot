@@ -94,7 +94,9 @@ class TestDownloadHandler:
 
         await _download(mock_client, mock_message)
 
-        mock_controller.handle_clone.assert_called_once_with(12345, 'https://drive.google.com/file/d/abc123')
+        mock_controller.handle_clone.assert_called_once_with(
+            12345, 'https://drive.google.com/file/d/abc123'
+        )
         sent_message.edit.assert_called_with('Clone successful')
 
     @pytest.mark.asyncio
@@ -175,7 +177,9 @@ class TestDownloadHandler:
         sent_message = AsyncMock()
         mock_message.reply_text = AsyncMock(return_value=sent_message)
 
-        with patch('bot.plugins.download.mimetypes.guess_type', return_value=('application/pdf', None)):
+        with patch(
+            'bot.plugins.download.mimetypes.guess_type', return_value=('application/pdf', None)
+        ):
             with patch('bot.plugins.download.Messages'):
                 await _download(mock_client, mock_message)
 
@@ -257,7 +261,6 @@ class TestDownloadHandler:
         mock_rate_limit.return_value = 'Please wait 60 seconds'
 
         flood_wait_error = FloodWait(value=60)
-        flood_wait_error.x = 60
         mock_manager = AsyncMock()
         mock_manager.download = AsyncMock(side_effect=flood_wait_error)
         mock_download_manager_class.return_value = mock_manager
@@ -411,7 +414,6 @@ class TestTelegramFileHandler:
         mock_message.photo = None
 
         flood_wait_error = FloodWait(value=30)
-        flood_wait_error.x = 30
         mock_message.download = AsyncMock(side_effect=flood_wait_error)
         sent_message = AsyncMock()
         mock_message.reply_text = AsyncMock(return_value=sent_message)

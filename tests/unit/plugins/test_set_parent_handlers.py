@@ -117,7 +117,11 @@ class TestSetParentHandler:
         await _set_parent(mock_client, mock_message)
 
         mock_handle_set.assert_called_once_with(
-            12345, 'https://drive.google.com/drive/folders/abc123', mock_parent_repo, mock_message, 'he'
+            12345,
+            'https://drive.google.com/drive/folders/abc123',
+            mock_parent_repo,
+            mock_message,
+            'he',
         )
 
 
@@ -231,7 +235,11 @@ class TestHandleClearParent:
     @patch('bot.plugins.set_parent.LOGGER')
     @patch('bot.plugins.set_parent.Messages.parent_clear_success')
     async def test_clears_parent_successfully(
-        self, mock_clear_success: Mock, mock_logger: Mock, mock_message: AsyncMock, mock_parent_repo: Mock
+        self,
+        mock_clear_success: Mock,
+        mock_logger: Mock,
+        mock_message: AsyncMock,
+        mock_parent_repo: Mock,
     ) -> None:
         """Test that clears parent successfully."""
         from bot.plugins.set_parent import _handle_clear_parent
@@ -267,7 +275,11 @@ class TestHandleSetParent:
         mock_message.reply_text = AsyncMock(return_value=sent_message)
 
         await _handle_set_parent(
-            12345, 'https://drive.google.com/drive/folders/folder123', mock_parent_repo, mock_message, 'he'
+            12345,
+            'https://drive.google.com/drive/folders/folder123',
+            mock_parent_repo,
+            mock_message,
+            'he',
         )
 
         mock_message.reply_text.assert_called_once_with('Checking link...', quote=True)
@@ -367,7 +379,11 @@ class TestExecuteSetParent:
     @patch('bot.plugins.set_parent._check_if_folder')
     @patch('bot.plugins.set_parent.Messages.not_folder_link')
     async def test_returns_error_when_not_folder(
-        self, mock_not_folder: Mock, mock_check_folder: AsyncMock, mock_extract_id: Mock, mock_parent_repo: Mock
+        self,
+        mock_not_folder: Mock,
+        mock_check_folder: AsyncMock,
+        mock_extract_id: Mock,
+        mock_parent_repo: Mock,
     ) -> None:
         """Test that returns error when link is not a folder."""
         from bot.plugins.set_parent import _execute_set_parent
@@ -376,7 +392,9 @@ class TestExecuteSetParent:
         mock_check_folder.return_value = False
         mock_not_folder.return_value = 'Link is not a folder'
 
-        result = await _execute_set_parent(12345, 'https://drive.google.com/file/d/file123', mock_parent_repo, 'en')
+        result = await _execute_set_parent(
+            12345, 'https://drive.google.com/file/d/file123', mock_parent_repo, 'en'
+        )
 
         mock_not_folder.assert_called_once_with(lang='en')
         mock_parent_repo.save.assert_not_called()
@@ -389,7 +407,9 @@ class TestCheckIfFolder:
     @pytest.mark.asyncio
     @patch('bot.plugins.set_parent.create_credential_store')
     @patch('bot.plugins.set_parent.GoogleDriveClient')
-    async def test_returns_true_when_folder(self, mock_client_class: Mock, mock_create_store: Mock) -> None:
+    async def test_returns_true_when_folder(
+        self, mock_client_class: Mock, mock_create_store: Mock
+    ) -> None:
         """Test that returns True when file is a folder."""
         from bot.plugins.set_parent import _check_if_folder
 
@@ -399,7 +419,9 @@ class TestCheckIfFolder:
         mock_create_store.return_value = mock_store
 
         mock_client = AsyncMock()
-        mock_client.get_file_metadata = AsyncMock(return_value={'mimeType': 'application/vnd.google-apps.folder'})
+        mock_client.get_file_metadata = AsyncMock(
+            return_value={'mimeType': 'application/vnd.google-apps.folder'}
+        )
         mock_client_class.return_value = mock_client
 
         result = await _check_if_folder(12345, 'folder123')
@@ -407,13 +429,17 @@ class TestCheckIfFolder:
         mock_create_store.assert_called_once()
         mock_store.get.assert_called_once_with(12345)
         mock_client_class.assert_called_once_with(credentials=mock_creds)
-        mock_client.get_file_metadata.assert_called_once_with(file_id='folder123', fields='mimeType')
+        mock_client.get_file_metadata.assert_called_once_with(
+            file_id='folder123', fields='mimeType'
+        )
         assert result is True
 
     @pytest.mark.asyncio
     @patch('bot.plugins.set_parent.create_credential_store')
     @patch('bot.plugins.set_parent.GoogleDriveClient')
-    async def test_returns_false_when_file(self, mock_client_class: Mock, mock_create_store: Mock) -> None:
+    async def test_returns_false_when_file(
+        self, mock_client_class: Mock, mock_create_store: Mock
+    ) -> None:
         """Test that returns False when file is not a folder."""
         from bot.plugins.set_parent import _check_if_folder
 
@@ -451,7 +477,9 @@ class TestHandleSetParentError:
     @pytest.mark.asyncio
     @patch('bot.plugins.set_parent.LOGGER')
     @patch('bot.plugins.set_parent.Messages.went_wrong')
-    async def test_logs_error_and_updates_message(self, mock_went_wrong: Mock, mock_logger: Mock) -> None:
+    async def test_logs_error_and_updates_message(
+        self, mock_went_wrong: Mock, mock_logger: Mock
+    ) -> None:
         """Test that logs error and updates message."""
         from bot.plugins.set_parent import _handle_set_parent_error
 
@@ -515,7 +543,9 @@ class TestIntegrationScenarios:
         with patch('bot.plugins.set_parent.Messages'):
             await _set_parent(mock_client, mock_message)
 
-            mock_drive_client.get_file_metadata.assert_called_once_with(file_id='folder123', fields='mimeType')
+            mock_drive_client.get_file_metadata.assert_called_once_with(
+                file_id='folder123', fields='mimeType'
+            )
             mock_parent_repo.save.assert_called_once_with(12345, 'folder123')
             sent_message.edit.assert_called_once()
 
