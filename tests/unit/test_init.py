@@ -3,6 +3,14 @@ Tests for bot/__init__.py
 
 Tests validate that the bot package correctly exports all settings and configuration
 values, ensuring backward compatibility and proper initialization.
+
+IMPORTANT: TestBotPackageBackwardCompatibility contains intentional import statements
+that appear to violate "mixed import style" linting rules. These imports are NOT
+refactorable to getattr() calls - they explicitly test that Python import statements
+work correctly for backward compatibility. The local imports within test methods are
+necessary to validate that users can import symbols directly from the bot package.
+
+DO NOT change 'from bot import X' to getattr(bot, 'X') in these tests.
 """
 
 from pathlib import Path
@@ -217,48 +225,71 @@ class TestBotPackageBackwardCompatibility:
 
     def test_can_import_bot_token_directly(self) -> None:
         """Test that BOT_TOKEN can be imported directly from bot."""
-        imported_bot_token = getattr(bot, 'BOT_TOKEN', None)
-        assert imported_bot_token is not None
-        assert imported_bot_token == bot.BOT_TOKEN
+        # Keep this import - tests backward compatibility of public API.
+        # Do not refactor to getattr(). This validates the import statement works.
+        from bot import BOT_TOKEN  # noqa: F401
+
+        assert BOT_TOKEN is not None
+        assert BOT_TOKEN is bot.BOT_TOKEN
 
     def test_can_import_logger_directly(self) -> None:
         """Test that LOGGER can be imported directly from bot."""
-        imported_logger = getattr(bot, 'LOGGER', None)
-        assert imported_logger is not None
-        assert imported_logger is bot.LOGGER
+        # Keep this import - tests backward compatibility of public API.
+        # Do not refactor to getattr(). This validates the import statement works.
+        from bot import LOGGER  # noqa: F401
+
+        assert LOGGER is not None
+        assert LOGGER is bot.LOGGER
 
     def test_can_import_settings_directly(self) -> None:
         """Test that settings can be imported directly from bot."""
-        imported_settings = getattr(bot, 'settings', None)
+        # Keep this import - tests backward compatibility of public API.
+        # Do not refactor to getattr(). This validates the import statement works.
+        from bot import settings as imported_settings  # noqa: F401
+
         assert imported_settings is not None
         assert imported_settings is bot.settings
 
     def test_can_import_app_id_directly(self) -> None:
         """Test that APP_ID can be imported directly from bot."""
-        imported_app_id = getattr(bot, 'APP_ID', None)
-        assert imported_app_id is not None
-        assert imported_app_id == bot.APP_ID
+        # Keep this import - tests backward compatibility of public API.
+        # Do not refactor to getattr(). This validates the import statement works.
+        from bot import APP_ID  # noqa: F401
+
+        assert APP_ID is not None
+        assert APP_ID is bot.APP_ID
 
     def test_can_import_all_values_together(self) -> None:
         """Test that all values can be imported together."""
-        expected_exports = [
-            'BOT_TOKEN',
-            'APP_ID',
-            'API_HASH',
-            'DATABASE_URL',
-            'SUDO_USERS',
-            'SUPPORT_CHAT_LINK',
-            'DOWNLOAD_DIRECTORY',
-            'G_DRIVE_CLIENT_ID',
-            'G_DRIVE_CLIENT_SECRET',
-            'ENV',
-            'LOGGER',
-            'settings',
-        ]
+        # Keep these imports - tests backward compatibility of public API.
+        # Do not refactor to getattr(). This validates that multiple imports work together.
+        from bot import (  # noqa: F401
+            API_HASH,
+            APP_ID,
+            BOT_TOKEN,
+            DATABASE_URL,
+            DOWNLOAD_DIRECTORY,
+            ENV,
+            G_DRIVE_CLIENT_ID,
+            G_DRIVE_CLIENT_SECRET,
+            LOGGER,
+            SUDO_USERS,
+            SUPPORT_CHAT_LINK,
+            settings as imported_settings,
+        )
 
-        for export_name in expected_exports:
-            exported_value = getattr(bot, export_name, None)
-            assert exported_value is not None, f"{export_name} should be exported from bot package"
+        assert BOT_TOKEN is bot.BOT_TOKEN
+        assert APP_ID is bot.APP_ID
+        assert API_HASH is bot.API_HASH
+        assert DATABASE_URL is bot.DATABASE_URL
+        assert SUDO_USERS is bot.SUDO_USERS
+        assert SUPPORT_CHAT_LINK is bot.SUPPORT_CHAT_LINK
+        assert DOWNLOAD_DIRECTORY is bot.DOWNLOAD_DIRECTORY
+        assert G_DRIVE_CLIENT_ID is bot.G_DRIVE_CLIENT_ID
+        assert G_DRIVE_CLIENT_SECRET is bot.G_DRIVE_CLIENT_SECRET
+        assert ENV is bot.ENV
+        assert LOGGER is bot.LOGGER
+        assert imported_settings is bot.settings
 
 
 class TestBotPackageNoLogic:
