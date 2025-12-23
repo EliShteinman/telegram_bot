@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     )
 
     # Authorization
-    _sudo_users_raw: str = Field(
+    sudo_users_raw: str = Field(
         default='',
         alias='SUDO_USERS',
         description='Space-separated list of authorized Telegram user IDs',
@@ -74,11 +74,11 @@ class Settings(BaseSettings):
     @property
     def SUDO_USERS(self) -> list[int]:
         """Parse SUDO_USERS from space-separated string."""
-        if not self._sudo_users_raw.strip():
+        if not self.sudo_users_raw.strip():
             return []
 
         try:
-            user_ids = [int(x.strip()) for x in self._sudo_users_raw.split() if x.strip()]
+            user_ids = [int(x.strip()) for x in self.sudo_users_raw.split() if x.strip()]
             seen = set()
             unique_ids = []
             for uid in user_ids:
@@ -87,7 +87,7 @@ class Settings(BaseSettings):
                     unique_ids.append(uid)
             return unique_ids
         except ValueError as e:
-            raise ValueError(f'SUDO_USERS must be space-separated integers, got: {self._sudo_users_raw}') from e
+            raise ValueError(f'SUDO_USERS must be space-separated integers, got: {self.sudo_users_raw}') from e
 
     # Application Settings
     LOG_LEVEL: str = Field(

@@ -329,7 +329,8 @@ class TestBotPackageConsistency:
         assert bot.APP_ID is settings.APP_ID
         assert bot.API_HASH is settings.API_HASH
         assert bot.DATABASE_URL is settings.DATABASE_URL
-        assert bot.SUDO_USERS is settings.SUDO_USERS
+        # SUDO_USERS is a computed field that returns a new list on each access
+        assert bot.SUDO_USERS == settings.SUDO_USERS
         assert bot.SUPPORT_CHAT_LINK is settings.SUPPORT_CHAT_LINK
         assert bot.DOWNLOAD_DIRECTORY is settings.DOWNLOAD_DIRECTORY
         assert bot.G_DRIVE_CLIENT_ID is settings.G_DRIVE_CLIENT_ID
