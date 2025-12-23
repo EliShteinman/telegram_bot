@@ -7,34 +7,9 @@ All settings are validated at startup, preventing runtime configuration errors.
 
 import os
 from pathlib import Path
-from typing import Annotated
 
-from pydantic import BeforeValidator, Field, field_validator
+from pydantic import Field, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-def parse_sudo_users(v: str | list[int]) -> list[int]:
-    """Parse SUDO_USERS from space-separated string or list."""
-    if isinstance(v, list):
-        try:
-            return [int(x) for x in v]
-        except (TypeError, ValueError) as e:
-            raise ValueError(f'SUDO_USERS must be space-separated integers, got: {v}') from e
-
-    if not v or (isinstance(v, str) and not v.strip()):
-        return []
-
-    try:
-        user_ids = [int(x.strip()) for x in str(v).split() if x.strip()]
-        seen = set()
-        unique_ids = []
-        for uid in user_ids:
-            if uid not in seen:
-                seen.add(uid)
-                unique_ids.append(uid)
-        return unique_ids
-    except ValueError as e:
-        raise ValueError(f'SUDO_USERS must be space-separated integers, got: {v}') from e
 
 
 class Settings(BaseSettings):
@@ -89,10 +64,30 @@ class Settings(BaseSettings):
     )
 
     # Authorization
-    SUDO_USERS: Annotated[list[int], BeforeValidator(parse_sudo_users)] = Field(
-        default_factory=list,
-        description='List of authorized Telegram user IDs parsed from a space-separated environment variable',
+    _sudo_users_raw: str = Field(
+        default='',
+        alias='SUDO_USERS',
+        description='Space-separated list of authorized Telegram user IDs',
     )
+
+    @computed_field
+    @property
+    def SUDO_USERS(self) -> list[int]:
+        """Parse SUDO_USERS from space-separated string."""
+        if not self._sudo_users_raw.strip():
+            return []
+
+        try:
+            user_ids = [int(x.strip()) for x in self._sudo_users_raw.split() if x.strip()]
+            seen = set()
+            unique_ids = []
+            for uid in user_ids:
+                if uid not in seen:
+                    seen.add(uid)
+                    unique_ids.append(uid)
+            return unique_ids
+        except ValueError as e:
+            raise ValueError(f'SUDO_USERS must be space-separated integers, got: {self._sudo_users_raw}') from e
 
     # Application Settings
     LOG_LEVEL: str = Field(
