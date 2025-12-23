@@ -234,7 +234,7 @@ class TestSudoUsersValidation:
         monkeypatch.setenv('SUDO_USERS', '123 invalid 456')
 
         settings = Settings(_env_file=None)  # type: ignore[call-arg]
-        
+
         with pytest.raises(ValueError) as exc_info:
             _ = settings.SUDO_USERS
 

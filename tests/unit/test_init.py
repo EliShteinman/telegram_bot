@@ -263,7 +263,7 @@ class TestBotPackageBackwardCompatibility:
         """Test that all values can be imported together."""
         # Keep these imports - tests backward compatibility of public API.
         # Do not refactor to getattr(). This validates that multiple imports work together.
-        from bot import (  # noqa: F401
+        from bot import (  # noqa: F401, I001
             API_HASH,
             APP_ID,
             BOT_TOKEN,

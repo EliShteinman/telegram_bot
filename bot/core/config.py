@@ -72,7 +72,7 @@ class Settings(BaseSettings):
 
     @computed_field
     @property
-    def SUDO_USERS(self) -> list[int]:
+    def SUDO_USERS(self) -> list[int]:  # noqa: N802
         """Parse SUDO_USERS from space-separated string."""
         if not self.sudo_users_raw.strip():
             return []
