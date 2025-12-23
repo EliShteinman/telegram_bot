@@ -195,9 +195,12 @@ class Settings(BaseSettings):
     @classmethod
     def validate_sudo_users(cls, v: str | list[int] | dict) -> list[int]:
         """Parse and validate SUDO_USERS as list of integers."""
-        # If already a list, return as-is
+        # If already a list, validate and convert each element to int
         if isinstance(v, list):
-            return v
+            try:
+                return [int(x) for x in v]
+            except (TypeError, ValueError) as e:
+                raise ValueError(f'SUDO_USERS must be space-separated integers, got: {v}') from e
         
         # If empty dict (Pydantic sends this when no env var), return empty list
         if isinstance(v, dict):
