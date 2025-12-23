@@ -226,7 +226,7 @@ class Settings(BaseSettings):
 
 # Singleton instance - import this throughout the application
 # BaseSettings loads from environment variables automatically
-settings = Settings.model_validate({})
+settings = Settings()
 
 # Configure third-party libraries that require environment variables
 # This is done here to centralize all environment-related configuration
