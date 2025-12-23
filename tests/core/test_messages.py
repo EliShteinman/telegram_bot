@@ -73,7 +73,10 @@ class TestMessagesWithVariableSubstitution:
         """Test that uploaded_successfully passes variables correctly."""
         with patch('bot.core.messages.translator', mock_translator):
             Messages.uploaded_successfully(
-                name='document.pdf', url='https://drive.google.com/file/123', size='10 MB', lang='en'
+                name='document.pdf',
+                url='https://drive.google.com/file/123',
+                size='10 MB',
+                lang='en',
             )
 
             mock_translator.get.assert_called_once_with(
@@ -212,7 +215,9 @@ class TestMessagesProgressMethods:
             assert args[1]['percent'] == '50%'
             assert args[1]['progress_bar'] == '▓▓▓▓▓░░░░░'
 
-    def test_download_progress_telegram_with_all_variables(self, mock_translator: MagicMock) -> None:
+    def test_download_progress_telegram_with_all_variables(
+        self, mock_translator: MagicMock
+    ) -> None:
         """Test that download_progress_telegram passes all variables."""
         with patch('bot.core.messages.translator', mock_translator):
             Messages.download_progress_telegram(

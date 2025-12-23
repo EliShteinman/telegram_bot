@@ -86,9 +86,7 @@ def _build_language_keyboard(languages: list[str], current_lang: str) -> list[li
         if lang_code == current_lang:
             button_text += ' ✅'
 
-        button = InlineKeyboardButton(
-            text=button_text, callback_data=f'lang_{lang_code}'
-        )
+        button = InlineKeyboardButton(text=button_text, callback_data=f'lang_{lang_code}')
         buttons.append([button])
 
     return buttons
@@ -118,9 +116,7 @@ def _get_language_display_name(lang_code: str) -> str:
 
 
 # Callback query filter for language selection
-language_callback_filter = filters.create(
-    lambda _, __, query: query.data.startswith('lang_')
-)
+language_callback_filter = filters.create(lambda _, __, query: query.data.startswith('lang_'))
 
 
 @Client.on_callback_query(cast(Any, language_callback_filter))
@@ -164,9 +160,7 @@ async def _handle_language_selection(client, callback_query):
                 reply_markup=None,  # Remove keyboard
             )
 
-            LOGGER.info(
-                f'Language changed successfully for user {user_id} to {lang_code}'
-            )
+            LOGGER.info(f'Language changed successfully for user {user_id} to {lang_code}')
         else:
             LOGGER.warning(f'Failed to update language for user {user_id}')
             await callback_query.answer('Failed to update language', show_alert=True)

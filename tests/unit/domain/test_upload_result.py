@@ -126,7 +126,7 @@ class TestUploadResult:
         result = UploadResult(success=True, file_id='123')
 
         with pytest.raises(ValidationError):
-            result.file_id = '456'  # type: ignore
+            result.file_id = '456'
 
     def test_serialization(self):
         """Test that UploadResult can be serialized."""
@@ -155,7 +155,7 @@ class TestUploadResult:
             'uploaded_size': 1000,
         }
 
-        result = UploadResult(**data)
+        result = UploadResult(**data)  # type: ignore[arg-type]
 
         assert result.success is True
         assert result.file_id == '123'
@@ -166,7 +166,7 @@ class TestUploadResult:
             UploadResult(
                 success=True,
                 file_id='123',
-                extra_field='not_allowed',  # type: ignore
+                extra_field='not_allowed',  # type: ignore[call-arg]
             )
 
     def test_common_error_scenarios(self):

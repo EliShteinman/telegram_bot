@@ -109,9 +109,7 @@ class TestGetUserLangErrorHandling:
 
         assert result == 'en'
 
-    def test_get_user_lang_handles_none_session_gracefully(
-        self, mock_user_repo: MagicMock
-    ) -> None:
+    def test_get_user_lang_handles_none_session_gracefully(self, mock_user_repo: MagicMock) -> None:
         """Test that get_user_lang handles None session gracefully."""
         mock_user_repo.get_or_create.side_effect = ValueError('session cannot be None')
 
@@ -178,7 +176,9 @@ class TestGetUserLangSessionUsage:
         mock_user_repo.get_or_create.return_value = mock_user
 
         with patch('bot.core.context.SESSION', mock_session):
-            with patch('bot.core.context.UserRepository', return_value=mock_user_repo) as mock_repo_class:
+            with patch(
+                'bot.core.context.UserRepository', return_value=mock_user_repo
+            ) as mock_repo_class:
                 get_user_lang(user_id=12345)
 
                 mock_repo_class.assert_called_once_with(mock_session)

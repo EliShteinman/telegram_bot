@@ -42,12 +42,14 @@ def _has_link_argument(message) -> bool:
 
 async def _send_missing_link_error(message, lang: str) -> None:
     """Send error message when link is missing."""
-    await message.reply_text(Messages.provide_gdrive_url(BotCommands.Clone[0], lang=lang), quote=True)
+    await message.reply_text(
+        Messages.provide_gdrive_url(BotCommands.Clone[0], lang=lang), quote=True
+    )
 
 
 def _extract_link_from_command(message) -> str:
     """Extract and clean link from command."""
-    return message.command[1].strip()
+    return str(message.command[1]).strip()
 
 
 def _is_valid_gdrive_link(link: str) -> bool:
@@ -83,7 +85,9 @@ async def _execute_clone(user_id: int, link: str, lang: str) -> str:
     return await _clone_file_or_folder(clone_service, link, user_id, lang)
 
 
-async def _clone_file_or_folder(clone_service: CloneService, link: str, user_id: int, lang: str) -> str:
+async def _clone_file_or_folder(
+    clone_service: CloneService, link: str, user_id: int, lang: str
+) -> str:
     """Clone file or folder based on the link."""
     file_id = extract_id_from_gdrive_url(link)
     parent_repo = ParentFolderRepository(SESSION)

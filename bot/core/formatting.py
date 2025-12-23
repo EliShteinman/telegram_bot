@@ -6,14 +6,15 @@ into human-readable formats suitable for display in Telegram messages.
 """
 
 import math
+from typing import SupportsFloat, SupportsIndex, SupportsInt
 
 
-def humanbytes(size: int | float) -> str:
+def humanbytes(size: str | SupportsFloat | SupportsIndex) -> str:
     """
     Convert bytes to human-readable format (KB, MB, GB, etc.).
 
     Args:
-        size: Size in bytes
+        size: Size in bytes (accepts numeric types or strings)
 
     Returns:
         Formatted string with size and appropriate unit
@@ -40,7 +41,7 @@ def humanbytes(size: int | float) -> str:
     return f'{size_value:.2f} {units[unit_index]}'
 
 
-def _parse_size(size: int | float) -> float | None:
+def _parse_size(size: str | SupportsFloat | SupportsIndex) -> float | None:
     """Parse size to float, return None if invalid."""
     try:
         return float(size)
@@ -58,15 +59,15 @@ def _calculate_unit_index(size: float) -> int:
 
 def _calculate_size_value(size: float, unit_index: int) -> float:
     """Calculate the size value in the appropriate unit."""
-    return size / (1024**unit_index)
+    return float(size / (1024**unit_index))
 
 
-def time_formatter(seconds: int | float) -> str:
+def time_formatter(seconds: str | SupportsInt | SupportsIndex) -> str:
     """
     Convert seconds to human-readable time format (HH:MM:SS or Dd HH:MM:SS).
 
     Args:
-        seconds: Number of seconds
+        seconds: Number of seconds (accepts numeric types or strings)
 
     Returns:
         Formatted time string
@@ -87,7 +88,7 @@ def time_formatter(seconds: int | float) -> str:
     return _format_time_components(time_components)
 
 
-def _parse_seconds(seconds: int | float) -> int | None:
+def _parse_seconds(seconds: str | SupportsInt | SupportsIndex) -> int | None:
     """Parse seconds to int, return None if invalid."""
     try:
         return int(seconds)

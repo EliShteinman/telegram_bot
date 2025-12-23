@@ -31,7 +31,7 @@ async def _delete(client, message):
 async def _extract_link_from_message(message) -> str | None:
     """Extract Google Drive link from message or reply."""
     if _has_command_argument(message):
-        return message.command[1]
+        return str(message.command[1])
 
     if _has_reply_with_url(message):
         return _extract_url_from_reply(message)
@@ -58,17 +58,19 @@ def _extract_url_from_reply(message) -> str | None:
     entities = message.reply_to_message.entities
 
     if len(entities) > 1 and hasattr(entities[1], 'url'):
-        return entities[1].url
+        return str(entities[1].url)
 
     if entities and hasattr(entities[0], 'url'):
-        return entities[0].url
+        return str(entities[0].url)
 
     return None
 
 
 async def _send_missing_link_error(message, lang: str) -> None:
     """Send error message when link is missing."""
-    await message.reply_text(Messages.provide_gdrive_url(BotCommands.Delete[0], lang=lang), quote=True)
+    await message.reply_text(
+        Messages.provide_gdrive_url(BotCommands.Delete[0], lang=lang), quote=True
+    )
 
 
 async def _perform_delete_operation(user_id: int, link: str, message, lang: str) -> None:

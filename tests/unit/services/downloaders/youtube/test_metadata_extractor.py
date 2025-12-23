@@ -52,7 +52,7 @@ class TestYoutubeMetadataExtractor:
 
     def test_extract_raw_title_none_metadata(self, extractor):
         """Test title extraction with None metadata."""
-        title = extractor._extract_raw_title(None)  # type: ignore
+        title = extractor._extract_raw_title(None)
 
         assert title == 'video'
 
@@ -94,7 +94,9 @@ class TestYoutubeMetadataExtractor:
 
     def test_is_playlist_metadata_empty_entries(self, extractor):
         """Test playlist metadata with empty entries list."""
-        metadata = {'entries': []}
+        from typing import Any
+
+        metadata: dict[str, Any] = {'entries': []}
 
         assert extractor._is_playlist_metadata(metadata) is False
 

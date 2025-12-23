@@ -5,6 +5,7 @@ These tests verify that the protocol is correctly defined and that
 implementations can be type-checked against it.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -24,7 +25,7 @@ class MockDownloader:
         self,
         url: str,
         destination: str,
-        progress_callback: callable | None = None,
+        progress_callback: Callable[[int, int], None] | None = None,
     ) -> DownloadResult:
         """Mock download implementation."""
         if progress_callback:

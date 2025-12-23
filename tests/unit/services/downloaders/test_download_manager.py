@@ -8,7 +8,7 @@ and validation with comprehensive mocking of downloader implementations.
 import logging
 import tempfile
 from pathlib import Path
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
@@ -201,7 +201,7 @@ class TestDownloadManager:
     async def test_download_none_url(self, manager_with_http_only):
         """Test download with None URL raises ValueError."""
         with pytest.raises(ValueError) as exc_info:
-            await manager_with_http_only.download(url=None, destination='/tmp')  # type: ignore
+            await manager_with_http_only.download(url=None, destination='/tmp')
 
         assert 'URL must be a non-empty string' in str(exc_info.value)
 
@@ -233,6 +233,7 @@ class TestDownloadManager:
         )
 
         assert result.success is False
+        assert result.error_message is not None
         assert (
             Messages.download_no_downloader_support('https://example.com/file.pdf')
             in result.error_message
@@ -275,12 +276,11 @@ class TestDownloadManager:
         """Test that exceptions in supports() are caught and logged."""
         manager = DownloadManager([manager_with_http_only._downloaders[0]], logger=mock_logger)
         mock_downloader = manager._downloaders[0]
-        mock_downloader.supports = Mock(side_effect=Exception('Supports check failed'))
-
-        result = await manager.download(
-            url='https://example.com/file.pdf',
-            destination='/tmp',
-        )
+        with patch.object(mock_downloader, 'supports', side_effect=Exception('Supports check failed')):
+            result = await manager.download(
+                url='https://example.com/file.pdf',
+                destination='/tmp',
+            )
 
         assert result.success is False
         mock_logger.error.assert_called_once()
@@ -293,12 +293,11 @@ class TestDownloadManager:
         """Test that selected downloader is logged."""
         manager = DownloadManager([manager_with_http_only._downloaders[0]], logger=mock_logger)
         mock_downloader = manager._downloaders[0]
-        mock_downloader.download.return_value = DownloadResult(success=True, file_path=temp_file)
-
-        await manager.download(
-            url='https://example.com/file.pdf',
-            destination='/tmp',
-        )
+        with patch.object(mock_downloader, 'download', new=AsyncMock(return_value=DownloadResult(success=True, file_path=temp_file))):
+            await manager.download(
+                url='https://example.com/file.pdf',
+                destination='/tmp',
+            )
 
         mock_logger.info.assert_called_once()
         assert 'Selected' in mock_logger.info.call_args[0][0]
@@ -309,30 +308,28 @@ class TestDownloadManager:
         """Test that warning is logged when no downloader supports URL."""
         manager = DownloadManager([manager_with_http_only._downloaders[0]], logger=mock_logger)
         mock_downloader = manager._downloaders[0]
-        mock_downloader.supports = Mock(return_value=False)
+        with patch.object(mock_downloader, 'supports', return_value=False):
+            await manager.download(
+                url='https://unsupported.com/file',
+                destination='/tmp',
+            )
 
-        await manager.download(
-            url='https://unsupported.com/file',
-            destination='/tmp',
-        )
-
-        mock_logger.warning.assert_called_once()
-        assert 'No downloader supports URL' in mock_logger.warning.call_args[0][0]
+            mock_logger.warning.assert_called_once()
+            assert 'No downloader supports URL' in mock_logger.warning.call_args[0][0]
 
     @pytest.mark.asyncio
     async def test_download_logs_exception_with_exc_info(self, manager_with_http_only, mock_logger):
         """Test that exceptions during download are logged with exc_info."""
         manager = DownloadManager([manager_with_http_only._downloaders[0]], logger=mock_logger)
         mock_downloader = manager._downloaders[0]
-        mock_downloader.download.side_effect = Exception('Download failed')
+        with patch.object(mock_downloader, 'download', new=AsyncMock(side_effect=Exception('Download failed'))):
+            await manager.download(
+                url='https://example.com/file.pdf',
+                destination='/tmp',
+            )
 
-        await manager.download(
-            url='https://example.com/file.pdf',
-            destination='/tmp',
-        )
-
-        mock_logger.error.assert_called_once()
-        assert mock_logger.error.call_args[1]['exc_info'] is True
+            mock_logger.error.assert_called_once()
+            assert mock_logger.error.call_args[1]['exc_info'] is True
 
     @pytest.mark.asyncio
     async def test_download_multiple_downloaders_fallback(self, temp_file):
@@ -376,7 +373,7 @@ class TestDownloadManager:
     def test_validate_url_none(self, manager_with_http_only):
         """Test URL validation with None."""
         with pytest.raises(ValueError) as exc_info:
-            manager_with_http_only._validate_url(None)  # type: ignore
+            manager_with_http_only._validate_url(None)
 
         assert 'URL must be a non-empty string' in str(exc_info.value)
 
@@ -412,11 +409,10 @@ class TestDownloadManager:
         """Test that exception in supports() returns False."""
         manager = DownloadManager([manager_with_http_only._downloaders[0]], logger=mock_logger)
         mock_downloader = manager._downloaders[0]
-        mock_downloader.supports = Mock(side_effect=Exception('Check failed'))
+        with patch.object(mock_downloader, 'supports', side_effect=Exception('Check failed')):
+            result = manager._downloader_supports(mock_downloader, 'https://example.com/file.pdf')
 
-        result = manager._downloader_supports(mock_downloader, 'https://example.com/file.pdf')
-
-        assert result is False
+            assert result is False
 
     def test_create_no_downloader_error(self, manager_with_http_only):
         """Test error result creation for unsupported URL."""

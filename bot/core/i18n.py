@@ -62,9 +62,7 @@ class LocalizationService:
             FileNotFoundError: If resources directory doesn't exist
         """
         if not self._resources_dir.exists():
-            raise FileNotFoundError(
-                f'i18n resources directory not found: {self._resources_dir}'
-            )
+            raise FileNotFoundError(f'i18n resources directory not found: {self._resources_dir}')
 
         json_files = list(self._resources_dir.glob('*.json'))
 
@@ -83,20 +81,14 @@ class LocalizationService:
                 LOGGER.debug(f'Loaded {language_code} translations from {file_path.name}')
 
             except json.JSONDecodeError as e:
-                LOGGER.error(
-                    f'Invalid JSON in {file_path.name}: {e}', exc_info=True
-                )
+                LOGGER.error(f'Invalid JSON in {file_path.name}: {e}', exc_info=True)
             except Exception as e:
-                LOGGER.error(
-                    f'Failed to load {file_path.name}: {e}', exc_info=True
-                )
+                LOGGER.error(f'Failed to load {file_path.name}: {e}', exc_info=True)
 
         loaded_languages = ', '.join(self._translations.keys())
         LOGGER.info(f'Localization service initialized with languages: {loaded_languages}')
 
-    def _get_nested_value(
-        self, translations: dict[str, Any], key: str
-    ) -> str | None:
+    def _get_nested_value(self, translations: dict[str, Any], key: str) -> str | None:
         """
         Retrieve a value from nested dictionary using dot notation.
 
@@ -158,15 +150,10 @@ class LocalizationService:
             and lang != self._default_language
             and self._default_language in self._translations
         ):
-            translation = self._get_nested_value(
-                self._translations[self._default_language], key
-            )
+            translation = self._get_nested_value(self._translations[self._default_language], key)
 
         if translation is None:
-            LOGGER.warning(
-                f'Translation not found: key={key}, lang={lang}. '
-                f'Falling back to key.'
-            )
+            LOGGER.warning(f'Translation not found: key={key}, lang={lang}. Falling back to key.')
             return key
 
         try:

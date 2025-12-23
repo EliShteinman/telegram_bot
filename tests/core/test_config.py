@@ -79,7 +79,7 @@ class TestSettingsLoading:
 
     def test_load_all_settings_successfully(self, valid_env_vars):
         """Test that Settings loads all environment variables correctly."""
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
 
         # Verify all required fields
         assert valid_env_vars['BOT_TOKEN'] == settings.BOT_TOKEN
@@ -97,7 +97,7 @@ class TestSettingsLoading:
 
     def test_load_minimal_settings_with_defaults(self, minimal_env_vars):
         """Test that Settings uses defaults for optional fields."""
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
 
         # Verify required fields loaded
         assert minimal_env_vars['BOT_TOKEN'] == settings.BOT_TOKEN
@@ -122,7 +122,7 @@ class TestValidationErrors:
         monkeypatch.setenv('G_DRIVE_CLIENT_SECRET', 'secret')
 
         with pytest.raises(ValidationError) as exc_info:
-            Settings(_env_file=None)
+            Settings(_env_file=None)  # type: ignore[call-arg]
 
         assert 'BOT_TOKEN' in str(exc_info.value)
 
@@ -131,7 +131,7 @@ class TestValidationErrors:
         monkeypatch.setenv('APP_ID', 'not_an_integer')
 
         with pytest.raises(ValidationError) as exc_info:
-            Settings(_env_file=None)
+            Settings(_env_file=None)  # type: ignore[call-arg]
 
         assert 'APP_ID' in str(exc_info.value)
 
@@ -140,7 +140,7 @@ class TestValidationErrors:
         monkeypatch.setenv('APP_ID', '0')
 
         with pytest.raises(ValidationError) as exc_info:
-            Settings(_env_file=None)
+            Settings(_env_file=None)  # type: ignore[call-arg]
 
         assert 'APP_ID' in str(exc_info.value)
 
@@ -154,13 +154,13 @@ class TestLogLevelValidation:
 
         for level in valid_levels:
             monkeypatch.setenv('LOG_LEVEL', level)
-            settings = Settings(_env_file=None)
+            settings = Settings(_env_file=None)  # type: ignore[call-arg]
             assert level.upper() == settings.LOG_LEVEL
 
     def test_case_insensitive_log_level(self, minimal_env_vars, monkeypatch):
         """Test that LOG_LEVEL is case-insensitive."""
         monkeypatch.setenv('LOG_LEVEL', 'debug')
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
         assert settings.LOG_LEVEL == 'DEBUG'
 
     def test_invalid_log_level_raises_error(self, minimal_env_vars, monkeypatch):
@@ -168,7 +168,7 @@ class TestLogLevelValidation:
         monkeypatch.setenv('LOG_LEVEL', 'INVALID_LEVEL')
 
         with pytest.raises(ValidationError) as exc_info:
-            Settings(_env_file=None)
+            Settings(_env_file=None)  # type: ignore[call-arg]
 
         assert 'LOG_LEVEL' in str(exc_info.value)
 
@@ -181,7 +181,7 @@ class TestDownloadDirectoryValidation:
         download_path = tmp_path / 'test_downloads'
         monkeypatch.setenv('DOWNLOAD_DIRECTORY', str(download_path))
 
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
         assert isinstance(settings.DOWNLOAD_DIRECTORY, Path)
         assert download_path == settings.DOWNLOAD_DIRECTORY
 
@@ -195,7 +195,7 @@ class TestDownloadDirectoryValidation:
         download_path = tmp_path / 'new_dir' / 'downloads'
         monkeypatch.setenv('DOWNLOAD_DIRECTORY', str(download_path))
 
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
         # Directory should NOT be created during validation
         assert not settings.DOWNLOAD_DIRECTORY.exists()
         # But it should be a valid Path object
@@ -208,38 +208,41 @@ class TestSudoUsersValidation:
     def test_sudo_users_parsed_as_list_of_ints(self, minimal_env_vars, monkeypatch):
         """Test that SUDO_USERS is parsed into list of integers."""
         monkeypatch.setenv('SUDO_USERS', '123 456 789')
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
         assert settings.SUDO_USERS == [123, 456, 789]
 
     def test_sudo_users_empty_string_returns_empty_list(self, minimal_env_vars, monkeypatch):
         """Test that empty SUDO_USERS returns empty list."""
         monkeypatch.setenv('SUDO_USERS', '')
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
         assert settings.SUDO_USERS == []
 
     def test_sudo_users_whitespace_only_returns_empty_list(self, minimal_env_vars, monkeypatch):
         """Test that whitespace-only SUDO_USERS returns empty list."""
         monkeypatch.setenv('SUDO_USERS', '   ')
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
         assert settings.SUDO_USERS == []
 
     def test_sudo_users_removes_duplicates(self, minimal_env_vars, monkeypatch):
         """Test that duplicate user IDs are removed."""
         monkeypatch.setenv('SUDO_USERS', '123 456 123 789 456')
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
         assert settings.SUDO_USERS == [123, 456, 789]
 
     def test_sudo_users_invalid_format_raises_error(self, minimal_env_vars, monkeypatch):
-        """Test that non-integer SUDO_USERS raises ValidationError."""
+        """Test that non-integer SUDO_USERS raises ValueError when accessed."""
         monkeypatch.setenv('SUDO_USERS', '123 invalid 456')
 
-        with pytest.raises(ValidationError) as exc_info:
-            Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+        with pytest.raises(ValueError) as exc_info:
+            _ = settings.SUDO_USERS
 
         assert 'SUDO_USERS' in str(exc_info.value)
+        assert 'space-separated integers' in str(exc_info.value)
 
     def test_sudo_users_handles_extra_whitespace(self, minimal_env_vars, monkeypatch):
         """Test that extra whitespace is handled correctly."""
         monkeypatch.setenv('SUDO_USERS', '  123   456    789  ')
-        settings = Settings(_env_file=None)
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
         assert settings.SUDO_USERS == [123, 456, 789]

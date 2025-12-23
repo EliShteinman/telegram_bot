@@ -49,7 +49,9 @@ class TestCloneHandler:
 
         await _clone(mock_client, mock_message)
 
-        mock_message.reply_text.assert_called_once_with('Please provide a Google Drive URL', quote=True)
+        mock_message.reply_text.assert_called_once_with(
+            'Please provide a Google Drive URL', quote=True
+        )
 
     @pytest.mark.asyncio
     @patch('bot.plugins.copy.get_user_lang')
@@ -236,9 +238,13 @@ class TestPerformCloneOperation:
         sent_message = AsyncMock()
         mock_message.reply_text = AsyncMock(return_value=sent_message)
 
-        await _perform_clone_operation(12345, 'https://drive.google.com/file/d/abc123', mock_message, 'he')
+        await _perform_clone_operation(
+            12345, 'https://drive.google.com/file/d/abc123', mock_message, 'he'
+        )
 
-        mock_logger.info.assert_called_once_with('Copy:12345: https://drive.google.com/file/d/abc123')
+        mock_logger.info.assert_called_once_with(
+            'Copy:12345: https://drive.google.com/file/d/abc123'
+        )
         mock_message.reply_text.assert_called_once_with('Cloning...', quote=True)
         sent_message.edit.assert_called_once_with('Clone successful')
 
@@ -264,7 +270,9 @@ class TestPerformCloneOperation:
         sent_message = AsyncMock()
         mock_message.reply_text = AsyncMock(return_value=sent_message)
 
-        await _perform_clone_operation(12345, 'https://drive.google.com/file/d/abc123', mock_message, 'en')
+        await _perform_clone_operation(
+            12345, 'https://drive.google.com/file/d/abc123', mock_message, 'en'
+        )
 
         mock_handle_error.assert_called_once_with(test_error, sent_message, 'en')
 
@@ -292,7 +300,9 @@ class TestExecuteClone:
 
         mock_create_store.assert_called_once()
         mock_create_service.assert_called_once_with(12345, mock_store)
-        mock_clone_file.assert_called_once_with(mock_service, 'https://drive.google.com/file/d/abc123', 12345, 'he')
+        mock_clone_file.assert_called_once_with(
+            mock_service, 'https://drive.google.com/file/d/abc123', 12345, 'he'
+        )
         assert result == 'File cloned'
 
     @pytest.mark.asyncio
@@ -341,7 +351,9 @@ class TestCloneFileOrFolder:
         mock_service.clone_file = AsyncMock(return_value=mock_result)
         mock_success.return_value = 'Cloned successfully'
 
-        result = await _clone_file_or_folder(mock_service, 'https://drive.google.com/file/d/file123', 12345, 'he')
+        result = await _clone_file_or_folder(
+            mock_service, 'https://drive.google.com/file/d/file123', 12345, 'he'
+        )
 
         mock_extract_id.assert_called_once_with('https://drive.google.com/file/d/file123')
         mock_repo.get.assert_called_once_with(12345)
@@ -371,9 +383,13 @@ class TestCloneFileOrFolder:
         mock_service.clone_file = AsyncMock(return_value=mock_result)
         mock_success.return_value = 'Clone success'
 
-        result = await _clone_file_or_folder(mock_service, 'https://drive.google.com/file/d/file123', 12345, 'en')
+        result = await _clone_file_or_folder(
+            mock_service, 'https://drive.google.com/file/d/file123', 12345, 'en'
+        )
 
-        mock_service.clone_file.assert_called_once_with(file_id='file123', dest_parent_id='parent456')
+        mock_service.clone_file.assert_called_once_with(
+            file_id='file123', dest_parent_id='parent456'
+        )
         assert result == 'Clone success'
 
 
@@ -383,7 +399,9 @@ class TestHandleCloneError:
     @pytest.mark.asyncio
     @patch('bot.plugins.copy.LOGGER')
     @patch('bot.plugins.copy.Messages.went_wrong')
-    async def test_logs_error_and_updates_message(self, mock_went_wrong: Mock, mock_logger: Mock) -> None:
+    async def test_logs_error_and_updates_message(
+        self, mock_went_wrong: Mock, mock_logger: Mock
+    ) -> None:
         """Test that logs error and updates message."""
         from bot.plugins.copy import _handle_clone_error
 
@@ -450,5 +468,7 @@ class TestIntegrationScenarios:
             await _clone(mock_client, mock_message)
 
             mock_create_service.assert_called_once_with(12345, mock_store)
-            mock_service.clone_file.assert_called_once_with(file_id='file123', dest_parent_id='parent456')
+            mock_service.clone_file.assert_called_once_with(
+                file_id='file123', dest_parent_id='parent456'
+            )
             sent_message.edit.assert_called_once()

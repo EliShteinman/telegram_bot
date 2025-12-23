@@ -69,7 +69,7 @@ async def _download(client, message):
                 else:
                     link = link.strip()
                     filename = safe_filename(os.path.basename(link))
-                    dl_path = DOWNLOAD_DIRECTORY
+                    dl_path = str(DOWNLOAD_DIRECTORY)
 
                 LOGGER.info(f'Download:{user_id}: {link}')
                 await sent_message.edit(Messages.downloading(link, lang=lang))
@@ -87,7 +87,7 @@ async def _download(client, message):
                 if download_result.success:
                     file_path = str(download_result.file_path)
                     display_name = download_result.display_name or os.path.basename(file_path)
-                    file_size = os.path.getsize(file_path)
+                    file_size = await asyncio.to_thread(os.path.getsize, file_path)
                     await sent_message.edit(
                         Messages.downloaded_successfully(
                             display_name, humanbytes(file_size), lang=lang
@@ -119,13 +119,13 @@ async def _download(client, message):
 
                     # Delete file after successful upload
                     LOGGER.info(f'Deleting temporary file: {file_path}')
-                    os.remove(file_path)
+                    await asyncio.to_thread(os.remove, file_path)
                 else:
                     error_msg = download_result.error_message or 'Unknown error'
                     await sent_message.edit(Messages.download_error(error_msg, link, lang=lang))
             except FloodWait as e:
-                await sent_message.edit(Messages.rate_limit_wait(e.x, lang=lang))
-                await asyncio.sleep(e.x)
+                await sent_message.edit(Messages.rate_limit_wait(e.value, lang=lang))
+                await asyncio.sleep(e.value)
             except Exception as e:
                 LOGGER.error(f'Download error: {e}')
                 await sent_message.edit(Messages.unexpected_error(html.escape(str(e)), lang=lang))
@@ -241,9 +241,8 @@ async def _telegram_file(client: Client, message) -> None:
                 ext = '.mp3' if 'mpeg' in mime_type else '.m4a'
             else:
                 # נסה לזהות מה-MIME type
-                ext = mimetypes.guess_extension(mime_type) if mime_type else ''
-                if not ext:
-                    ext = '.bin'  # ברירת מחדל אם לא הצלחנו לזהות
+                ext_guess = mimetypes.guess_extension(mime_type) if mime_type else None
+                ext = ext_guess if ext_guess else '.bin'  # ברירת מחדל אם לא הצלחנו לזהות
 
             original_filename = f'{media_type}_{timestamp}_{user_id}{ext}'
             LOGGER.info(f'Generated dynamic filename for user {user_id}: {original_filename}')
@@ -309,10 +308,9 @@ async def _telegram_file(client: Client, message) -> None:
         )
         LOGGER.info(f'Download completed: {file_path}')
 
+        file_size = await asyncio.to_thread(os.path.getsize, file_path)
         await sent_message.edit(
-            Messages.downloaded_successfully(
-                original_filename, humanbytes(os.path.getsize(file_path)), lang=lang
-            )
+            Messages.downloaded_successfully(original_filename, humanbytes(file_size), lang=lang)
         )
 
         # העלאה ל-Google Drive עם שם התצוגה המקורי
@@ -330,16 +328,16 @@ async def _telegram_file(client: Client, message) -> None:
 
         # מחיקת הקובץ המקומי
         LOGGER.debug(f'Deleting local file: {file_path}')
-        os.remove(file_path)
+        await asyncio.to_thread(os.remove, file_path)
         LOGGER.debug(f'Local file deleted: {file_path}')
 
     except FloodWait as e:
         LOGGER.warning(
-            f'FloodWait encountered for user {user_id}: waiting {e.x} seconds',
-            extra={'user_id': user_id, 'wait_time': e.x},
+            f'FloodWait encountered for user {user_id}: waiting {e.value} seconds',
+            extra={'user_id': user_id, 'wait_time': e.value},
         )
-        await sent_message.edit(Messages.rate_limit_wait(e.x, lang=lang))
-        await asyncio.sleep(e.x)
+        await sent_message.edit(Messages.rate_limit_wait(e.value, lang=lang))
+        await asyncio.sleep(e.value)
     except RPCError as e:
         LOGGER.error(
             f'RPC error for user {user_id}: {e}',
@@ -509,13 +507,14 @@ async def _ytdl(client, message):
 # טיפול בלחיצות על כפתורים
 @Client.on_callback_query(filters.regex(r'^ytdl_'))
 async def youtube_callback(client, callback_query: CallbackQuery):
-    data = callback_query.data.split('_')
+    callback_data = callback_query.data
+    data = callback_data.split('_')
 
     # בדיקה אם זה כפתור מיוחד
     if data[1] in ['best', 'audio', 'cancel']:
         cb_type = data[1]
         user_id = int(data[2])
-        format_id = 'best' if cb_type == 'best' else data[3] if len(data) > 3 else 'best'
+        format_id: str = 'best' if cb_type == 'best' else data[3] if len(data) > 3 else 'best'
     else:  # פורמט רגיל
         cb_type = 'normal'
         user_id = int(data[1])
@@ -541,7 +540,9 @@ async def youtube_callback(client, callback_query: CallbackQuery):
     # עדכון הודעה
     await callback_query.message.edit(
         Messages.starting_download_format(
-            Messages.format_type_audio(lang=lang) if audio_only else Messages.format_type_video(lang=lang),
+            Messages.format_type_audio(lang=lang)
+            if audio_only
+            else Messages.format_type_video(lang=lang),
             lang=lang,
         )
     )
@@ -563,6 +564,11 @@ async def youtube_callback(client, callback_query: CallbackQuery):
                         break
                 if not link and len(words) > 1:
                     link = words[1]  # אם לא מצאנו קישור יוטיוב, קח את המילה השנייה כברירת מחדל
+
+                # Explicit validation: ensure link was found
+                if not link:
+                    await callback_query.message.edit(Messages.youtube_link_not_found(lang=lang))
+                    return
             else:
                 # אם אין הודעת מקור, נצטרך להתמודד עם זה
                 await callback_query.message.edit(Messages.youtube_link_not_found(lang=lang))
@@ -623,10 +629,10 @@ async def youtube_callback(client, callback_query: CallbackQuery):
                     LOGGER.warning(f'Error updating YouTube download progress: {e}')
 
         # הורדת הסרטון עם הפורמט שנבחר
-        youtube_downloader = YoutubeDownloader(download_dir=DOWNLOAD_DIRECTORY)
+        youtube_downloader = YoutubeDownloader(download_dir=str(DOWNLOAD_DIRECTORY))
         download_result = await youtube_downloader.download(
-            url=link,
-            destination=DOWNLOAD_DIRECTORY,
+            url=str(link),
+            destination=str(DOWNLOAD_DIRECTORY),
             progress_callback=youtube_progress_callback,
             audio_only=audio_only,
             format_id=format_id,
@@ -645,8 +651,8 @@ async def youtube_callback(client, callback_query: CallbackQuery):
             await callback_query.message.edit(msg)
 
             # Delete local file
-            os.remove(file_path)
-            LOGGER.info(f'Deleting temporary file: {file_path}')
+            await asyncio.to_thread(os.remove, file_path)
+            LOGGER.info(f'Deleted temporary file: {file_path}')
         else:
             error_msg = download_result.error_message or 'Unknown error'
             await callback_query.message.edit(Messages.youtube_download_error(error_msg, lang=lang))
