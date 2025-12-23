@@ -7,9 +7,34 @@ All settings are validated at startup, preventing runtime configuration errors.
 
 import os
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import BeforeValidator, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def parse_sudo_users(v: str | list[int]) -> list[int]:
+    """Parse SUDO_USERS from space-separated string or list."""
+    if isinstance(v, list):
+        try:
+            return [int(x) for x in v]
+        except (TypeError, ValueError) as e:
+            raise ValueError(f'SUDO_USERS must be space-separated integers, got: {v}') from e
+
+    if not v or (isinstance(v, str) and not v.strip()):
+        return []
+
+    try:
+        user_ids = [int(x.strip()) for x in str(v).split() if x.strip()]
+        seen = set()
+        unique_ids = []
+        for uid in user_ids:
+            if uid not in seen:
+                seen.add(uid)
+                unique_ids.append(uid)
+        return unique_ids
+    except ValueError as e:
+        raise ValueError(f'SUDO_USERS must be space-separated integers, got: {v}') from e
 
 
 class Settings(BaseSettings):
@@ -64,7 +89,7 @@ class Settings(BaseSettings):
     )
 
     # Authorization
-    SUDO_USERS: list[int] = Field(
+    SUDO_USERS: Annotated[list[int], BeforeValidator(parse_sudo_users)] = Field(
         default_factory=list,
         description='List of authorized Telegram user IDs parsed from a space-separated environment variable',
     )
@@ -191,37 +216,6 @@ class Settings(BaseSettings):
         path = Path(v)
         return path
 
-    @field_validator('SUDO_USERS', mode='before')
-    @classmethod
-    def validate_sudo_users(cls, v: str | list[int] | dict) -> list[int]:
-        """Parse and validate SUDO_USERS as list of integers."""
-        # If already a list, validate and convert each element to int
-        if isinstance(v, list):
-            try:
-                return [int(x) for x in v]
-            except (TypeError, ValueError) as e:
-                raise ValueError(f'SUDO_USERS must be space-separated integers, got: {v}') from e
-        
-        # If empty dict (Pydantic sends this when no env var), return empty list
-        if isinstance(v, dict):
-            return []
-        
-        # If empty string or None, return empty list
-        if v is None or (isinstance(v, str) and not v.strip()):
-            return []
-
-        try:
-            user_ids = [int(x.strip()) for x in str(v).split() if x.strip()]
-            # Remove duplicates while preserving order
-            seen = set()
-            unique_ids = []
-            for uid in user_ids:
-                if uid not in seen:
-                    seen.add(uid)
-                    unique_ids.append(uid)
-            return unique_ids
-        except ValueError as e:
-            raise ValueError(f'SUDO_USERS must be space-separated integers, got: {v}') from e
 
 
 # Singleton instance - import this throughout the application
