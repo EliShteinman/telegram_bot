@@ -230,13 +230,16 @@ class TestSudoUsersValidation:
         assert settings.SUDO_USERS == [123, 456, 789]
 
     def test_sudo_users_invalid_format_raises_error(self, minimal_env_vars, monkeypatch):
-        """Test that non-integer SUDO_USERS raises ValidationError."""
+        """Test that non-integer SUDO_USERS raises ValueError when accessed."""
         monkeypatch.setenv('SUDO_USERS', '123 invalid 456')
 
-        with pytest.raises(ValidationError) as exc_info:
-            Settings(_env_file=None)  # type: ignore[call-arg]
+        settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+        with pytest.raises(ValueError) as exc_info:
+            _ = settings.SUDO_USERS
 
         assert 'SUDO_USERS' in str(exc_info.value)
+        assert 'space-separated integers' in str(exc_info.value)
 
     def test_sudo_users_handles_extra_whitespace(self, minimal_env_vars, monkeypatch):
         """Test that extra whitespace is handled correctly."""
