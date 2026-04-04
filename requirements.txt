@@ -113,7 +113,7 @@ typing-inspection==0.4.2
     #   pydantic-settings
 uritemplate==4.2.0
     # via google-api-python-client
-urllib3==2.6.2
+urllib3==2.6.3
     # via
     #   requests
     #   yt-dlp
