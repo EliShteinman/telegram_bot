@@ -121,7 +121,7 @@ websockets==15.0.1
     # via yt-dlp
 wget==3.2
     # via -r requirements.in
-yt-dlp[default]==2025.12.8
+yt-dlp[default]==2026.2.21
     # via -r requirements.in
-yt-dlp-ejs==0.3.2
+yt-dlp-ejs==0.5.0
     # via yt-dlp
