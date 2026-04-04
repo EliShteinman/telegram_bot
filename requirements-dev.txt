@@ -6,14 +6,24 @@
 #
 annotated-types==0.7.0
     # via pydantic
+babel==2.18.0
+    # via -r requirements.in
+backports-asyncio-runner==1.2.0
+    # via pytest-asyncio
+brotli==1.2.0
+    # via yt-dlp
 cachetools==6.2.3
     # via google-auth
 certifi==2025.11.12
-    # via requests
+    # via
+    #   requests
+    #   yt-dlp
 charset-normalizer==3.4.4
     # via requests
 coverage==7.13.0
     # via -r requirements-dev.in
+exceptiongroup==1.3.1
+    # via pytest
 flake8==7.3.0
     # via -r requirements-dev.in
 google-api-core==2.28.1
@@ -34,6 +44,8 @@ google-auth-oauthlib==1.2.3
     # via -r requirements.in
 googleapis-common-protos==1.72.0
     # via google-api-core
+greenlet==3.3.2
+    # via sqlalchemy
 httplib2==0.31.0
     # via
     #   -r requirements.in
@@ -47,6 +59,8 @@ librt==0.7.3
     # via mypy
 mccabe==0.7.0
     # via flake8
+mutagen==1.47.0
+    # via yt-dlp
 mypy==1.19.1
     # via -r requirements-dev.in
 mypy-extensions==1.1.0
@@ -61,7 +75,7 @@ pluggy==1.6.0
     # via pytest
 proto-plus==1.26.1
     # via google-api-core
-protobuf==6.33.2
+protobuf==6.33.5
     # via
     #   google-api-core
     #   googleapis-common-protos
@@ -70,7 +84,7 @@ psycopg2-binary==2.9.11
     # via -r requirements.in
 pyaes==1.6.1
     # via pyrogram
-pyasn1==0.6.1
+pyasn1==0.6.3
     # via
     #   pyasn1-modules
     #   rsa
@@ -78,6 +92,8 @@ pyasn1-modules==0.4.2
     # via google-auth
 pycodestyle==2.14.0
     # via flake8
+pycryptodomex==3.23.0
+    # via yt-dlp
 pydantic==2.12.5
     # via
     #   -r requirements.in
@@ -109,10 +125,11 @@ pytest-mock==3.15.1
     # via -r requirements-dev.in
 python-dotenv==1.2.1
     # via pydantic-settings
-requests==2.32.5
+requests==2.33.0
     # via
     #   google-api-core
     #   requests-oauthlib
+    #   yt-dlp
 requests-oauthlib==2.0.0
     # via google-auth-oauthlib
 rsa==4.9.1
@@ -125,11 +142,17 @@ tenacity==9.1.2
     # via -r requirements.in
 tgcrypto==1.2.5
     # via -r requirements.in
+tomli==2.4.1
+    # via
+    #   mypy
+    #   pytest
 typing-extensions==4.15.0
     # via
+    #   exceptiongroup
     #   mypy
     #   pydantic
     #   pydantic-core
+    #   pytest-asyncio
     #   sqlalchemy
     #   typing-inspection
 typing-inspection==0.4.2
@@ -138,9 +161,15 @@ typing-inspection==0.4.2
     #   pydantic-settings
 uritemplate==4.2.0
     # via google-api-python-client
-urllib3==2.6.2
-    # via requests
+urllib3==2.6.3
+    # via
+    #   requests
+    #   yt-dlp
+websockets==16.0
+    # via yt-dlp
 wget==3.2
     # via -r requirements.in
-yt-dlp==2025.12.8
+yt-dlp[default]==2026.2.21
     # via -r requirements.in
+yt-dlp-ejs==0.5.0
+    # via yt-dlp

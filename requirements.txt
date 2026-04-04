@@ -51,7 +51,7 @@ oauthlib==3.3.1
     # via requests-oauthlib
 proto-plus==1.26.1
     # via google-api-core
-protobuf==6.33.2
+protobuf==6.33.5
     # via
     #   google-api-core
     #   googleapis-common-protos
@@ -60,7 +60,7 @@ psycopg2-binary==2.9.11
     # via -r requirements.in
 pyaes==1.6.1
     # via pyrogram
-pyasn1==0.6.1
+pyasn1==0.6.3
     # via
     #   pyasn1-modules
     #   rsa
@@ -86,7 +86,7 @@ pysocks==1.7.1
     # via pyrogram
 python-dotenv==1.2.1
     # via pydantic-settings
-requests==2.32.5
+requests==2.33.0
     # via
     #   google-api-core
     #   requests-oauthlib
@@ -113,7 +113,7 @@ typing-inspection==0.4.2
     #   pydantic-settings
 uritemplate==4.2.0
     # via google-api-python-client
-urllib3==2.6.2
+urllib3==2.6.3
     # via
     #   requests
     #   yt-dlp
@@ -121,7 +121,7 @@ websockets==15.0.1
     # via yt-dlp
 wget==3.2
     # via -r requirements.in
-yt-dlp[default]==2025.12.8
+yt-dlp[default]==2026.2.21
     # via -r requirements.in
-yt-dlp-ejs==0.3.2
+yt-dlp-ejs==0.5.0
     # via yt-dlp
