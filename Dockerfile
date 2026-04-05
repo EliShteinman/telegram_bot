@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 # הגדרת משתנה סביבה לאי-שמירת קבצי Python בתוך הקונטיינר
 ENV PYTHONDONTWRITEBYTECODE=1 \

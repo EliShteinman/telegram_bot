@@ -11,3 +11,6 @@ coverage
 ruff
 mypy
 flake8
+
+
+pip-tools
